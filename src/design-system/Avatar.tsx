@@ -662,10 +662,12 @@ export function Avatar({
   avatar,
   size = 48,
   label,
+  eager = false,
 }: {
   avatar: AvatarId;
   size?: number;
   label?: string;
+  eager?: boolean;
 }) {
   const Sticker = stickers[avatar] || stickers.sun;
   const colors = AVATAR_COLORS[avatar] || AVATAR_COLORS.sun;
@@ -694,7 +696,7 @@ export function Avatar({
           src={image}
           alt=""
           draggable={false}
-          loading="lazy"
+          loading={eager ? "eager" : "lazy"}
         />
       ) : (
         <Sticker size={Math.round(size * 0.94)} />

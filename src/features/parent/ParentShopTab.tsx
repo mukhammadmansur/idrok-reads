@@ -1,16 +1,16 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  BadgeCheck,
   BookOpenCheck,
   BrainCircuit,
   CalendarClock,
   Check,
+  CreditCard,
   Gem,
   LineChart,
-  PartyPopper,
   ShieldCheck,
   Sparkles,
+  UserRound,
   Users,
   X,
 } from "lucide-react";
@@ -18,28 +18,25 @@ import { api, type PricingPlan } from "../../lib/api";
 import { useProgress } from "../../lib/context";
 import styles from "./ParentShopTab.module.css";
 
-const benefits = [
-  {
-    icon: BrainCircuit,
-    title: "AI murabbiy",
-    text: "Farzandingizning o‘qishini kuzatib, har hafta shaxsiy maslahat beradi.",
-  },
-  {
-    icon: BookOpenCheck,
-    title: "Barcha premium kitoblar",
-    text: "Kitty bog‘i, Arvoh orollari va yangi to‘plamlar — hammasi obunada.",
-  },
-  {
-    icon: Gem,
-    title: "Premium olamlar",
-    text: "Pushti mushukcha va Arvoh qaroqchilar dunyolari obuna bilan ochiladi.",
-  },
-  {
-    icon: LineChart,
-    title: "To‘liq hisobot",
-    text: "Haftalik o‘qish xulosasi va taraqqiyot grafiklari.",
-  },
+const perks = [
+  { icon: BookOpenCheck, label: "Premium kitoblar" },
+  { icon: Gem, label: "Sehrli olamlar" },
+  { icon: BrainCircuit, label: "AI murabbiy" },
+  { icon: LineChart, label: "To‘liq hisobot" },
 ];
+
+const features: Record<string, string[]> = {
+  oilaviy: ["Barcha premium kitoblar", "Sehrli olamlar", "To‘liq hisobot"],
+  "premium-oila": [
+    "Barcha premium kitoblar",
+    "Barcha sehrli olamlar",
+    "AI murabbiy va hisobot",
+  ],
+};
+
+function planFeatures(plan: PricingPlan) {
+  return features[plan.slug] ?? [plan.note];
+}
 
 function formatPrice(value: number) {
   return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
@@ -47,43 +44,54 @@ function formatPrice(value: number) {
 
 function childrenLabel(plan: PricingPlan) {
   if (plan.maxChildren === null) return "Cheksiz farzand";
-  if (plan.maxChildren === 1) return "1 farzand uchun";
-  return `${plan.maxChildren} farzand uchun`;
+  if (plan.maxChildren === 1) return "1 farzand";
+  return `${plan.maxChildren} farzand`;
 }
 
+const months = [
+  "yanvar",
+  "fevral",
+  "mart",
+  "aprel",
+  "may",
+  "iyun",
+  "iyul",
+  "avgust",
+  "sentabr",
+  "oktabr",
+  "noyabr",
+  "dekabr",
+];
+
 function formatDate(isoValue: string) {
-  return new Date(isoValue).toLocaleDateString("uz-UZ", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+  const date = new Date(isoValue);
+  return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
 }
 
 export function ParentShopTab() {
-  const { subscription, purchase, setToast } = useProgress();
+  const { user, children, subscription, purchase, setToast } = useProgress();
   const [plans, setPlans] = useState<PricingPlan[] | null>(null);
   const [error, setError] = useState("");
   const [confirmPlan, setConfirmPlan] = useState<PricingPlan | null>(null);
   const [busy, setBusy] = useState(false);
   const [successPlan, setSuccessPlan] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    api
-      .pricing()
-      .then((result) => {
-        if (active) setPlans(result.plans);
-      })
-      .catch((cause) => {
-        if (active)
-          setError(
-            cause instanceof Error ? cause.message : "Tariflar yuklanmadi.",
-          );
-      });
-    return () => {
-      active = false;
-    };
+  const loadPlans = useCallback(async () => {
+    setError("");
+    setPlans(null);
+    try {
+      const result = await api.pricing();
+      setPlans(result.plans);
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Tariflar yuklanmadi.",
+      );
+    }
   }, []);
+
+  useEffect(() => {
+    void loadPlans();
+  }, [loadPlans]);
 
   const confirmPurchase = async () => {
     if (!confirmPlan || busy) return;
@@ -104,13 +112,18 @@ export function ParentShopTab() {
   return (
     <div className={styles.page}>
       <header className={styles.heading}>
-        <span className={styles.eyebrow}>OILA UCHUN OBUNA</span>
-        <h1>Obuna va do‘kon</h1>
-        <p>
-          Bitta obuna — barcha premium kitoblar va sehrli olamlar. Premium
-          kontent bolalarga faqat obuna faol bo‘lganda ochiladi.
-        </p>
+        <h1>Bitta obuna — butun oila uchun</h1>
+        <p>Barcha premium kitoblar va sehrli olamlar shu hisobga ochiladi.</p>
       </header>
+
+      <ul className={styles.perks} aria-label="Obunaga nimalar kiradi">
+        {perks.map((perk) => (
+          <li key={perk.label}>
+            <perk.icon size={17} />
+            {perk.label}
+          </li>
+        ))}
+      </ul>
 
       {subscription && (
         <section className={styles.currentPlan}>
@@ -119,7 +132,7 @@ export function ParentShopTab() {
             <strong>{subscription.planName} faol</strong>
             <p>
               <CalendarClock size={14} />
-              {formatDate(subscription.expiresAt)} gacha amal qiladi
+              {formatDate(subscription.expiresAt)} gacha
             </p>
           </div>
           <span className={styles.currentBadge}>
@@ -128,17 +141,23 @@ export function ParentShopTab() {
         </section>
       )}
 
-      {error && <p className={styles.planNote}>{error}</p>}
+      {error && (
+        <section className={styles.loadError} role="alert">
+          <p>{error}</p>
+          <button type="button" onClick={() => void loadPlans()}>
+            Qayta urinish
+          </button>
+        </section>
+      )}
 
       <div className={styles.plans}>
         {plans === null && !error
           ? [0, 1].map((key) => (
               <article key={key} className={styles.plan}>
-                <h2>Tarif yuklanmoqda…</h2>
+                <h2>Yuklanmoqda…</h2>
                 <p className={styles.price}>
-                  <small>loading</small>
+                  <small>—</small>
                 </p>
-                <p className={styles.planNote}>Iltimos kuting…</p>
               </article>
             ))
           : plans?.map((plan, index) => {
@@ -152,7 +171,7 @@ export function ParentShopTab() {
                   {plan.featured && (
                     <span className={styles.planBadge}>
                       <Gem size={13} />
-                      Tavsiya etiladi
+                      Tavsiya
                     </span>
                   )}
                   <h2>{plan.name}</h2>
@@ -164,7 +183,14 @@ export function ParentShopTab() {
                     <Users size={14} />
                     {childrenLabel(plan)}
                   </p>
-                  <p className={styles.planNote}>{plan.note}</p>
+                  <ul className={styles.planFeatures}>
+                    {planFeatures(plan).map((feature) => (
+                      <li key={feature}>
+                        <Check size={15} />
+                        {feature}
+                      </li>
+                    ))}
+                  </ul>
                   <button
                     type="button"
                     className={styles.buyBtn}
@@ -186,31 +212,33 @@ export function ParentShopTab() {
             })}
       </div>
 
-      <section className={styles.benefits} aria-labelledby="benefits-title">
-        <h2 id="benefits-title">Obunaga nimalar kiradi?</h2>
-        <div className={styles.benefitGrid}>
-          {benefits.map((benefit) => (
-            <div key={benefit.title} className={styles.benefit}>
-              <span className={styles.benefitIcon}>
-                <benefit.icon size={20} />
-              </span>
-              <div>
-                <strong>{benefit.title}</strong>
-                <p>{benefit.text}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className={styles.payment} aria-labelledby="payment-title">
-        <div className={styles.paymentHead}>
-          <BadgeCheck size={20} style={{ color: "var(--accent)" }} />
+      <section className={styles.info}>
+        <div className={styles.infoRow}>
+          <UserRound size={20} />
           <div>
-            <h2 id="payment-title">To‘lov qanday amalga oshadi?</h2>
+            <strong>Kimga bog‘lanadi?</strong>
             <p>
-              Hozircha demo rejim: tarifni tanlang va obuna darhol faollashadi.
-              Payme va Click to‘lovlari tez orada ulanadi.
+              {user ? (
+                <>
+                  Ota-ona hisobi: <b>{user.email}</b> · {children.length || 1} ta
+                  farzand profili
+                </>
+              ) : (
+                <>
+                  Ota-ona hisobingizga bog‘lanadi. Hisobni «Sozlamalar»da
+                  ulashingiz mumkin.
+                </>
+              )}
+            </p>
+          </div>
+        </div>
+        <div className={styles.infoRow}>
+          <CreditCard size={20} />
+          <div>
+            <strong>To‘lov</strong>
+            <p>
+              Hozircha demo rejim: tarifni tanlasangiz obuna darhol faollashadi,
+              to‘lov olinmaydi. Payme va Click tez orada.
             </p>
           </div>
         </div>
@@ -241,15 +269,22 @@ export function ParentShopTab() {
               <p className={styles.confirmPrice}>
                 {formatPrice(confirmPlan.price)} so‘m {confirmPlan.period}
               </p>
-              <p className={styles.planNote}>{confirmPlan.note}</p>
+              <p className={styles.confirmHint}>
+                <Users size={14} />
+                {childrenLabel(confirmPlan)} · premium kitoblar va sehrli
+                olamlar darhol ochiladi
+              </p>
               <button
                 type="button"
                 className={styles.buyBtn}
                 disabled={busy}
                 onClick={() => void confirmPurchase()}
               >
-                {busy ? "Rasmiylashtirilmoqda…" : "Ha, sotib olaman"}
+                {busy ? "Rasmiylashtirilmoqda…" : "Ha, faollashtirish"}
               </button>
+              <p className={styles.confirmDemo}>
+                Demo: to‘lov olinmaydi
+              </p>
             </div>
           </div>,
           document.body,
@@ -267,8 +302,11 @@ export function ParentShopTab() {
               <span className={styles.successCheck}>
                 <Check size={40} strokeWidth={3} />
               </span>
-              <h2>Tabriklaymiz!</h2>
-              <p>«{successPlan}» obunasi faollashdi. Premium kitoblar va olamlar endi ochiq!</p>
+              <h2>Premium ochildi!</h2>
+              <p>
+                «{successPlan}» faollashdi. Premium kitoblar va sehrli olamlar
+                endi barcha farzandlarga ochiq.
+              </p>
               <button
                 type="button"
                 className={styles.buyBtn}

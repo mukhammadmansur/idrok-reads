@@ -46,12 +46,8 @@ export function ParentNewsTab() {
   return (
     <div className={styles.page}>
       <header className={styles.heading}>
-        <span className={styles.eyebrow}>OILA UCHUN XABARLAR</span>
         <h1>Yangiliklar</h1>
-        <p>
-          Yangi kitoblar, o‘qish bo‘yicha maslahatlar va IdrokReads
-          yangiliklari shu yerda chiqadi.
-        </p>
+        <p>Yangi kitoblar va o‘qish maslahatlari.</p>
       </header>
 
       {news === null ? (
@@ -68,10 +64,7 @@ export function ParentNewsTab() {
             <Newspaper size={30} />
           </span>
           <h2>Hozircha yangilik yo‘q</h2>
-          <p>
-            Tez orada bu yerda yangi kitoblar, foydali maslahatlar va obuna
-            yangiliklari paydo bo‘ladi.
-          </p>
+          <p>Tez orada yangi kitoblar va maslahatlar shu yerda paydo bo‘ladi.</p>
           <div className={styles.teasers}>
             <span>
               <BookOpen size={16} />

@@ -1,6 +1,6 @@
 import { ArrowLeft, BookOpen, ShieldCheck } from "lucide-react";
-import { useEffect } from "react";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { useEffect, useRef } from "react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useProgress } from "../../lib/context";
 import { api } from "../../lib/api";
 import { setParentSessionUnlocked } from "./ParentalGateModal";
@@ -8,6 +8,22 @@ import styles from "./ParentLayout.module.css";
 
 export function ParentLayout() {
   const { user } = useProgress();
+  const nav = useRef<HTMLElement>(null);
+  const location = useLocation();
+
+  useEffect(() => {
+    const container = nav.current;
+    const active = container?.querySelector<HTMLElement>(
+      '[aria-current="page"]',
+    );
+    if (!container || !active) return;
+    const box = container.getBoundingClientRect();
+    const tab = active.getBoundingClientRect();
+    if (tab.left < box.left || tab.right > box.right) {
+      // The mobile nav scrolls horizontally; keep the current tab in view.
+      container.scrollBy({ left: tab.left - box.left - 12, behavior: "smooth" });
+    }
+  }, [location.pathname]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -48,12 +64,12 @@ export function ParentLayout() {
               Ota-onalar
             </span>
           </Link>
-          <nav className={styles.nav} aria-label="Ota-onalar menyusi">
+          <nav className={styles.nav} aria-label="Ota-onalar menyusi" ref={nav}>
             <NavLink to="/parent" end>
               Umumiy
             </NavLink>
             <NavLink to="/parent/children">Farzandlar</NavLink>
-            <NavLink to="/parent/shop">Obuna va do‘kon</NavLink>
+            <NavLink to="/parent/shop">Obuna</NavLink>
             <NavLink to="/parent/news">Yangiliklar</NavLink>
             <NavLink to="/parent/settings">Sozlamalar</NavLink>
             <Link
@@ -71,14 +87,11 @@ export function ParentLayout() {
             </Link>
           </nav>
         </div>
-        {user && <p className={styles.email}>{user.email}</p>}
-      </header>
+        </header>
       <main id="parent-main" tabIndex={-1} className={styles.main}>
         <Outlet />
       </main>
-      <footer className={styles.footer}>
-        Bu bo‘lim faqat ota-onalar uchun. Bolalar kutubxonasi alohida ochiladi.
-      </footer>
+      <footer className={styles.footer}>Faqat ota-onalar uchun</footer>
     </div>
   );
 }

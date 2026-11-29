@@ -95,7 +95,7 @@ export function ParentSettingsTab() {
             <p>
               {user
                 ? `Ulangan akkaunt: ${user.email}`
-                : "Natijalar boshqa qurilmalarda ham ko‘rinishi uchun hisobingizni ulang."}
+                : "Natijalar barcha qurilmalarda ko‘rinishi uchun hisobingizni ulang."}
             </p>
           </div>
         </div>
@@ -213,10 +213,7 @@ export function ParentSettingsTab() {
           <KeyRound size={24} style={{ color: "var(--accent)" }} />
           <div>
             <h2>Ota-onalar paneli PIN-kodi</h2>
-            <p>
-              Ota-onalar panelini bolalar kirishidan himoyalash uchun 4 xonali
-              PIN-kod yarating yoki o‘zgartiring.
-            </p>
+            <p>Bolalar panelga kira olmasligi uchun 4 xonali PIN qo‘ying.</p>
           </div>
         </div>
 
@@ -226,7 +223,7 @@ export function ParentSettingsTab() {
         <form onSubmit={handleSetPin} style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
           <div className={styles.field}>
             <label htmlFor="pin-input" className={styles.label}>
-              Yangi 4 xonali PIN-kod
+              Yangi PIN
             </label>
             <input
               id="pin-input"
@@ -243,7 +240,7 @@ export function ParentSettingsTab() {
 
           <div className={styles.field}>
             <label htmlFor="pin-confirm" className={styles.label}>
-              PIN-kodni tasdiqlang
+              Tasdiqlang
             </label>
             <input
               id="pin-confirm"

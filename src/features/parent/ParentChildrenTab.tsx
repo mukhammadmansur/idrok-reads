@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Check, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { Check, Plus, Trash2, Users } from "lucide-react";
 import { Avatar, STORYBOOK_AVATARS, type AvatarId } from "../../design-system/Avatar";
 import { useProgress } from "../../lib/context";
 import styles from "./ParentChildrenTab.module.css";
@@ -61,12 +61,9 @@ export function ParentChildrenTab() {
   return (
     <div className={styles.page}>
       <header className={styles.heading}>
-        <span className={styles.eyebrow}>OILAVIY PROFILLAR</span>
+        <span className={styles.eyebrow}>PROFILLAR</span>
         <h1>Farzandlar</h1>
-        <p>
-          Har bir bola o‘z nomi va qahramoni bilan o‘qiydi. Bola ismi yoki
-          qahramonini “Mening profilim” sahifasida o‘zi ham o‘zgartira oladi.
-        </p>
+        <p>Har bir bola o‘z nomi va qahramoni bilan o‘qiydi.</p>
       </header>
 
       {message && <p className={styles.message}>{message}</p>}
@@ -76,8 +73,8 @@ export function ParentChildrenTab() {
         <div className={styles.cardHead}>
           <Users size={22} style={{ color: "var(--accent)" }} />
           <div>
-            <h2 id="children-title">Farzandlar ro‘yxati</h2>
-            <p>Oila hisobida {profiles.length} / 6 profil mavjud.</p>
+            <h2 id="children-title">Oiladagi profillar</h2>
+            <p>{profiles.length} / 6 ta profil</p>
           </div>
         </div>
 
@@ -90,24 +87,21 @@ export function ParentChildrenTab() {
                   <strong>{profile.name}</strong>
                   <small>
                     {profile.createdAt
-                      ? `${formatDate(profile.createdAt)} da qo‘shilgan`
+                      ? `${formatDate(profile.createdAt)} dan beri`
                       : "Profil"}
                   </small>
                 </div>
               </div>
               <div className={styles.itemActions}>
-                <span className={styles.selfEditHint}>
-                  <Pencil size={13} />
-                  Bola o‘zi tahrirlay oladi
-                </span>
                 {profiles.length > 1 && (
                   <button
                     type="button"
                     className={styles.deleteBtn}
                     onClick={() => void handleDelete(profile.id, profile.name)}
+                    aria-label={`${profile.name} profilini o‘chirish`}
+                    title="Profilni o‘chirish"
                   >
-                    <Trash2 size={15} />
-                    O‘chirish
+                    <Trash2 size={16} />
                   </button>
                 )}
               </div>
@@ -121,14 +115,14 @@ export function ParentChildrenTab() {
           <div className={styles.cardHead}>
             <Plus size={22} style={{ color: "var(--accent)" }} />
             <div>
-              <h2>Farzandingizni qo‘shing</h2>
-              <p>Ismi va sevimli qahramonini tanlang — kitob sayohati boshlansin.</p>
+              <h2>Yangi profil</h2>
+              <p>Ism va qahramonni tanlang — tamom.</p>
             </div>
           </div>
 
           <div className={styles.field}>
             <label htmlFor="new-child-name" className={styles.label}>
-              Farzandingizning ismi
+              Ismi
             </label>
             <input
               id="new-child-name"
@@ -144,7 +138,7 @@ export function ParentChildrenTab() {
           </div>
 
           <div className={styles.field}>
-            <span className={styles.label}>Qahramonini tanlang</span>
+            <span className={styles.label}>Qahramon</span>
             <div className={styles.avatarGrid}>
               {STORYBOOK_AVATARS.map((item) => {
                 const active = avatar === item.id;
@@ -158,7 +152,7 @@ export function ParentChildrenTab() {
                     aria-label={item.label}
                     title={item.label}
                   >
-                    <Avatar avatar={item.id} size={40} />
+                    <Avatar avatar={item.id} size={40} eager />
                   </button>
                 );
               })}
@@ -172,7 +166,7 @@ export function ParentChildrenTab() {
               disabled={busy || name.trim().length < 2}
             >
               <Check size={17} />
-              {busy ? "Qo‘shilmoqda…" : "Farzandni qo‘shish"}
+              {busy ? "Qo‘shilmoqda…" : "Qo‘shish"}
             </button>
           </div>
         </form>

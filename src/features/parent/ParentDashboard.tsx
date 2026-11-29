@@ -16,7 +16,6 @@ import { stories, storyById } from "../../content";
 import {
   api,
   ApiError,
-  type FamilyChild,
   type FamilyOverview,
 } from "../../lib/api";
 import { getLocalProfiles } from "../../lib/localProfiles";
@@ -170,13 +169,18 @@ export function ParentDashboard() {
   const child =
     data?.children.find((entry) => entry.profile.id === selected) ??
     data?.children[0];
+  const [allBooks, setAllBooks] = useState(false);
+  const startedBooks = child
+    ? stories.filter((story) => child.progress.reading[story.id])
+    : [];
+  const listedBooks = allBooks ? stories : startedBooks;
 
   if (!data)
     return (
       <div className={styles.loading} aria-busy="true">
         <RefreshCw size={24} className={busy ? styles.spin : ""} />
         <p role="status">
-          {error ? error : "Farzandlar natijalari yuklanyapti…"}
+          {error ? error : "Yuklanmoqda…"}
         </p>
         {error && (
           <button
@@ -199,8 +203,7 @@ export function ParentDashboard() {
         <span className={styles.eyebrow}>BIRINCHI QADAM</span>
         <h1>Birinchi farzand profilini qo‘shing</h1>
         <p>
-          Ism va belgini tanlang. Kitob o‘qish boshlangach, natijalar shu yerda
-          ko‘rinadi.
+          Ism va qahramonni tanlang — natijalar shu yerda ko‘rinadi.
         </p>
         <Link to="/parent/children" className={buttonClass({ size: "lg" })}>
           Farzandingizni qo‘shing
@@ -213,12 +216,8 @@ export function ParentDashboard() {
     <div className={styles.page}>
       <header className={styles.heading}>
         <div>
-          <span className={styles.eyebrow}>OILAMIZNING O‘QISH SAYOHATI</span>
           <h1>Farzandlarim</h1>
-          <p>
-            Har bir bolaning o‘qish jarayoni, faol vaqti va savol-javob
-            natijalari.
-          </p>
+          <p>O‘qish va savol-javob natijalari.</p>
         </div>
       </header>
 
@@ -238,7 +237,10 @@ export function ParentDashboard() {
                 role="tab"
                 aria-selected={active}
                 className={`${styles.childPill} ${active ? styles.childPillActive : ""}`}
-                onClick={() => setSelected(entry.profile.id)}
+                onClick={() => {
+                  setSelected(entry.profile.id);
+                  setAllBooks(false);
+                }}
               >
                 <Avatar avatar={entry.profile.avatar} size={28} />
                 <span>{entry.profile.name}</span>
@@ -267,20 +269,20 @@ export function ParentDashboard() {
           aria-label={`${child.profile.name} natijalari`}
         >
           <header className={styles.detailHead}>
-            <div>
-              <span className={styles.eyebrow}>O‘QISH XULOSASI</span>
-              <h2>{child.profile.name}</h2>
-              <p className={styles.summaryLead}>
-                {child.metrics.completed > 0
-                  ? `${child.profile.name} shu kungacha ${child.metrics.completed} ta kitob o‘qidi.`
-                  : `${child.profile.name} birinchi kitobini boshlashga tayyor.`}
-              </p>
+            <div className={styles.childSummary}>
+              <Avatar avatar={child.profile.avatar} size={44} />
+              <div>
+                <h2>{child.profile.name}</h2>
+                <p className={styles.summaryLead}>
+                  {child.metrics.completed > 0
+                    ? `${child.metrics.completed} ta kitob o‘qildi`
+                    : "Hali kitob boshlanmagan"}
+                </p>
+              </div>
             </div>
-            <span>
-              {child.metrics.lastActiveAt
-                ? `Oxirgi faollik: ${dateTime(child.metrics.lastActiveAt)}`
-                : "Hali faollik qayd etilmagan"}
-            </span>
+            {child.metrics.lastActiveAt && (
+              <span>Oxirgi faollik: {dateTime(child.metrics.lastActiveAt)}</span>
+            )}
           </header>
 
           {/* EXACTLY 3 CLEAN METRIC CARDS */}
@@ -288,17 +290,17 @@ export function ParentDashboard() {
             <div className={styles.stat}>
               <BookOpen size={22} style={{ color: "var(--accent)" }} />
               <strong>{child.metrics.completed}</strong>
-              <span>Tugatilgan kitoblar</span>
+              <span>Tugatilgan kitob</span>
             </div>
 
             <div className={styles.stat}>
               <CheckCircle2 size={22} style={{ color: "var(--accent)" }} />
               <strong>
                 {child.metrics.accuracy === null
-                  ? "Hali yo‘q"
+                  ? "—"
                   : `${child.metrics.accuracy}%`}
               </strong>
-              <span>Savol-javob natijasi</span>
+              <span>Savol-javob</span>
             </div>
 
             <div className={styles.stat}>
@@ -312,15 +314,15 @@ export function ParentDashboard() {
             </div>
           </div>
 
-          <div className={styles.columns}>
+          <div
+            className={`${styles.columns} ${child.recent.length ? "" : styles.columnsSingle}`}
+          >
             {/* 7-DAY BAR CHART */}
             <section className={styles.panel} aria-labelledby="week-title">
               <div className={styles.panelHead}>
                 <div>
                   <h3 id="week-title">So‘nggi 7 kun</h3>
-                  <p>
-                    Faol o‘qish vaqti: {duration(child.metrics.weekSeconds)}
-                  </p>
+                  <p>Bu hafta: {duration(child.metrics.weekSeconds)}</p>
                 </div>
               </div>
               <div
@@ -360,14 +362,13 @@ export function ParentDashboard() {
             </section>
 
             {/* RECENT ACTIVITIES */}
-            <section className={styles.panel} aria-labelledby="recent-title">
-              <div className={styles.panelHead}>
-                <div>
-                  <h3 id="recent-title">Oxirgi harakatlar</h3>
-                  <p>Yangi o‘qishlar va savol javoblari.</p>
+            {child.recent.length > 0 && (
+              <section className={styles.panel} aria-labelledby="recent-title">
+                <div className={styles.panelHead}>
+                  <div>
+                    <h3 id="recent-title">Oxirgi harakatlar</h3>
+                  </div>
                 </div>
-              </div>
-              {child.recent.length ? (
                 <ol className={styles.recent}>
                   {child.recent.slice(0, 5).map((event, index) => (
                     <li key={`${event.at}:${index}`}>
@@ -395,24 +396,35 @@ export function ParentDashboard() {
                     </li>
                   ))}
                 </ol>
-              ) : (
-                <p className={styles.note}>
-                  Yangi o‘qishlar va javoblar shu yerda ko‘rinadi.
-                </p>
-              )}
-            </section>
+              </section>
+            )}
           </div>
 
           {/* PER STORY PROGRESS LIST - 0 SONIYA BUG FIXED */}
           <section className={styles.books} aria-labelledby="books-title">
             <div className={styles.panelHead}>
               <div>
-                <h3 id="books-title">Kitoblar bo‘yicha</h3>
-                <p>Har bir hikoya va savol natijalari.</p>
+                <h3 id="books-title">Kitoblar</h3>
               </div>
+              <button
+                type="button"
+                className={styles.booksToggle}
+                onClick={() => setAllBooks((value) => !value)}
+                aria-expanded={allBooks}
+              >
+                {allBooks
+                  ? "Faqat boshlanganlar"
+                  : `Barchasi (${stories.length})`}
+              </button>
             </div>
-            <div className={styles.bookList}>
-              {stories.map((story) => {
+            {listedBooks.length === 0 ? (
+              <p className={styles.note}>
+                {child.profile.name} kitob o‘qishni boshlaganda bu yerda
+                ko‘rinadi.
+              </p>
+            ) : (
+              <div className={styles.bookList}>
+                {listedBooks.map((story) => {
                 const record = child.progress.reading[story.id];
                 const quiz = child.progress.quizzes[story.id];
                 const isCompleted = Boolean(record?.completedAt);
@@ -452,8 +464,9 @@ export function ParentDashboard() {
                     </div>
                   </article>
                 );
-              })}
-            </div>
+                })}
+              </div>
+            )}
           </section>
         </section>
       )}

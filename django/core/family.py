@@ -164,10 +164,26 @@ class Family:
         clock = self.store.clock()
         today = day_key(clock)
         days = [day_key(clock - (6 - i) * 86400000) for i in range(7)]
+        subscription = self.store.active_subscription(current.user)
+        plan = subscription["plan"] if subscription else None
+        # Free accounts keep a week of history, Oilaviy a month, Premium/VIP
+        # everything the server has recorded.
+        window = 30 if plan == "oilaviy" else (None if plan else 7)
+        cutoff = day_key(clock - (window - 1) * 86400000) if window else None
         children = []
         for child in current.user.children.all():
             progress = self.store.progress(token, child.uid)["progress"]
             records = list(child.activity_daily.order_by("day"))
+            history = [
+                {
+                    "date": row.day,
+                    "seconds": (row.active_ms or 0) // 1000,
+                    "readingEvents": row.reading_events,
+                    "quizAttempts": row.quiz_attempts,
+                }
+                for row in records
+                if cutoff is None or row.day >= cutoff
+            ]
             week = []
             for date in days:
                 entry = next((row for row in records if row.day == date), None)
@@ -209,6 +225,7 @@ class Family:
                         "lastActiveAt": iso(child.last_active_at),
                     },
                     "week": week,
+                    "history": history,
                     "recent": [
                         {
                             "type": row.type,
@@ -222,7 +239,11 @@ class Family:
                     ],
                 }
             )
-        return {"generatedAt": iso(datetime.fromtimestamp(clock / 1000, tz=timezone.utc)), "children": children}
+        return {
+            "generatedAt": iso(datetime.fromtimestamp(clock / 1000, tz=timezone.utc)),
+            "report": {"days": window},
+            "children": children,
+        }
 
     def activity(self, token, id_value, body):
         current, child = self.store.owned(token, id_value)

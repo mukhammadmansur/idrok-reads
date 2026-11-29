@@ -3,11 +3,15 @@ import {
   BookOpen,
   CheckCircle2,
   Clock3,
+  LockKeyhole,
   Plus,
   RefreshCw,
+  Send,
   Users,
+  X,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { Avatar } from "../../design-system/Avatar";
 import { buttonClass } from "../../design-system/Button";
@@ -16,6 +20,7 @@ import { stories, storyById } from "../../content";
 import {
   api,
   ApiError,
+  type FamilyChild,
   type FamilyOverview,
 } from "../../lib/api";
 import { getLocalProfiles } from "../../lib/localProfiles";
@@ -24,6 +29,68 @@ import { useParentAccess } from "./ParentGate";
 import styles from "./ParentDashboard.module.css";
 
 const weekdays = ["Yak", "Dsh", "Sesh", "Chor", "Pay", "Jum", "Shan"];
+
+type RangeId = 7 | 30 | "all";
+
+const rangeOptions: { id: RangeId; label: string }[] = [
+  { id: 7, label: "7 kun" },
+  { id: 30, label: "1 oy" },
+  { id: "all", label: "Butun davr" },
+];
+
+function canUseRange(entitledDays: number | null, range: RangeId) {
+  if (range === 7) return true;
+  if (entitledDays === null) return true;
+  return range === 30 && entitledDays >= 30;
+}
+
+function localDayKey(date: Date) {
+  const month = `${date.getMonth() + 1}`.padStart(2, "0");
+  const day = `${date.getDate()}`.padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function buildChart(child: FamilyChild, range: RangeId) {
+  const history = child.history?.length ? child.history : child.week;
+  const byDate = new Map(history.map((entry) => [entry.date, entry.seconds]));
+  if (range === "all" && history.length === 0) return [];
+  let count: number = range === "all" ? 7 : range;
+  if (range === "all") {
+    const dates = history.map((entry) => entry.date).sort();
+    const first = new Date(`${dates[0]}T12:00:00`);
+    const span =
+      Math.floor((Date.now() - first.getTime()) / 86400000) + 1;
+    count = Math.min(Math.max(span, 7), 366);
+  }
+  const points: { date: string; seconds: number }[] = [];
+  for (let index = count - 1; index >= 0; index -= 1) {
+    const date = new Date();
+    date.setDate(date.getDate() - index);
+    const key = localDayKey(date);
+    points.push({ date: key, seconds: byDate.get(key) ?? 0 });
+  }
+  return points;
+}
+
+const TELEGRAM_KEY = "iqro.telegram_report.v1";
+
+function readTelegram(userId?: string | null) {
+  try {
+    return localStorage.getItem(`${TELEGRAM_KEY}.${userId ?? "guest"}`);
+  } catch {
+    return null;
+  }
+}
+
+function writeTelegram(userId: string | undefined | null, value: string | null) {
+  try {
+    const key = `${TELEGRAM_KEY}.${userId ?? "guest"}`;
+    if (value) localStorage.setItem(key, value);
+    else localStorage.removeItem(key);
+  } catch {
+    // Storage is optional; the handle only powers the demo card.
+  }
+}
 
 function localToFamilyOverview(locals: ReturnType<typeof getLocalProfiles>): FamilyOverview {
   const today = new Date().toISOString().slice(0, 10);
@@ -56,6 +123,13 @@ function localToFamilyOverview(locals: ReturnType<typeof getLocalProfiles>): Fam
           : null;
       const totalSeconds = local.activeReadingSeconds ?? 0;
 
+      const week = weekDates.map((date) => ({
+        date,
+        seconds: date === today ? totalSeconds : 0,
+        readingEvents: date === today ? started : 0,
+        quizAttempts: date === today ? quizAttempts : 0,
+      }));
+
       return {
         profile: {
           id: local.id,
@@ -74,15 +148,12 @@ function localToFamilyOverview(locals: ReturnType<typeof getLocalProfiles>): Fam
           totalSeconds,
           lastActiveAt: local.createdAt,
         },
-        week: weekDates.map((date) => ({
-          date,
-          seconds: date === today ? totalSeconds : 0,
-          readingEvents: date === today ? started : 0,
-          quizAttempts: date === today ? quizAttempts : 0,
-        })),
+        week,
+        history: week,
         recent: [],
       };
     }),
+    report: { days: 7 },
   };
 }
 
@@ -128,13 +199,25 @@ const dayName = (value: string) =>
   weekdays[new Date(`${value}T12:00:00Z`).getUTCDay()];
 
 export function ParentDashboard() {
-  const { user } = useProgress();
+  const { user, premium } = useProgress();
   const access = useParentAccess();
   const refreshAccess = access?.refresh;
   const [data, setData] = useState<FamilyOverview | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(true);
+  const [range, setRange] = useState<RangeId>(7);
+  const [upgrade, setUpgrade] = useState<"report" | "telegram" | null>(null);
+  const [telegram, setTelegram] = useState<string | null>(() =>
+    readTelegram(user?.id),
+  );
+  const [telegramOpen, setTelegramOpen] = useState(false);
+  const [telegramInput, setTelegramInput] = useState("");
+  const [telegramError, setTelegramError] = useState("");
+
+  useEffect(() => {
+    setTelegram(readTelegram(user?.id));
+  }, [user?.id]);
 
   const load = useCallback(async () => {
     setBusy(true);
@@ -174,6 +257,32 @@ export function ParentDashboard() {
     ? stories.filter((story) => child.progress.reading[story.id])
     : [];
   const listedBooks = allBooks ? stories : startedBooks;
+  const entitledDays = data?.report ? data.report.days : 7;
+  const chart = child ? buildChart(child, range) : [];
+  const chartTotal = chart.reduce((sum, day) => sum + day.seconds, 0);
+  const chartPeak = Math.max(60, ...chart.map((day) => day.seconds));
+
+  const saveTelegram = () => {
+    const value = telegramInput.trim().replace(/^@/, "");
+    if (!/^[A-Za-z0-9_]{4,32}$/.test(value)) {
+      setTelegramError("Kamida 4 ta belgi: harflar, raqamlar yoki _");
+      return;
+    }
+    const handle = `@${value}`;
+    writeTelegram(user?.id, handle);
+    setTelegram(handle);
+    setTelegramOpen(false);
+    setTelegramInput("");
+    setTelegramError("");
+  };
+
+  const removeTelegram = () => {
+    writeTelegram(user?.id, null);
+    setTelegram(null);
+    setTelegramOpen(false);
+    setTelegramInput("");
+    setTelegramError("");
+  };
 
   if (!data)
     return (
@@ -317,48 +426,101 @@ export function ParentDashboard() {
           <div
             className={`${styles.columns} ${child.recent.length ? "" : styles.columnsSingle}`}
           >
-            {/* 7-DAY BAR CHART */}
+            {/* ACTIVITY CHART WITH PLAN-AWARE RANGE */}
             <section className={styles.panel} aria-labelledby="week-title">
               <div className={styles.panelHead}>
                 <div>
-                  <h3 id="week-title">So‘nggi 7 kun</h3>
-                  <p>Bu hafta: {duration(child.metrics.weekSeconds)}</p>
+                  <h3 id="week-title">O‘qish faolligi</h3>
+                  <p>
+                    {range === 7
+                      ? "So‘nggi 7 kun"
+                      : range === 30
+                        ? "So‘nggi 30 kun"
+                        : "Butun tarix"}{" "}
+                    · {chartTotal > 0 ? duration(chartTotal) : "hali yo‘q"}
+                  </p>
+                </div>
+                <div
+                  className={styles.ranges}
+                  role="tablist"
+                  aria-label="Hisobot davri"
+                >
+                  {rangeOptions.map((option) => {
+                    const allowed = canUseRange(entitledDays, option.id);
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={range === option.id}
+                        className={`${styles.rangeBtn} ${range === option.id ? styles.rangeActive : ""}`}
+                        onClick={() => {
+                          if (allowed) setRange(option.id);
+                          else setUpgrade("report");
+                        }}
+                      >
+                        {!allowed && <LockKeyhole size={11} />}
+                        {option.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
-              <div
-                className={styles.chart}
-                role="group"
-                aria-label="So‘nggi 7 kun faol o‘qish vaqti"
-              >
-                {child.week.map((day) => {
-                  const peak = Math.max(
-                    60,
-                    ...child.week.map((entry) => entry.seconds),
-                  );
-                  return (
-                    <div key={day.date} className={styles.day}>
-                      <span className={styles.dayValue}>
-                        {barValue(day.seconds)}
-                      </span>
-                      <span className={styles.track} aria-hidden="true">
-                        <i
-                          style={{
-                            height: day.seconds
-                              ? `${Math.max(6, (day.seconds / peak) * 100)}%`
-                              : 0,
-                          }}
-                        />
-                      </span>
-                      <span className={styles.dayLabel}>
-                        {dayName(day.date)}
-                      </span>
-                      <small>
-                        {day.date.slice(8)}.{day.date.slice(5, 7)}
-                      </small>
-                    </div>
-                  );
-                })}
-              </div>
+              {chartTotal === 0 || chart.length === 0 ? (
+                <div className={styles.chartEmpty}>
+                  <BookOpen size={24} />
+                  <strong>Bu davrda o‘qish hali yo‘q</strong>
+                  <p>{child.profile.name} o‘qigan kunlar shu yerda ko‘rinadi.</p>
+                </div>
+              ) : (
+                <div className={styles.chartScroll}>
+                  <div
+                    className={styles.chart}
+                    role="group"
+                    aria-label="O‘qish faolligi diagrammasi"
+                    style={{
+                      gridTemplateColumns: `repeat(${chart.length}, minmax(${chart.length > 7 ? 30 : 0}px, 1fr))`,
+                    }}
+                  >
+                    {chart.map((day, index) => {
+                      const step = Math.max(1, Math.ceil(chart.length / 6));
+                      const showLabel =
+                        chart.length <= 7 ||
+                        index === 0 ||
+                        index === chart.length - 1 ||
+                        index % step === 0;
+                      return (
+                        <div
+                          key={day.date}
+                          className={styles.day}
+                          title={`${day.date}: ${duration(day.seconds)}`}
+                        >
+                          <span className={styles.dayValue}>
+                            {chart.length <= 7 ? barValue(day.seconds) : ""}
+                          </span>
+                          <span className={styles.track} aria-hidden="true">
+                            <i
+                              style={{
+                                height: day.seconds
+                                  ? `${Math.max(6, (day.seconds / chartPeak) * 100)}%`
+                                  : 0,
+                              }}
+                            />
+                          </span>
+                          <span className={styles.dayLabel}>
+                            {showLabel ? dayName(day.date) : "\u00a0"}
+                          </span>
+                          <small>
+                            {showLabel
+                              ? `${day.date.slice(8)}.${day.date.slice(5, 7)}`
+                              : "\u00a0"}
+                          </small>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </section>
 
             {/* RECENT ACTIVITIES */}
@@ -399,6 +561,44 @@ export function ParentDashboard() {
               </section>
             )}
           </div>
+
+          <section className={styles.telegramCard} aria-label="Telegram hisobot">
+            <span className={styles.telegramIcon}>
+              <Send size={18} />
+            </span>
+            <div className={styles.telegramCopy}>
+              <strong>Telegramga haftalik hisobot</strong>
+              <p>
+                {!premium
+                  ? "Premium tarifda o‘qish hisoboti Telegramga keladi."
+                  : telegram
+                    ? `${telegram} · har hafta (demo)`
+                    : "Hisobotni Telegram’ga ulang — ixtiyoriy."}
+              </p>
+            </div>
+            {premium ? (
+              <button
+                type="button"
+                className={styles.telegramBtn}
+                onClick={() => {
+                  setTelegramInput(telegram ?? "");
+                  setTelegramError("");
+                  setTelegramOpen(true);
+                }}
+              >
+                {telegram ? "Boshqarish" : "Ulash"}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={styles.telegramBtn}
+                onClick={() => setUpgrade("telegram")}
+              >
+                <LockKeyhole size={13} />
+                Obuna olish
+              </button>
+            )}
+          </section>
 
           {/* PER STORY PROGRESS LIST - 0 SONIYA BUG FIXED */}
           <section className={styles.books} aria-labelledby="books-title">
@@ -470,6 +670,109 @@ export function ParentDashboard() {
           </section>
         </section>
       )}
+
+      {upgrade &&
+        createPortal(
+          <div
+            className={styles.upgradeBackdrop}
+            role="dialog"
+            aria-modal="true"
+            onClick={() => setUpgrade(null)}
+          >
+            <div
+              className={styles.upgradeCard}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <span className={styles.upgradeIcon}>
+                <LockKeyhole size={26} />
+              </span>
+              <h2>
+                {upgrade === "report"
+                  ? "To‘liqroq hisobot"
+                  : "Telegram hisobot"}
+              </h2>
+              <p>
+                {upgrade === "report"
+                  ? "1 oylik va butun davr statistikasi Premium tarifda ochiladi."
+                  : "Har hafta hisobot Telegramga avtomatik keladi — Premium tarifda."}
+              </p>
+              <Link
+                to="/parent/shop"
+                className={styles.upgradeCta}
+                onClick={() => setUpgrade(null)}
+              >
+                Obunani ko‘rish
+              </Link>
+              <button
+                type="button"
+                className={styles.upgradeDismiss}
+                onClick={() => setUpgrade(null)}
+              >
+                Keyinroq
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {telegramOpen &&
+        createPortal(
+          <div
+            className={styles.upgradeBackdrop}
+            role="dialog"
+            aria-modal="true"
+            onClick={() => setTelegramOpen(false)}
+          >
+            <div
+              className={styles.upgradeCard}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <button
+                type="button"
+                className={styles.modalClose}
+                onClick={() => setTelegramOpen(false)}
+                aria-label="Yopish"
+              >
+                <X size={16} />
+              </button>
+              <span className={styles.telegramIcon}>
+                <Send size={20} />
+              </span>
+              <h2>Telegram hisobot</h2>
+              <p>
+                Telegram username’ingizni kiriting. Demo: bot tez orada
+                ulanadi.
+              </p>
+              <input
+                className={styles.tgInput}
+                value={telegramInput}
+                onChange={(event) => setTelegramInput(event.target.value)}
+                placeholder="@username"
+                autoComplete="off"
+              />
+              {telegramError && (
+                <p className={styles.modalError}>{telegramError}</p>
+              )}
+              <button
+                type="button"
+                className={styles.upgradeCta}
+                onClick={saveTelegram}
+              >
+                Saqlash
+              </button>
+              {telegram && (
+                <button
+                  type="button"
+                  className={styles.upgradeDismiss}
+                  onClick={removeTelegram}
+                >
+                  Ulanishni o‘chirish
+                </button>
+              )}
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

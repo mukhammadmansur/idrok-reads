@@ -483,6 +483,34 @@ class SubscriptionPlan(models.Model):
         return self.name
 
 
+class Purchase(models.Model):
+    """A one-off purchase of a premium story or theme.
+
+    Items bought this way stay open on the family account even without an
+    active subscription. `price` is copied at purchase time so later price
+    changes do not rewrite history.
+    """
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="purchases")
+    kind = models.CharField(max_length=8)  # story | theme
+    item_key = models.CharField(max_length=64)  # story_id or theme id
+    price = models.IntegerField(default=0)  # so’m
+    provider = models.CharField(max_length=16, default="demo")
+    created_at = models.BigIntegerField()  # epoch ms, like Session.expires_at
+
+    class Meta:
+        db_table = "core_purchase"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "kind", "item_key"], name="purchases_user_item"
+            )
+        ]
+        ordering = ["user_id", "kind", "item_key"]
+
+    def __str__(self):
+        return f"{self.user.email} — {self.kind}:{self.item_key}"
+
+
 class Subscription(models.Model):
     """A purchase linking a family account to a plan.
 

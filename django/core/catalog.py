@@ -25,6 +25,7 @@ catalog = {
         story["id"]: {
             "pages": len(story["pages"]),
             "premium": str(story.get("category", "")).strip().lower() == "premium",
+            "price": int(story.get("price") or 0),
             **grading(story["quiz"]),
         }
         for story in library["stories"]

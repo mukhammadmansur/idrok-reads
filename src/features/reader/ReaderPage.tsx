@@ -22,7 +22,7 @@ import { IconButton } from "../../design-system/IconButton";
 import { ProgressBar } from "../../design-system/ProgressBar";
 import { Sheet } from "../../design-system/Sheet";
 import { stories, storyBySlug, themes } from "../../content";
-import { isPremiumStory } from "../../content/premium";
+import { isStoryLocked, isThemeLocked } from "../../content/premium";
 import { storyVideo } from "../../content/videos";
 import { api, type StoryVideoMap } from "../../lib/api";
 import { useProgress } from "../../lib/context";
@@ -40,10 +40,10 @@ const sizes = ["Oddiy", "Katta", "Juda katta"];
 
 export function ReaderPage() {
   const { slug } = useParams();
-  const { premium } = useProgress();
+  const { premium, vip, ownedStories } = useProgress();
   const story = storyBySlug(slug);
   if (!story) return <NotFoundPage />;
-  if (isPremiumStory(story) && !premium)
+  if (isStoryLocked(story, { premium, vip, ownedStories }))
     return <PremiumLockScreen title={story.title} kind="story" />;
 
   return <Reader key={story.id} story={story} />;
@@ -58,6 +58,7 @@ function Reader({
     progress,
     update,
     premium,
+    ownedThemes,
     children: profiles,
     selectedChildId,
   } = useProgress();
@@ -494,7 +495,7 @@ function Reader({
           <div className={styles.themeGrid}>
             {themes.map((theme) => {
               const active = progress.theme === theme.id;
-              const themeLocked = !!theme.premium && !premium;
+              const themeLocked = isThemeLocked(theme.id, { premium, ownedThemes });
               return (
                 <button
                   key={theme.id}

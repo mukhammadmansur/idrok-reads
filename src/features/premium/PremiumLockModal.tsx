@@ -39,12 +39,14 @@ export function PremiumLockModal({ open, onClose, kind, title }: Props) {
           {kind === "story" ? (
             <>
               <strong>{title ?? "Bu kitob"}</strong> premium to‘plamga kiradi.
-              Ota-onang obunani yoqsa, kitob darhol ochiladi!
+              Ota-onang obuna olsa yoki do‘kondan alohida sotib olsa, kitob
+              darhol ochiladi!
             </>
           ) : (
             <>
               <strong>{title ?? "Bu olam"}</strong> premium dunyo. Ota-onang
-              obunani yoqsa, butun ilova shu olamga aylanadi!
+              obuna olsa yoki do‘kondan sotib olsa, butun ilova shu olamga
+              aylanadi!
             </>
           )}
         </p>
@@ -80,8 +82,8 @@ export function PremiumLockScreen({
       <h1>{title} — Premium</h1>
       <p>
         {kind === "story"
-          ? "Bu kitob premium to‘plamda. Ota-onang obunani yoqsa, sahifalar darhol ochiladi."
-          : "Bu olam premium. Obuna faollashsa, butun ilova shu olamda porlaydi."}
+          ? "Bu kitob premium to‘plamda. Obuna yoki do‘kon orqali ochiladi."
+          : "Bu olam premium. Obuna yoki do‘kon orqali ochiladi."}
       </p>
       <Link to="/parent/shop" className={styles.cta}>
         <LockKeyhole size={18} />

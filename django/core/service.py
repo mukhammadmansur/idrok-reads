@@ -40,16 +40,22 @@ from .helpers import (
 from .models import (
     Child,
     Event,
+    Purchase,
     QuizResult,
     RateLimit,
     ReadingProgress,
     Session,
+    Story,
     StoryVideo,
     Subscription,
     SubscriptionPlan,
     User,
 )
 from .youtube import canonical_youtube_url
+
+PREMIUM_PLAN_SLUGS = {"premium-oila", "vip"}
+# One-off shop prices for the premium reading worlds (so’m).
+THEME_PRICES = {"kitty": 9000, "ghost": 9000}
 
 
 class Store:
@@ -125,6 +131,7 @@ class Store:
                 "selectedChildId": None,
                 "parent": None,
                 "subscription": None,
+                "entitlements": {"stories": [], "themes": []},
             }
         children = list(current.user.children.all())
         return {
@@ -137,9 +144,28 @@ class Store:
                 else (children[0].uid if children else None)
             ),
             "subscription": self.active_subscription(current.user),
+            "entitlements": self.owned_items(current.user),
         }
 
     # -- subscription ---------------------------------------------------------
+
+    def owned_items(self, user):
+        """Stories and themes bought one-off, open without a subscription."""
+        rows = Purchase.objects.filter(user=user)
+        return {
+            "stories": sorted(row.item_key for row in rows if row.kind == "story"),
+            "themes": sorted(row.item_key for row in rows if row.kind == "theme"),
+        }
+
+    def access_level(self, user):
+        subscription = self.active_subscription(user)
+        slug = subscription["plan"] if subscription else None
+        return {
+            "plan": slug,
+            "premium": slug in PREMIUM_PLAN_SLUGS,
+            "vip": slug == "vip",
+            **self.owned_items(user),
+        }
 
     def active_subscription(self, user):
         row = (
@@ -178,6 +204,35 @@ class Store:
             provider="demo",
             created_at=now,
             expires_at=base + days * 86400000,
+        )
+        return self.session_view(token)
+
+    def purchase(self, token, body):
+        """Buy a single premium story or theme (demo checkout)."""
+        keys(body, ["kind", "key"])
+        current = self.family.require_parent(token)
+        kind = body.get("kind")
+        item = body.get("key")
+        require_value(
+            kind in ("story", "theme")
+            and isinstance(item, str)
+            and 0 < len(item) <= 64,
+            "Xarid so‘rovi noto‘g‘ri.",
+        )
+        if kind == "story":
+            story = Story.objects.filter(story_id=item).first()
+            if not story or story.price <= 0:
+                raise ApiError(404, "Bu kitob sotilmaydi.", "not_found")
+            price = story.price
+        else:
+            price = THEME_PRICES.get(item)
+            if not price:
+                raise ApiError(404, "Bu mavzu sotilmaydi.", "not_found")
+        Purchase.objects.get_or_create(
+            user=current.user,
+            kind=kind,
+            item_key=item,
+            defaults={"price": price, "provider": "demo", "created_at": self.clock()},
         )
         return self.session_view(token)
 
@@ -463,12 +518,15 @@ class Store:
             and 1 <= len(body["events"]) <= 50,
             "Bir so‘rovda 1–50 ta natija yuborilsin.",
         )
-        premium = self.active_subscription(current.user) is not None
+        access = self.access_level(current.user)
         for event in body["events"]:
             self.validate_event(event)
-            if premium:
-                continue
-            if event["type"] == "theme" and event["theme"] in PREMIUM_THEMES:
+            if (
+                not access["premium"]
+                and event["type"] == "theme"
+                and event["theme"] in PREMIUM_THEMES
+                and event["theme"] not in access["themes"]
+            ):
                 raise ApiError(
                     402,
                     "Bu olam premium obunaga kiradi. Ota-onangizdan so‘rang!",
@@ -484,12 +542,22 @@ class Store:
                 )
             )
             story = story_by_id(story_id) if story_id else None
-            if story and story.get("premium"):
-                raise ApiError(
-                    402,
-                    "Bu kitob premium obunaga kiradi. Ota-onangizdan so‘rang!",
-                    "premium_required",
-                )
+            if story:
+                premium_story = bool(story.get("premium"))
+                priced = int(story.get("price") or 0) > 0
+                if premium_story or priced:
+                    allowed = (
+                        story_id in access["stories"]
+                        or access["vip"]
+                        or (premium_story and access["premium"])
+                    )
+                    if not allowed:
+                        raise ApiError(
+                            402,
+                            "Bu kitob alohida sotiladi yoki premium obunaga kiradi. "
+                            "Ota-onangizdan so‘rang!",
+                            "premium_required",
+                        )
         with transaction.atomic():
             for event in body["events"]:
                 payload = event_payload_hash(event)

@@ -702,10 +702,25 @@ class GoogleTests(ApiBase):
 class PremiumGatingTests(ApiBase):
     def setUp(self):
         super().setUp()
-        from core.models import SubscriptionPlan
+        from core.models import Story, SubscriptionPlan
 
         SubscriptionPlan.objects.create(
             slug="oilaviy", name="Oilaviy", price=33000, period="/oy", order=1
+        )
+        SubscriptionPlan.objects.create(
+            slug="premium-oila",
+            name="Premium oila",
+            price=119000,
+            period="/oy",
+            order=2,
+        )
+        Story.objects.create(
+            story_id="kitty-bogi",
+            slug="kitty-bogi",
+            title="Kitty va Sehrli Bog‘",
+            category="Premium",
+            price=19000,
+            status="published",
         )
 
     def test_premium_story_and_theme_locked_without_subscription(self):
@@ -748,10 +763,10 @@ class PremiumGatingTests(ApiBase):
         self.register(client)
         child_id = self.child(client)
         response, session = self.request(
-            client, "/api/subscribe/checkout", "POST", {"plan": "oilaviy"}
+            client, "/api/subscribe/checkout", "POST", {"plan": "premium-oila"}
         )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(session["subscription"]["plan"], "oilaviy")
+        self.assertEqual(session["subscription"]["plan"], "premium-oila")
         response, _ = self.request(
             client,
             f"/api/children/{child_id}/events",
@@ -762,6 +777,69 @@ class PremiumGatingTests(ApiBase):
             ]},
         )
         self.assertEqual(response.status_code, 200)
+
+    def test_oilaviy_keeps_premium_content_locked(self):
+        client = Client()
+        self.register(client)
+        child_id = self.child(client)
+        response, session = self.request(
+            client, "/api/subscribe/checkout", "POST", {"plan": "oilaviy"}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(session["subscription"]["plan"], "oilaviy")
+        response, payload = self.request(
+            client,
+            f"/api/children/{child_id}/events",
+            "POST",
+            {"events": [
+                {"id": self.event_id(), "type": "reading", "storyId": "kitty-bogi", "page": 0, "complete": False},
+            ]},
+        )
+        self.assertEqual(response.status_code, 402)
+        self.assertEqual(payload["code"], "premium_required")
+
+    def test_one_off_purchase_unlocks_item_without_subscription(self):
+        client = Client()
+        self.register(client)
+        child_id = self.child(client)
+        response, session = self.request(
+            client,
+            "/api/shop/purchase",
+            "POST",
+            {"kind": "story", "key": "kitty-bogi"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("kitty-bogi", session["entitlements"]["stories"])
+        response, session = self.request(
+            client,
+            "/api/shop/purchase",
+            "POST",
+            {"kind": "theme", "key": "ghost"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("ghost", session["entitlements"]["themes"])
+        response, _ = self.request(
+            client,
+            f"/api/children/{child_id}/events",
+            "POST",
+            {"events": [
+                {"id": self.event_id(), "type": "reading", "storyId": "kitty-bogi", "page": 0, "complete": False},
+                {"id": self.event_id(), "type": "theme", "theme": "ghost"},
+            ]},
+        )
+        self.assertEqual(response.status_code, 200)
+
+    def test_purchase_rejects_free_items(self):
+        client = Client()
+        self.register(client)
+        response, payload = self.request(
+            client,
+            "/api/shop/purchase",
+            "POST",
+            {"kind": "story", "key": "oy-dosti"},
+        )
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(payload["code"], "not_found")
 
     def test_checkout_requires_parent_unlock_and_known_plan(self):
         client = Client()

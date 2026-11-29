@@ -225,6 +225,10 @@ def dispatch(request, path):
         store.rate("subscribe", client_ip(request), 10, 3600000)
         return json_response(200, store.subscribe(token, json_body(request)))
 
+    if method == "POST" and full_path == "/api/shop/purchase":
+        store.rate("purchase", client_ip(request), 30, 3600000)
+        return json_response(200, store.purchase(token, json_body(request)))
+
     if method == "POST" and full_path in ("/api/auth/register", "/api/auth/login"):
         body = json_body(request)
         result = (

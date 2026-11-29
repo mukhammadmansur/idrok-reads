@@ -11,7 +11,7 @@ import { Link, useParams } from "react-router-dom";
 import { useState } from "react";
 import { buttonClass } from "../../design-system/Button";
 import { storyBySlug } from "../../content";
-import { isPremiumStory } from "../../content/premium";
+import { isStoryLocked } from "../../content/premium";
 import { useProgress } from "../../lib/context";
 import { PremiumLockModal } from "../premium/PremiumLockModal";
 import { NotFoundPage } from "../../app/NotFoundPage";
@@ -20,10 +20,10 @@ import styles from "./StoryPage.module.css";
 export function StoryPage() {
   const { slug } = useParams();
   const story = storyBySlug(slug);
-  const { progress, premium } = useProgress();
+  const { progress, premium, vip, ownedStories } = useProgress();
   const [lockOpen, setLockOpen] = useState(false);
   if (!story) return <NotFoundPage />;
-  const locked = isPremiumStory(story) && !premium;
+  const locked = isStoryLocked(story, { premium, vip, ownedStories });
 
   const record = progress.reading[story.id];
   const completed = !!record?.completedAt;

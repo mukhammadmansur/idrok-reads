@@ -41,6 +41,7 @@ export interface Story {
   minutes: number;
   category: string;
   reward: string;
+  price?: number;
   pages: StoryPage[];
   video?: StoryVideo;
   quiz: Question[];

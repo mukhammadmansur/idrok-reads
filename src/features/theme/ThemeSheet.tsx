@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Check, LockKeyhole } from "lucide-react";
 import { Sheet } from "../../design-system/Sheet";
 import { themes } from "../../content";
-import { isPremiumTheme } from "../../content/premium";
+import { isThemeLocked } from "../../content/premium";
 import { PremiumLockModal } from "../premium/PremiumLockModal";
 import { useProgress } from "../../lib/context";
 import { ThemeGlyph } from "./ThemeGlyph";
@@ -16,7 +16,7 @@ export function ThemeSheet({
   open: boolean;
   onClose: () => void;
 }) {
-  const { progress, update, premium } = useProgress();
+  const { progress, update, premium, ownedThemes } = useProgress();
   const [lockOpen, setLockOpen] = useState(false);
   return (
     <Sheet
@@ -28,7 +28,7 @@ export function ThemeSheet({
       <div className={styles.grid}>
         {themes.map((theme) => {
           const selected = progress.theme === theme.id;
-          const locked = isPremiumTheme(theme.id) && !premium;
+          const locked = isThemeLocked(theme.id, { premium, ownedThemes });
           const world = theme.id === "classic" ? null : theme.id;
           return (
             <button

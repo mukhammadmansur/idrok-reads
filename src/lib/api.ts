@@ -35,6 +35,12 @@ export interface FamilyChild {
     readingEvents: number;
     quizAttempts: number;
   }[];
+  history: {
+    date: string;
+    seconds: number;
+    readingEvents: number;
+    quizAttempts: number;
+  }[];
   recent: {
     type: "reading" | "completed" | "quiz";
     storyId: string;
@@ -46,6 +52,7 @@ export interface FamilyChild {
 }
 export interface FamilyOverview {
   generatedAt: string;
+  report: { days: number | null };
   children: FamilyChild[];
 }
 export interface SubscriptionInfo {
@@ -60,6 +67,7 @@ export interface AccountSession {
   selectedChildId: string | null;
   parent: ParentAccess | null;
   subscription: SubscriptionInfo | null;
+  entitlements?: { stories: string[]; themes: string[] };
 }
 export interface ServerProgress {
   revision: number;
@@ -187,6 +195,8 @@ export const api = {
   pricing: () => request<{ plans: PricingPlan[] }>("/pricing"),
   subscribe: (plan: string) =>
     request<AccountSession>("/subscribe/checkout", { plan }),
+  purchaseItem: (kind: "story" | "theme", key: string) =>
+    request<AccountSession>("/shop/purchase", { kind, key }),
   news: () => request<{ news: NewsEntry[] }>("/news"),
   guides: () => request<{ guides: GuidesBySection }>("/guides"),
   register: (email: string, password: string) =>

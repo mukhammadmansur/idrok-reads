@@ -15,6 +15,7 @@ import {
 } from "./progress";
 import type { ProfileProgress } from "../content/types";
 import { isDarkTheme } from "../content/themes";
+import { isPremiumPlan, isVipPlan } from "../content/premium";
 import {
   api,
   ApiError,
@@ -69,6 +70,9 @@ interface State extends AccountSession {
 
 interface ProgressContext extends State {
   premium: boolean;
+  vip: boolean;
+  ownedStories: string[];
+  ownedThemes: string[];
   update: (change: (p: ProfileProgress) => ProfileProgress) => void;
   answerQuiz: (id: string, answers: number[]) => void;
   login: (email: string, password: string) => Promise<void>;
@@ -76,6 +80,7 @@ interface ProgressContext extends State {
   register: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   purchase: (plan: string) => Promise<void>;
+  purchaseItem: (kind: "story" | "theme", key: string) => Promise<void>;
   createChild: (name: string, avatar: ChildProfile["avatar"]) => Promise<void>;
   updateChild: (
     id: string,
@@ -96,6 +101,7 @@ const anonymous: AccountSession = {
   selectedChildId: null,
   parent: null,
   subscription: null,
+  entitlements: { stories: [], themes: [] },
 };
 
 function initialGuestProgress(): ProfileProgress {
@@ -504,6 +510,14 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     [publish],
   );
 
+  const purchaseItem = useCallback(
+    async (kind: "story" | "theme", key: string) => {
+      const view = await api.purchaseItem(kind, key);
+      publish({ ...live.current, ...view });
+    },
+    [publish],
+  );
+
   const logout = useCallback(async () => {
     try {
       await api.logout();
@@ -623,7 +637,10 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     <Context.Provider
       value={{
         ...state,
-        premium: !!state.subscription,
+        premium: isPremiumPlan(state.subscription?.plan),
+        vip: isVipPlan(state.subscription?.plan),
+        ownedStories: state.entitlements?.stories ?? [],
+        ownedThemes: state.entitlements?.themes ?? [],
         toastMessage,
         clearToast: () => setToastMessage(null),
         setToast: (msg: string | null) => setToastMessage(msg),
@@ -634,6 +651,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         googleLogin,
         logout,
         purchase,
+        purchaseItem,
         createChild,
         updateChild,
         deleteChild,

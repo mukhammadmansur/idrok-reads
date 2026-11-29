@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { stories } from "../../content";
-import { isPremiumStory } from "../../content/premium";
+import { isStoryLocked } from "../../content/premium";
 import { useProgress } from "../../lib/context";
 import { PremiumLockModal } from "../premium/PremiumLockModal";
 import { ProgressBar } from "../../design-system/ProgressBar";
@@ -92,8 +92,15 @@ const STATUS_OPTIONS: { id: string; label: string; icon: LucideIcon }[] = [
 ];
 
 export function LibraryPage() {
-  const { progress, children: profiles, selectedChildId, user, premium } =
-    useProgress();
+  const {
+    progress,
+    children: profiles,
+    selectedChildId,
+    user,
+    premium,
+    vip,
+    ownedStories,
+  } = useProgress();
   const [lockOpen, setLockOpen] = useState(false);
   const child = profiles.find((profile) => profile.id === selectedChildId);
   const world = progress.theme === "classic" ? null : progress.theme;
@@ -302,7 +309,11 @@ export function LibraryPage() {
                     )
                   : 0;
               const currentStep = record ? record.page + 1 : 0;
-              const locked = isPremiumStory(story) && !premium;
+              const locked = isStoryLocked(story, {
+                premium,
+                vip,
+                ownedStories,
+              });
 
               const normCat = normalize(story.category);
               const catMeta = CATEGORY_META[normCat] ?? {

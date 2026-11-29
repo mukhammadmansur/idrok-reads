@@ -6,7 +6,7 @@ import { PageIntro } from "../../design-system/PageIntro";
 import { ThemeGlyph } from "../theme/ThemeGlyph";
 import { ProfileSwitcherModal } from "./ProfileSwitcherModal";
 import { themes } from "../../content";
-import { isPremiumTheme } from "../../content/premium";
+import { isThemeLocked } from "../../content/premium";
 import { PremiumLockModal } from "../premium/PremiumLockModal";
 import { useProgress } from "../../lib/context";
 import styles from "./MyProfilePage.module.css";
@@ -21,6 +21,7 @@ export function MyProfilePage() {
     selectChild,
     setToast,
     premium,
+    ownedThemes,
   } = useProgress();
 
   const child = profiles.find((profile) => profile.id === selectedChildId);
@@ -190,7 +191,7 @@ export function MyProfilePage() {
           <div className={styles.worldRow}>
             {themes.map((theme) => {
               const active = progress.theme === theme.id;
-              const locked = isPremiumTheme(theme.id) && !premium;
+              const locked = isThemeLocked(theme.id, { premium, ownedThemes });
               return (
                 <button
                   key={theme.id}

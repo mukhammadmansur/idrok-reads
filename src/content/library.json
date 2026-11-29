@@ -464,7 +464,8 @@
           "image": "/art/picture-kitty-party.webp",
           "alt": "Kitty do‘stlari bilan bayram qilmoqda."
         }
-      ]
+      ],
+      "price": 19000
     },
     {
       "id": "qaroqchi-siri",
@@ -547,7 +548,8 @@
           "image": "/art/picture-pirate-treasure.webp",
           "alt": "Ali va arvoh qaroqchi xazinani topib xursand."
         }
-      ]
+      ],
+      "price": 19000
     }
   ],
   "generalQuiz": [

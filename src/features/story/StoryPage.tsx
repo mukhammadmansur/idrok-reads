@@ -10,7 +10,7 @@ import {
 import { Link, useParams } from "react-router-dom";
 import { useState } from "react";
 import { buttonClass } from "../../design-system/Button";
-import { storyBySlug } from "../../content";
+import { personalize, storyBySlug } from "../../content";
 import { isStoryLocked } from "../../content/premium";
 import { useProgress } from "../../lib/context";
 import { PremiumLockModal } from "../premium/PremiumLockModal";
@@ -20,7 +20,17 @@ import styles from "./StoryPage.module.css";
 export function StoryPage() {
   const { slug } = useParams();
   const story = storyBySlug(slug);
-  const { progress, premium, vip, ownedStories } = useProgress();
+  const {
+    progress,
+    premium,
+    vip,
+    ownedStories,
+    children,
+    selectedChildId,
+  } = useProgress();
+  const childName = children.find(
+    (child) => child.id === selectedChildId,
+  )?.name;
   const [lockOpen, setLockOpen] = useState(false);
   if (!story) return <NotFoundPage />;
   const locked = isStoryLocked(story, { premium, vip, ownedStories });
@@ -66,7 +76,15 @@ export function StoryPage() {
         <div className={styles.detail}>
           <h1>{story.title}</h1>
           <p className={styles.subtitle}>{story.subtitle}</p>
-          <p className={styles.description}>{story.description}</p>
+          {story.series && (
+            <p className={styles.series}>
+              {story.series.name} · {story.series.part}-qism /{" "}
+              {story.series.total}
+            </p>
+          )}
+          <p className={styles.description}>
+            {personalize(story.description, childName)}
+          </p>
 
           <div className={styles.meta}>
             <span>

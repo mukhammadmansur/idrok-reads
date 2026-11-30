@@ -15,13 +15,19 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { Avatar } from "../../design-system/Avatar";
 import { Button, buttonClass } from "../../design-system/Button";
 import { IconButton } from "../../design-system/IconButton";
 import { ProgressBar } from "../../design-system/ProgressBar";
 import { Sheet } from "../../design-system/Sheet";
-import { stories, storyBySlug, themes } from "../../content";
+import {
+  nextStoryOf,
+  personalize,
+  storyBySlug,
+  themes,
+} from "../../content";
 import { isStoryLocked, isThemeLocked } from "../../content/premium";
 import { storyVideo } from "../../content/videos";
 import { api, type StoryVideoMap } from "../../lib/api";
@@ -85,10 +91,21 @@ function Reader({
   const speech = useRef<SpeechSynthesisUtterance | null>(null);
   const uzbekVoice = useRef<SpeechSynthesisVoice | undefined>(undefined);
   const child = profiles.find((profile) => profile.id === selectedChildId);
+  const personalized = useMemo(
+    () => ({
+      ...story,
+      pages: story.pages.map((page) => ({
+        ...page,
+        text: personalize(page.text, child?.name),
+        alt: personalize(page.alt, child?.name),
+      })),
+    }),
+    [story, child?.name],
+  );
   const world = progress.theme === "classic" ? null : progress.theme;
-  const current = story.pages[page];
-  const last = page === story.pages.length - 1;
-  const nextStory = stories[(stories.indexOf(story) + 1) % stories.length];
+  const current = personalized.pages[page];
+  const last = page === personalized.pages.length - 1;
+  const nextStory = nextStoryOf(story);
   const video = storyVideo(story, videos);
 
   useReadingActivity(story.id, finished);
@@ -300,7 +317,12 @@ function Reader({
                 to={`/story/${nextStory.slug}`}
                 className={buttonClass({ size: "lg" })}
               >
-                <span>Keyingi hikoya</span>
+                <span>
+                  {story.series &&
+                  nextStory?.series?.id === story.series.id
+                    ? "Keyingi qism"
+                    : "Keyingi hikoya"}
+                </span>
                 <ChevronRight size={20} />
               </Link>
             ) : null}
@@ -399,6 +421,12 @@ function Reader({
       />
 
       <div className={styles.stage}>
+        {child && (
+          <div className={styles.readerChild}>
+            <Avatar avatar={child.avatar} size={30} />
+            <span>{child.name}</span>
+          </div>
+        )}
         {speechNote && (
           <div className={styles.speechStatus}>
             <p role="status">{speechNote}</p>
@@ -422,7 +450,7 @@ function Reader({
         )}
         <StoryBook
           ref={book}
-          story={story}
+          story={personalized}
           initialPage={page}
           textSize={textSize}
           onSettled={setPage}

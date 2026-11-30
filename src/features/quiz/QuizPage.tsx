@@ -14,7 +14,7 @@ import {
 import { useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Button, buttonClass } from "../../design-system/Button";
-import { generalQuiz, stories, storyById } from "../../content";
+import { generalQuiz, personalize, stories, storyById } from "../../content";
 import type { Question } from "../../content";
 import { useProgress } from "../../lib/context";
 import { NotFoundPage } from "../../app/NotFoundPage";
@@ -22,12 +22,15 @@ import styles from "./QuizPage.module.css";
 
 export function QuizPage() {
   const { id = "" } = useParams();
-  const { progress, answerQuiz } = useProgress();
+  const { progress, answerQuiz, children, selectedChildId } = useProgress();
   const story = id === "general" ? undefined : storyById(id);
   const questions: Question[] | undefined =
     id === "general" ? generalQuiz : story?.quiz;
   const title =
     id === "general" ? "Kichik kashfiyotchilar" : (story?.title ?? "");
+  const childName = children.find(
+    (child) => child.id === selectedChildId,
+  )?.name;
 
   if (id !== "general" && !story) return <NotFoundPage />;
   if (story && !progress.reading[story.id]?.completedAt)
@@ -39,6 +42,7 @@ export function QuizPage() {
       quizId={id}
       title={title}
       questions={questions!}
+      childName={childName}
       best={progress.quizzes[id]?.score ?? null}
       onAnswer={answerQuiz}
     />
@@ -88,12 +92,14 @@ function QuizRunner({
   quizId,
   title,
   questions,
+  childName,
   best,
   onAnswer,
 }: {
   quizId: string;
   title: string;
   questions: Question[];
+  childName?: string;
   best: number | null;
   onAnswer: (id: string, answers: number[]) => void;
 }) {
@@ -246,7 +252,7 @@ function QuizRunner({
           <Sparkles size={24} />
         </span>
         <h1 tabIndex={-1} ref={heading}>
-          {question.prompt}
+          {personalize(question.prompt, childName)}
         </h1>
 
         <fieldset className={styles.options} disabled={checked}>
@@ -284,7 +290,9 @@ function QuizRunner({
                 <span className={styles.letter}>
                   {String.fromCharCode(65 + index)}
                 </span>
-                <span className={styles.optionText}>{option}</span>
+                <span className={styles.optionText}>
+                  {personalize(option, childName)}
+                </span>
                 {isCorrect && (
                   <span className={styles.optionBadge}>
                     <CheckCircle2 size={20} />
@@ -312,7 +320,7 @@ function QuizRunner({
                   ? "To‘ppa-to‘g‘ri!"
                   : "Birga eslab olamiz."}
               </strong>{" "}
-              {question.explanation}
+              {personalize(question.explanation, childName)}
             </p>
           </div>
         )}

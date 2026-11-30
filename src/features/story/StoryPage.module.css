@@ -105,6 +105,19 @@
   font-style: italic;
 }
 
+.series {
+  display: inline-flex;
+  align-self: flex-start;
+  margin-top: 0.55rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+
 .description {
   max-width: 58ch;
   color: var(--ink-soft);

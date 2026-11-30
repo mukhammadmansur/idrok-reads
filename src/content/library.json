@@ -470,7 +470,7 @@
     {
       "id": "qaroqchi-siri",
       "slug": "qaroqchi-siri",
-      "title": "Qaroqchilar Oroli Siri",
+      "title": "Qaroqchilar Oroli Siri (1-qism)",
       "subtitle": "Dahshatli kemaning xazinasi",
       "description": "Jasur dengizchi tumanli dengizda qaroqchilar oroliga borib, arvoh qaroqchi bilan do‘stlashadi va xazinani topadi.",
       "cover": "/art/worlds/cover-qaroqchi-siri.jpg",
@@ -484,14 +484,14 @@
       "quiz": [
         {
           "id": "pirate-1",
-          "prompt": "Ali qayerga ketayotgan edi?",
+          "prompt": "{ism} qayerga ketayotgan edi?",
           "options": [
             "Qaroqchilar oroliga",
             "Oyga",
             "Cho‘lga"
           ],
           "answer": 0,
-          "explanation": "Ali qaroqchilar orolining sirini topmoqchi edi."
+          "explanation": "{ism} qaroqchilar orolining sirini topmoqchi edi."
         },
         {
           "id": "pirate-2",
@@ -506,50 +506,370 @@
         },
         {
           "id": "pirate-3",
-          "prompt": "Ali eng ko‘p nimadan xursand bo‘ldi?",
+          "prompt": "{ism} eng ko‘p nimadan xursand bo‘ldi?",
           "options": [
             "Oltinlardan",
             "Yangi do‘stdan",
             "Xaritadan"
           ],
           "answer": 1,
-          "explanation": "Ali xazinadan ko‘ra yangi do‘st topganidan xursand edi."
+          "explanation": "{ism} xazinadan ko‘ra yangi do‘st topganidan xursand edi."
         }
       ],
       "status": "published",
       "pages": [
         {
-          "text": "Tumanli dengizda yog‘och kema suzib borardi. Kemada jasur dengizchi Ali turardi. U qaroqchilar orolining sirini topmoqchi edi.",
+          "text": "Tumanli dengizda yog‘och kema suzib borardi. Kemada jasur dengizchi {ism} turardi. U qaroqchilar orolining sirini topmoqchi edi.",
           "image": "/art/picture-pirate-fog.webp",
           "alt": "Kema tumanli dengizda suzib bormoqda."
         },
         {
-          "text": "Kema bosh suyak shaklidagi qoyali orolga yetib keldi. Ali kichkina qayiqda sohilga chiqdi. Oy bulutlar orasidan mo‘ralardi.",
+          "text": "Kema bosh suyak shaklidagi qoyali orolga yetib keldi. {ism} kichkina qayiqda sohilga chiqdi. Oy bulutlar orasidan mo‘ralardi.",
           "image": "/art/picture-pirate-island.webp",
-          "alt": "Ali qaroqchilar oroliga yaqinlashmoqda."
+          "alt": "{ism} qaroqchilar oroliga yaqinlashmoqda."
         },
         {
-          "text": "Ali g‘orga kirdi. Ichkarida eski yog‘och sandiq oltin nur bilan yonardi. Unda qadimiy xazina va xarita yotardi.",
+          "text": "{ism} g‘orga kirdi. Ichkarida eski yog‘och sandiq oltin nur bilan yonardi. Unda qadimiy xazina va xarita yotardi.",
           "image": "/art/picture-pirate-cave.webp",
           "alt": "G‘or ichida oltin nurli xazina sandig‘i."
         },
         {
           "text": "Birdan g‘orda shaffof arvoh qaroqchi paydo bo‘ldi. U qo‘rqinchli emas, mehribon edi. \"Xazinani ochish uchun topishmoqni yeching\", dedi u.",
           "image": "/art/picture-pirate-ghost.webp",
-          "alt": "Mehribon arvoh qaroqchi Ali bilan uchrashmoqda."
+          "alt": "Mehribon arvoh qaroqchi {ism} bilan uchrashmoqda."
         },
         {
-          "text": "Ali arvoh qaroqchi bilan birga o‘tirib, topishmoqni o‘yladi. Javobni topgach, arvoh quvonchdan kulib yubordi. Ular do‘st bo‘lishdi.",
+          "text": "{ism} arvoh qaroqchi bilan birga o‘tirib, topishmoqni o‘yladi. Javobni topgach, arvoh quvonchdan kulib yubordi. Ular do‘st bo‘lishdi.",
           "image": "/art/picture-pirate-riddle.webp",
-          "alt": "Ali va arvoh qaroqchi topishmoq yechmoqda."
+          "alt": "{ism} va arvoh qaroqchi topishmoq yechmoqda."
         },
         {
-          "text": "Sandiq ochildi — ichida oltin tangalar va eski xarita bor edi. Ali xazinadan ko‘ra yangi do‘st topganidan xursand edi. Kema uyga yo‘l oldi.",
+          "text": "Sandiq ochildi — ichida oltin tangalar va eski xarita bor edi. {ism} xazinadan ko‘ra yangi do‘st topganidan xursand edi. Kema uyga yo‘l oldi.",
           "image": "/art/picture-pirate-treasure.webp",
-          "alt": "Ali va arvoh qaroqchi xazinani topib xursand."
+          "alt": "{ism} va arvoh qaroqchi xazinani topib xursand."
         }
       ],
-      "price": 19000
+      "price": 19000,
+      "series": {
+        "id": "qaroqchilar-oroli",
+        "name": "Qaroqchilar Oroli",
+        "part": 1,
+        "total": 3
+      }
+    },
+    {
+      "id": "tumanli-qoya",
+      "slug": "tumanli-qoya",
+      "title": "Tumanli Qoya Siri (2-qism)",
+      "subtitle": "Qaroqchilar oroli · mis kalit",
+      "description": "Xarita {ism}ni Tumanli Qoyaga yetaklaydi. U yerda eski mayoq, ko‘k nurli g‘or va uchta kalit teshigi bor sandiq kutadi.",
+      "cover": "/art/worlds/cover-tumanli-qoya.jpg",
+      "age": [
+        7,
+        11
+      ],
+      "minutes": 10,
+      "category": "Premium",
+      "reward": "Mis kalit",
+      "series": {
+        "id": "qaroqchilar-oroli",
+        "name": "Qaroqchilar Oroli",
+        "part": 2,
+        "total": 3
+      },
+      "status": "published",
+      "price": 19000,
+      "pages": [
+        {
+          "text": "Xazina xaritasi {ism}ning qo‘lida yaltirab turardi. Quyosh chiqishida kema Tumanli Qoya tomon suzib ketdi. Arvoh qaroqchi tunda kemaning oldida paydo bo‘ldi.",
+          "image": "/art/worlds/cover-tumanli-qoya.jpg",
+          "alt": "{ism} qo‘lida xazina xaritasi, quyosh chiqishida kema suzmoqda."
+        },
+        {
+          "text": "Xaritada uchta belgi bor edi: to‘lqin, chiroq va qo‘ng‘iroq. «Tumanli Qoyada javob topiladi», dedi arvoh jimgina.",
+          "image": "/art/picture-pirate-storm.webp",
+          "alt": "Xaritada to‘lqin, chiroq va qo‘ng‘iroq belgilari."
+        },
+        {
+          "text": "Birdan osmon qoraydi. Shamol arqonlarni silkitib, to‘lqinlar kemani urdi. {ism} qo‘rqmadi va arqonni mahkam ushladi.",
+          "image": "/art/picture-pirate-fog.webp",
+          "alt": "Bo‘ronli dengizda kema to‘lqinlar orasida."
+        },
+        {
+          "text": "Yashin chaqnaganda yiroqda ulkan qoya ko‘rindi. U uxlayotgan devga o‘xshardi. Kema sekin-sekin sohilga yaqinlashdi.",
+          "image": "/art/picture-pirate-cliff.webp",
+          "alt": "Yashin ostida uxlayotgan devga o‘xshash qoya."
+        },
+        {
+          "text": "Tuman quyuqlashdi. {ism} qayiqda sohilga chiqdi. Qoyalar orasidan uzoqdan qo‘ng‘iroq ovozi eshitildi.",
+          "image": "/art/picture-pirate-island.webp",
+          "alt": "{ism} qayiqda tumanli sohilga chiqmoqda."
+        },
+        {
+          "text": "Ovoz ortidan borishdi. Eski mayoqning eshigi uchta rasm bilan qulflangan: oy, to‘lqin va yulduz.",
+          "image": "/art/picture-pirate-lighthouse.webp",
+          "alt": "Uchta rasm bilan qulflangan eski mayoq eshigi."
+        },
+        {
+          "text": "«Xarita qayerga ishora qildi?» — so‘radi arvoh. {ism} xaritani esladi: birinchi belgi — to‘lqin edi.",
+          "image": "/art/picture-pirate-riddle.webp",
+          "alt": "{ism} xaritani eslab, to‘lqin belgisini tanlaydi."
+        },
+        {
+          "text": "Eshik g‘ichirlab ochildi. Ichkarida tosh zinapoyalar chuqur g‘orga tushardi. Har bir qadamda aks-sado kuchayib borardi.",
+          "image": "/art/picture-pirate-cave.webp",
+          "alt": "Tosh zinapoyalar chuqur g‘orga tushadi."
+        },
+        {
+          "text": "G‘or ichida ko‘k nur sochayotgan ko‘l bor edi. Suvning yonida kichkina toshbaqa to‘rga o‘ralib qolgan edi.",
+          "image": "/art/picture-pirate-pearl.webp",
+          "alt": "Ko‘k nurli ko‘l yonida to‘rga o‘ralgan toshbaqa."
+        },
+        {
+          "text": "«Qo‘rqma, men yordam beraman», dedi {ism}. To‘rni yechgach, toshbaqa xursand bo‘lib, marvariddek yumaloq toshni sovg‘a qildi.",
+          "image": "/art/picture-pirate-ghost.webp",
+          "alt": "{ism} toshbaqani to‘rdan ozod qiladi."
+        },
+        {
+          "text": "Tosh g‘orni yoritdi. Mis qo‘ng‘iroqning sirtida qadimiy suratlar ko‘rindi: arvoh qaroqchi bolalarni katta bo‘rondan qutqargan ekan.",
+          "image": "/art/picture-pirate-bell.webp",
+          "alt": "Mis qo‘ng‘iroq sirtida arvoh qaroqchining bolalarni qutqargani tasvirlangan."
+        },
+        {
+          "text": "Yo‘l oxirida temir sandiq turardi. Uning qopqog‘ida uchta kalit teshigi bor edi. Sandiqning yonida esa katta mis qo‘ng‘iroq osilib turardi.",
+          "image": "/art/picture-pirate-treasure.webp",
+          "alt": "Uchta kalit teshigi bor temir sandiq va mis qo‘ng‘iroq."
+        },
+        {
+          "text": "Arvoh qo‘ng‘iroqni esladi: bu uning eski kemasining qo‘ng‘irog‘i edi. {ism} qo‘ng‘iroq ichidan kichkina mis kalitni topdi.",
+          "image": "/art/picture-pirate-bell.webp",
+          "alt": "{ism} qo‘ng‘iroq ichidan mis kalitni topadi."
+        },
+        {
+          "text": "Kalit birinchi teshikka tushdi. Sandiq ochilib, ichidan kumush kompas chiqdi. Kompas shimolni emas, «Yulduzli Ko‘rfaz»ni ko‘rsatdi.",
+          "image": "/art/picture-pirate-storm.webp",
+          "alt": "Sandiqdan kumush kompas chiqadi."
+        },
+        {
+          "text": "Ular kemaga qaytishdi. Tuman tarqaldi, osmonda yulduzlar porladi. {ism} kompasga qaradi: sarguzasht hali tugamagan edi.",
+          "image": "/art/picture-pirate-cliff.webp",
+          "alt": "Kema yulduzli osmon ostida suzib, kompas Yulduzli Ko‘rfazni ko‘rsatadi."
+        }
+      ],
+      "quiz": [
+        {
+          "id": "tumanli-1",
+          "prompt": "{ism} qayerga suzib ketdi?",
+          "options": [
+            "Tumanli Qoyaga",
+            "Oyga",
+            "Yulduzli Ko‘rfazga"
+          ],
+          "answer": 0,
+          "explanation": "Xarita ularni Tumanli Qoyaga yetakladi."
+        },
+        {
+          "id": "tumanli-2",
+          "prompt": "Mayoq eshigi qanday rasmlar bilan qulflangan?",
+          "options": [
+            "Quyosh, bulut va qush",
+            "Oy, to‘lqin va yulduz",
+            "Gul, kitob va qalam"
+          ],
+          "answer": 1,
+          "explanation": "Eshikda oy, to‘lqin va yulduz tasvirlangan uchta qulf bor edi."
+        },
+        {
+          "id": "tumanli-3",
+          "prompt": "G‘orda kim yordamga muhtoj edi?",
+          "options": [
+            "Ajdaho",
+            "Parrot",
+            "Toshbaqa"
+          ],
+          "answer": 2,
+          "explanation": "Kichkina toshbaqa to‘rga o‘ralib qolgan edi."
+        },
+        {
+          "id": "tumanli-4",
+          "prompt": "Qo‘ng‘iroq ichidan nima topildi?",
+          "options": [
+            "Oltin tanga",
+            "Mis kalit",
+            "Yashil marvarid"
+          ],
+          "answer": 1,
+          "explanation": "Mis qo‘ng‘iroq ichida birinchi kalit — mis kalit yashiringan edi."
+        },
+        {
+          "id": "tumanli-5",
+          "prompt": "Kompas nimani ko‘rsatdi?",
+          "options": [
+            "Shimolni",
+            "Uyni",
+            "Yulduzli Ko‘rfazni"
+          ],
+          "answer": 2,
+          "explanation": "Kumush kompas shimolni emas, Yulduzli Ko‘rfazni ko‘rsatdi."
+        }
+      ]
+    },
+    {
+      "id": "xazina-yuraqi",
+      "slug": "xazina-yuraqi",
+      "title": "Xazinaning Yuragi (3-qism)",
+      "subtitle": "Qaroqchilar oroli · yulduzli kompas",
+      "description": "Uch kalit, yulduz shaklidagi ko‘rfaz va kapitanning unutilgan ismi. {ism} oxirgi sirni ochishga tayyor.",
+      "cover": "/art/worlds/cover-xazina-yuraqi.jpg",
+      "age": [
+        7,
+        11
+      ],
+      "minutes": 10,
+      "category": "Premium",
+      "reward": "Yulduzli kompas",
+      "series": {
+        "id": "qaroqchilar-oroli",
+        "name": "Qaroqchilar Oroli",
+        "part": 3,
+        "total": 3
+      },
+      "status": "published",
+      "price": 19000,
+      "pages": [
+        {
+          "text": "Kompas ignasi yaltirab, Yulduzli Ko‘rfaz tomon burildi. {ism} va arvoh qaroqchi tungi dengizda suzib ketishdi. Osmonda son-sanoqsiz yulduzlar porlardi.",
+          "image": "/art/worlds/cover-xazina-yuraqi.jpg",
+          "alt": "Kompas Yulduzli Ko‘rfaz tomon burilgan, tungi dengiz."
+        },
+        {
+          "text": "Tong yaqinlashganda arvoh yana xirallashdi. «Mening ismim unutilgan, — dedi u. — Uni topmasam, tinch olmayman».",
+          "image": "/art/picture-pirate-star-bay.webp",
+          "alt": "Tong oldidan arvoh qaroqchi xirallashib ko‘rinadi."
+        },
+        {
+          "text": "Ko‘rfaz yulduzlar nurida yaltirab yotardi. Sohilda esa eski kema qoldiqlari yotardi. Kompas ularni aynan shu joyga yetakladi.",
+          "image": "/art/picture-pirate-ghost.webp",
+          "alt": "Yulduz shaklidagi ko‘rfaz va eski kema qoldiqlari."
+        },
+        {
+          "text": "Suvdan tanish toshbaqa chiqdi. U {ism}ga kichkina chig‘anoq kalitni berdi. «Bu ikkinchi kalit», dedi u.",
+          "image": "/art/picture-pirate-island.webp",
+          "alt": "Toshbaqa {ism}ga chig‘anoq kalitni beradi."
+        },
+        {
+          "text": "Ular qoyadagi g‘orga kirishdi. Ichkarida har bir tovush yetti marta qaytarilardi. Eshikda yana uchta kalit teshigi bor edi.",
+          "image": "/art/picture-pirate-echo-cave.webp",
+          "alt": "Aks-sado beradigan g‘or va uchta kalit teshigi bor eshik."
+        },
+        {
+          "text": "Devorda yozuv bor edi: «Uchinchi kalit — yurakda». {ism} do‘stlariga minnatdorchilik aytdi. O‘shanda eshik yorishib ochildi.",
+          "image": "/art/picture-pirate-cave.webp",
+          "alt": "Devorda «Uchinchi kalit — yurakda» yozuvi."
+        },
+        {
+          "text": "G‘or ichida qadimiy kema — «Yulduz» turardi. Uning yelkanlari hamon oppoq edi. Arvoh kemani ko‘rib, jimgina oldinga qadam tashladi.",
+          "image": "/art/picture-pirate-ship-library.webp",
+          "alt": "G‘or ichida oppoq yelkanli qadimiy kema."
+        },
+        {
+          "text": "Kemaning bortida ism o‘yilgan tosh bor edi: «Kapitan Kamol». Arvoh titrab ketdi. «Bu mening ismim», deb pichirladi u.",
+          "image": "/art/picture-pirate-riddle.webp",
+          "alt": "Kemada «Kapitan Kamol» ismli tosh."
+        },
+        {
+          "text": "Xazina xonasida oltin yo‘q edi. U yerda kitoblar, xaritalar va katta teleskop bor edi. Kapitan Kamol bolalarga bilim sovg‘a qilgan ekan.",
+          "image": "/art/picture-pirate-treasure.webp",
+          "alt": "Kitoblar, xaritalar va teleskop bilan to‘la xazina xonasi."
+        },
+        {
+          "text": "Birdan g‘or silkinib, suv ko‘tarila boshladi. {ism} kompasni ushladi, toshbaqa esa yo‘lni ko‘rsatdi.",
+          "image": "/art/picture-pirate-pearl.webp",
+          "alt": "G‘or silkinib, suv ko‘tarilmoqda; toshbaqa yo‘l ko‘rsatmoqda."
+        },
+        {
+          "text": "Ular kemaga chiqishdi. Kapitan Kamol qo‘lini ko‘tarib, to‘lqinni to‘xtatdi. «Endi men bu ko‘rfazning qo‘riqchisiman», dedi u.",
+          "image": "/art/picture-pirate-storm.webp",
+          "alt": "Kapitan Kamol qo‘lini ko‘tarib to‘lqinni to‘xtatadi."
+        },
+        {
+          "text": "Ertalab qishloq bolalari kemaga kelishdi. {ism} ularga kitoblarni ko‘rsatdi. Kema endi suzuvchi kutubxonaga aylandi.",
+          "image": "/art/picture-pirate-ship-library.webp",
+          "alt": "Qishloq bolalari suzuvchi kutubxonada kitob o‘qimoqda."
+        },
+        {
+          "text": "Uchta kalit birlashib, yulduz shaklidagi tumor yasaldi. Tumor {ism}ning bo‘ynida iliq nur sochdi.",
+          "image": "/art/picture-pirate-farewell.webp",
+          "alt": "Uchta kalitdan yasalgan yulduz tumor {ism} bo‘ynida porlaydi."
+        },
+        {
+          "text": "Kechqurun kemada chiroqlar yondi. Arvoh qaroqchi bir zumda ko‘rinib, {ism}ga qo‘l silkidi. Hamma bir ovozdan qo‘shiq kuyladi.",
+          "image": "/art/picture-pirate-farewell.webp",
+          "alt": "Kemada chiroqlar yonib, arvoh qaroqchi bilan xayrlashuv."
+        },
+        {
+          "text": "Uyga qaytish vaqti keldi. Kompas endi yangi sarguzasht tomon burildi. {ism} kulib: «Keyingi safar yana uchrashamiz», dedi.",
+          "image": "/art/picture-pirate-star-bay.webp",
+          "alt": "Kompas yangi sarguzasht tomon burilgan, {ism} kulmoqda."
+        }
+      ],
+      "quiz": [
+        {
+          "id": "xazina-1",
+          "prompt": "Kompas qayerga ishora qildi?",
+          "options": [
+            "Yulduzli Ko‘rfazga",
+            "Tumanli Qoyaga",
+            "Uyga"
+          ],
+          "answer": 0,
+          "explanation": "Kompas ignasi Yulduzli Ko‘rfaz tomon burildi."
+        },
+        {
+          "id": "xazina-2",
+          "prompt": "Ikkinchi kalitni kim berdi?",
+          "options": [
+            "Arvoh qaroqchi",
+            "Toshbaqa",
+            "Parrot"
+          ],
+          "answer": 1,
+          "explanation": "Tanish toshbaqa {ism}ga chig‘anoq kalitni sovg‘a qildi."
+        },
+        {
+          "id": "xazina-3",
+          "prompt": "Uchinchi kalit nima edi?",
+          "options": [
+            "Oltin tanga",
+            "Kumush kalit",
+            "Yurak va minnatdorchilik"
+          ],
+          "answer": 2,
+          "explanation": "Devordagi yozuvga ko‘ra uchinchi kalit — yurakdagi minnatdorchilik edi."
+        },
+        {
+          "id": "xazina-4",
+          "prompt": "Kapitanning ismi kim edi?",
+          "options": [
+            "Kamol",
+            "Bobur",
+            "Jasur"
+          ],
+          "answer": 0,
+          "explanation": "Kema bortidagi toshda «Kapitan Kamol» deb yozilgan edi."
+        },
+        {
+          "id": "xazina-5",
+          "prompt": "Xazinada aslida nima bor edi?",
+          "options": [
+            "Oltin va marvarid",
+            "Kitob, xarita va teleskop",
+            "Qurollar"
+          ],
+          "answer": 1,
+          "explanation": "Haqiqiy xazina — kitoblar, xaritalar va teleskop edi."
+        }
+      ]
     }
   ],
   "generalQuiz": [

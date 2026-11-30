@@ -33,3 +33,21 @@ export const storyBySlug = (slug: string | undefined) =>
 
 export const storyById = (id: string | undefined) =>
   stories.find((story) => story.id === id);
+
+export const personalize = (text: string, name?: string | null) => {
+  const childName = name?.trim() || "Ali";
+  return text.split("{ism}").join(childName);
+};
+
+export function nextStoryOf(story: Story): Story | undefined {
+  if (story.series) {
+    const next = stories.find(
+      (entry) =>
+        entry.series?.id === story.series!.id &&
+        entry.series.part === story.series!.part + 1,
+    );
+    if (next) return next;
+  }
+  const fallback = stories[(stories.indexOf(story) + 1) % stories.length];
+  return fallback?.id === story.id ? undefined : fallback;
+}

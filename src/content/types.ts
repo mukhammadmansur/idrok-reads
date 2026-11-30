@@ -30,6 +30,13 @@ export interface StoryVideo {
   source?: "library" | "parent";
 }
 
+export interface StorySeries {
+  id: string;
+  name: string;
+  part: number;
+  total: number;
+}
+
 export interface Story {
   id: string;
   slug: string;
@@ -42,6 +49,7 @@ export interface Story {
   category: string;
   reward: string;
   price?: number;
+  series?: StorySeries;
   pages: StoryPage[];
   video?: StoryVideo;
   quiz: Question[];

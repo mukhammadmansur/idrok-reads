@@ -154,6 +154,26 @@
   z-index: 5;
 }
 
+.readerChild {
+  position: absolute;
+  top: 10px;
+  left: 22px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 10px 3px 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  box-shadow: 0 4px 14px rgba(20, 40, 30, 0.14);
+  backdrop-filter: blur(6px);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 800;
+  pointer-events: none;
+}
+
 .footer {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -527,6 +547,11 @@
   .stage {
     padding-right: 10px;
     padding-left: 10px;
+  }
+
+  .readerChild {
+    top: 6px;
+    left: 14px;
   }
 
   .footer {

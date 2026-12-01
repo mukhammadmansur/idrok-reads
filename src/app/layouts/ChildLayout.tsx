@@ -132,11 +132,6 @@ export function ChildLayout() {
           </span>
         </button>
 
-        <Link to="/profile" className={styles.sideAction}>
-          <UserRound size={20} />
-          <span>Mening profilim</span>
-        </Link>
-
         <Link
           to="/parent"
           className={`${styles.sideAction} ${styles.parentAction}`}

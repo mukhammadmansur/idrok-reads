@@ -112,6 +112,14 @@ function Reader({
 
   useReadingActivity(story.id, finished);
 
+  // Preload every illustration so a page never turns onto blank art.
+  useEffect(() => {
+    personalized.pages.forEach((storyPage) => {
+      const image = new Image();
+      image.src = storyPage.image;
+    });
+  }, [personalized]);
+
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const change = () => setMotion(!preference.matches);

@@ -275,6 +275,11 @@
   box-shadow: var(--shadow-1);
 }
 
+.sideProfile:hover {
+  background: var(--surface-soft);
+  border-color: var(--accent);
+}
+
 .sideProfileCopy {
   display: grid;
   gap: 1px;

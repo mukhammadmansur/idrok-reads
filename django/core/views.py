@@ -113,6 +113,13 @@ def write_check(request):
 
 
 def client_ip(request):
+    # Every request reaches Django through Render's (and Vercel's) proxy, so
+    # REMOTE_ADDR is the proxy's IP; the leftmost X-Forwarded-For entry is the
+    # visitor. Direct callers could spoof it to dodge rate buckets, which only
+    # weakens fairness limits, not authentication.
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        return forwarded.split(",")[0].strip() or forwarded
     return request.META.get("REMOTE_ADDR") or "unknown"
 
 

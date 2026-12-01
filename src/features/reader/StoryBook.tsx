@@ -147,10 +147,20 @@ export const StoryBook = forwardRef<
     initialPage: number;
     textSize: number;
     onSettled: (page: number) => void;
+    onTurnStart?: (target: number) => void;
+    onTurnCancel?: () => void;
     onTurningChange?: (turning: boolean) => void;
   }
 >(function StoryBook(
-  { story, initialPage, textSize, onSettled, onTurningChange },
+  {
+    story,
+    initialPage,
+    textSize,
+    onSettled,
+    onTurnStart,
+    onTurnCancel,
+    onTurningChange,
+  },
   ref,
 ) {
   const mobile = useMobileBook();
@@ -175,12 +185,20 @@ export const StoryBook = forwardRef<
     speed: number;
   } | null>(null);
   const onSettledRef = useRef(onSettled);
+  const onTurnStartRef = useRef(onTurnStart);
+  const onTurnCancelRef = useRef(onTurnCancel);
   const onTurningRef = useRef(onTurningChange);
+  const queue = useRef<Array<-1 | 1>>([]);
+  const beginRef = useRef<(direction: -1 | 1, mode: SheetState["mode"]) => boolean>(
+    () => false,
+  );
 
   useEffect(() => {
     onSettledRef.current = onSettled;
+    onTurnStartRef.current = onTurnStart;
+    onTurnCancelRef.current = onTurnCancel;
     onTurningRef.current = onTurningChange;
-  }, [onSettled, onTurningChange]);
+  }, [onSettled, onTurnStart, onTurnCancel, onTurningChange]);
 
   const markTurning = useCallback((value: boolean) => {
     turningRef.current = value;
@@ -208,7 +226,11 @@ export const StoryBook = forwardRef<
         pageRef.current = state.target;
         setPage(state.target);
         onSettledRef.current(state.target);
+      } else {
+        onTurnCancelRef.current?.();
       }
+      const next = queue.current.shift();
+      if (next) beginRef.current(next, "auto");
     },
     [clearAnimation, markTurning],
   );
@@ -244,7 +266,15 @@ export const StoryBook = forwardRef<
 
   const begin = useCallback(
     (direction: -1 | 1, mode: SheetState["mode"]) => {
-      if (turningRef.current) return false;
+      if (turningRef.current) {
+        const active = sheetState.current;
+        const base = active ? active.target : pageRef.current;
+        const queuedTarget = base + direction;
+        if (queuedTarget < 0 || queuedTarget >= story.pages.length)
+          return false;
+        if (queue.current.length < 3) queue.current.push(direction);
+        return true;
+      }
       const target = pageRef.current + direction;
       if (target < 0 || target >= story.pages.length) return false;
       if (reducedMotion() && mode === "auto") {
@@ -258,10 +288,15 @@ export const StoryBook = forwardRef<
       progress.current = 0;
       setSheet(next);
       markTurning(true);
+      onTurnStartRef.current?.(target);
       return true;
     },
     [markTurning, story.pages.length],
   );
+
+  useEffect(() => {
+    beginRef.current = begin;
+  }, [begin]);
 
   const turn = useCallback(
     (direction: -1 | 1) => {
@@ -274,6 +309,12 @@ export const StoryBook = forwardRef<
 
   useLayoutEffect(() => {
     if (!sheet || sheet.mode !== "auto") return;
+    const element = sheetRef.current;
+    if (element) {
+      element.classList.remove(styles.animating);
+      element.style.transitionDuration = "0ms";
+      element.style.transform = transform(sheet.direction, 0);
+    }
     frame.current = requestAnimationFrame(() => {
       frame.current = requestAnimationFrame(() => animate(true));
     });
@@ -297,6 +338,7 @@ export const StoryBook = forwardRef<
     () => () => {
       clearAnimation();
       sheetState.current = null;
+      queue.current = [];
     },
     [clearAnimation],
   );

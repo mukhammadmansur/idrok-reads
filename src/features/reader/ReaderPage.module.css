@@ -424,7 +424,11 @@
 :global(:root[data-theme="pirate"]) .reader,
 :global(:root[data-theme="pirate"]) .done,
 :global(:root[data-theme="cyber"]) .reader,
-:global(:root[data-theme="cyber"]) .done {
+:global(:root[data-theme="cyber"]) .done,
+:global(:root[data-theme="kitty"]) .reader,
+:global(:root[data-theme="kitty"]) .done,
+:global(:root[data-theme="ghost"]) .reader,
+:global(:root[data-theme="ghost"]) .done {
   background: transparent;
 }
 

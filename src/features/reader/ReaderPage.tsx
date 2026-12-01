@@ -83,6 +83,7 @@ function Reader({
   const [speaking, setSpeaking] = useState(false);
   const [speechNote, setSpeechNote] = useState("");
   const [turning, setTurning] = useState(false);
+  const [turnTarget, setTurnTarget] = useState<number | null>(null);
   const [videos, setVideos] = useState<StoryVideoMap>({});
   const [videoLoading, setVideoLoading] = useState(true);
   const [videoError, setVideoError] = useState("");
@@ -104,6 +105,7 @@ function Reader({
   );
   const world = progress.theme === "classic" ? null : progress.theme;
   const current = personalized.pages[page];
+  const shown = turnTarget ?? page;
   const last = page === personalized.pages.length - 1;
   const nextStory = nextStoryOf(story);
   const video = storyVideo(story, videos);
@@ -181,6 +183,19 @@ function Reader({
     },
     [stopSpeech],
   );
+
+  const onTurnStart = useCallback((target: number) => {
+    setTurnTarget(target);
+  }, []);
+
+  const onSettle = useCallback((target: number) => {
+    setTurnTarget(null);
+    setPage(target);
+  }, []);
+
+  const onTurnCancel = useCallback(() => {
+    setTurnTarget(null);
+  }, []);
 
   const turnPage = useCallback((direction: -1 | 1) => {
     book.current?.turn(direction);
@@ -367,7 +382,7 @@ function Reader({
         <div className={styles.titleBlock}>
           <strong>{story.title}</strong>
           <span>
-            {page + 1} / {story.pages.length}
+            {shown + 1} / {story.pages.length}
           </span>
         </div>
         <div className={styles.headerActions}>
@@ -414,7 +429,7 @@ function Reader({
       </header>
 
       <ProgressBar
-        value={page + 1}
+        value={shown + 1}
         max={story.pages.length}
         label={`${story.title} o‘qish jarayoni`}
         className={styles.progress}
@@ -453,7 +468,9 @@ function Reader({
           story={personalized}
           initialPage={page}
           textSize={textSize}
-          onSettled={setPage}
+          onSettled={onSettle}
+          onTurnStart={onTurnStart}
+          onTurnCancel={onTurnCancel}
           onTurningChange={onTurningChange}
         />
       </div>
@@ -463,13 +480,13 @@ function Reader({
           variant="secondary"
           size="lg"
           onClick={() => turnPage(-1)}
-          disabled={page === 0 || turning}
+          disabled={page === 0}
           icon={<ChevronLeft size={21} />}
         >
           Oldingi
         </Button>
         <span className={styles.position} aria-hidden="true">
-          {page + 1} / {story.pages.length}
+          {shown + 1} / {story.pages.length}
         </span>
         {last ? (
           <Button
@@ -484,7 +501,6 @@ function Reader({
           <Button
             size="lg"
             onClick={() => turnPage(1)}
-            disabled={turning}
             iconRight={<ChevronRight size={21} />}
           >
             Keyingi

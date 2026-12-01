@@ -31,11 +31,13 @@ function transform(direction: -1 | 1, progress: number) {
 }
 
 function useMobileBook() {
-  const [mobile, setMobile] = useState(
-    () => window.matchMedia("(max-width: 719px)").matches,
-  );
+  // Short viewports (landscape phones, small windows) cannot show two pages
+  // side by side without crushing the spread, so they get the single-page
+  // layout too.
+  const single = "(max-width: 719px), (max-height: 560px)";
+  const [mobile, setMobile] = useState(() => window.matchMedia(single).matches);
   useEffect(() => {
-    const query = window.matchMedia("(max-width: 719px)");
+    const query = window.matchMedia(single);
     const update = () => setMobile(query.matches);
     update();
     query.addEventListener("change", update);
@@ -150,6 +152,7 @@ export const StoryBook = forwardRef<
     onTurnStart?: (target: number) => void;
     onTurnCancel?: () => void;
     onTurningChange?: (turning: boolean) => void;
+    onOverflow?: (direction: -1 | 1) => void;
   }
 >(function StoryBook(
   {
@@ -160,6 +163,7 @@ export const StoryBook = forwardRef<
     onTurnStart,
     onTurnCancel,
     onTurningChange,
+    onOverflow,
   },
   ref,
 ) {
@@ -188,6 +192,7 @@ export const StoryBook = forwardRef<
   const onTurnStartRef = useRef(onTurnStart);
   const onTurnCancelRef = useRef(onTurnCancel);
   const onTurningRef = useRef(onTurningChange);
+  const onOverflowRef = useRef(onOverflow);
   const queue = useRef<Array<-1 | 1>>([]);
   const beginRef = useRef<(direction: -1 | 1, mode: SheetState["mode"]) => boolean>(
     () => false,
@@ -198,7 +203,8 @@ export const StoryBook = forwardRef<
     onTurnStartRef.current = onTurnStart;
     onTurnCancelRef.current = onTurnCancel;
     onTurningRef.current = onTurningChange;
-  }, [onSettled, onTurnStart, onTurnCancel, onTurningChange]);
+    onOverflowRef.current = onOverflow;
+  }, [onSettled, onTurnStart, onTurnCancel, onTurningChange, onOverflow]);
 
   const markTurning = useCallback((value: boolean) => {
     turningRef.current = value;
@@ -270,13 +276,19 @@ export const StoryBook = forwardRef<
         const active = sheetState.current;
         const base = active ? active.target : pageRef.current;
         const queuedTarget = base + direction;
-        if (queuedTarget < 0 || queuedTarget >= story.pages.length)
+        if (queuedTarget < 0 || queuedTarget >= story.pages.length) {
+          if (queuedTarget >= story.pages.length)
+            onOverflowRef.current?.(direction);
           return false;
+        }
         if (queue.current.length < 3) queue.current.push(direction);
         return true;
       }
       const target = pageRef.current + direction;
-      if (target < 0 || target >= story.pages.length) return false;
+      if (target < 0 || target >= story.pages.length) {
+        if (target >= story.pages.length) onOverflowRef.current?.(direction);
+        return false;
+      }
       if (reducedMotion() && mode === "auto") {
         pageRef.current = target;
         setPage(target);

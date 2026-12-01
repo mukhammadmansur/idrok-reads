@@ -315,8 +315,8 @@
 
 .booksGrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 1.25rem;
 }
 
 .bookCard {
@@ -360,6 +360,80 @@
 
 .card_premium:hover {
   border-color: #ec4899;
+}
+
+/* O‘qib bo‘lingan hikoya: doimiy yashil hoshiya + yumshoq nur */
+.cardCompleted {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  box-shadow:
+    0 6px 18px color-mix(in srgb, var(--accent) 16%, transparent),
+    0 1px 3px rgba(32, 54, 45, 0.03);
+}
+
+.seriesLink {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.seriesChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(22, 34, 28, 0.78);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  backdrop-filter: blur(4px);
+}
+
+.seriesParts {
+  display: grid;
+  gap: 4px;
+  padding: 0.55rem 0.85rem 0.2rem;
+}
+
+.seriesPart {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg) 65%, var(--surface));
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.seriesPart:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+  transform: translateX(3px);
+}
+
+.seriesPartDone {
+  color: var(--accent);
+}
+
+.seriesPartNum {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--line);
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 900;
 }
 
 /* Cover Frame */
@@ -774,11 +848,6 @@
    6. RESPONSIVE BREAKPOINTS
    -------------------------------------------------------------------------- */
 @media (max-width: 960px) {
-  .booksGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.25rem;
-  }
-
   .worldList {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

@@ -221,6 +221,32 @@ class RateLimit(models.Model):
         return self.bucket[:12]
 
 
+class PasswordResetToken(models.Model):
+    """Single-use, time-boxed password reset codes.
+
+    Only the SHA-256 digest of the emailed token is stored, mirroring the
+    session token handling. A token expires after RESET_TTL_MS and is
+    consumed on successful reset (used_at set).
+    """
+
+    RESET_TTL_MS = 30 * 60 * 1000  # 30 minutes
+
+    token_hash = models.CharField(max_length=64, unique=True)
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="reset_tokens"
+    )
+    expires_at = models.BigIntegerField()  # epoch ms
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "core_passwordresettoken"
+        ordering = ["id"]
+
+    def __str__(self):
+        return f"reset:{self.user_id}"
+
+
 class StoryVideo(models.Model):
     """store.mjs `story_videos`: PK(user_id, story_id), upserted."""
 

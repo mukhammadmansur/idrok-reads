@@ -296,36 +296,6 @@ function Reader({
               seniki.
             </p>
           </div>
-          <div className={styles.doneVideo}>
-            {!videoLoading && !videoError && video ? (
-              <StoryVideoSection video={video} storyTitle={story.title} />
-            ) : (
-              <section
-                className={styles.videoNotice}
-                aria-labelledby="video-notice-title"
-                aria-busy={videoLoading}
-              >
-                <h2 id="video-notice-title">
-                  {videoLoading
-                    ? "Video tekshirilmoqda…"
-                    : videoError
-                      ? "Video yuklanmadi"
-                      : "Video hali qo‘shilmagan"}
-                </h2>
-                <p role={videoError ? "alert" : "status"}>
-                  {videoLoading
-                    ? "Ota-onang tanlagan videoni tekshiryapmiz."
-                    : videoError ||
-                      "Ota-onang video tanlaganda shu yerda ko‘rinadi. Hozir hikoya savollarini sinab ko‘rishing mumkin."}
-                </p>
-                {videoError && (
-                  <Button variant="secondary" onClick={() => void loadVideos()}>
-                    Videoni qayta tekshirish
-                  </Button>
-                )}
-              </section>
-            )}
-          </div>
           <div className={styles.doneActions}>
             {!progress.quizzes[story.id] ? (
               <Link
@@ -367,6 +337,36 @@ function Reader({
               <RotateCcw size={20} />
               <span>Yana o‘qish</span>
             </button>
+          </div>
+          <div className={styles.doneVideo}>
+            {!videoLoading && !videoError && video ? (
+              <StoryVideoSection video={video} storyTitle={story.title} />
+            ) : (
+              <section
+                className={styles.videoNotice}
+                aria-labelledby="video-notice-title"
+                aria-busy={videoLoading}
+              >
+                <h2 id="video-notice-title">
+                  {videoLoading
+                    ? "Video tekshirilmoqda…"
+                    : videoError
+                      ? "Video yuklanmadi"
+                      : "Video hali qo‘shilmagan"}
+                </h2>
+                <p role={videoError ? "alert" : "status"}>
+                  {videoLoading
+                    ? "Ota-onang tanlagan videoni tekshiryapmiz."
+                    : videoError ||
+                      "Ota-onang video tanlaganda shu yerda ko‘rinadi. Hozir hikoya savollarini sinab ko‘rishing mumkin."}
+                </p>
+                {videoError && (
+                  <Button variant="secondary" onClick={() => void loadVideos()}>
+                    Videoni qayta tekshirish
+                  </Button>
+                )}
+              </section>
+            )}
           </div>
         </div>
       </main>
@@ -480,6 +480,9 @@ function Reader({
           onTurnStart={onTurnStart}
           onTurnCancel={onTurnCancel}
           onTurningChange={onTurningChange}
+          onOverflow={(direction) => {
+            if (direction === 1) finish();
+          }}
         />
       </div>
 

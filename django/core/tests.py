@@ -10,6 +10,7 @@ Skipped Node tests and their Django equivalents:
 import base64
 import itertools
 import json
+import re
 import time as time_module
 from datetime import datetime, timezone
 
@@ -206,6 +207,77 @@ class AuthTests(ApiBase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(data["children"][0]["id"], child_id)
+
+    def test_password_reset_flow_revokes_sessions_and_is_single_use(self):
+        from django.core import mail
+
+        client = Client()
+        self.register(client)
+        old_token = client.cookies["wbooks_session"].value
+
+        # Unknown address: same 200 answer, no mail (no enumeration).
+        response, _ = self.request(
+            client, "/api/auth/password-reset", "POST",
+            {"email": "ghost@example.invalid"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(mail.outbox), 0)
+
+        response, _ = self.request(
+            client, "/api/auth/password-reset", "POST",
+            {"email": "parent@example.invalid"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+        token = re.search(
+            r"[?&]reset=([A-Za-z0-9_-]+)", mail.outbox[0].body
+        ).group(1)
+
+        response, _ = self.request(
+            client, "/api/auth/password-reset/confirm", "POST",
+            {"token": "x" * 32, "password": "brand-new-test-password"},
+        )
+        self.assertEqual(response.status_code, 400)
+
+        # Too-short password is rejected and does not consume the token.
+        response, _ = self.request(
+            client, "/api/auth/password-reset/confirm", "POST",
+            {"token": token, "password": "short"},
+        )
+        self.assertEqual(response.status_code, 400)
+
+        fresh = Client()
+        response, data = self.request(
+            fresh, "/api/auth/password-reset/confirm", "POST",
+            {"token": token, "password": "brand-new-test-password"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(data["user"]["email"], "parent@example.invalid")
+
+        response, _ = self.request(
+            client, "/api/auth/password-reset/confirm", "POST",
+            {"token": token, "password": "another-new-test-pass"},
+        )
+        self.assertEqual(response.status_code, 400)
+
+        # Every pre-reset session is revoked and only the new password works.
+        old_client = Client()
+        old_client.cookies["wbooks_session"] = old_token
+        response, data = self.request(old_client, "/api/session")
+        self.assertEqual(data["user"], None)
+        response, _ = self.request(
+            Client(), "/api/auth/login", "POST",
+            {"email": "parent@example.invalid", "password": PASSWORD},
+        )
+        self.assertEqual(response.status_code, 401)
+        response, _ = self.request(
+            Client(), "/api/auth/login", "POST",
+            {
+                "email": "parent@example.invalid",
+                "password": "brand-new-test-password",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
 
     def test_parent_cannot_touch_another_parents_child(self):
         one, two = Client(), Client()

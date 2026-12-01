@@ -77,6 +77,7 @@ interface ProgressContext extends State {
   login: (email: string, password: string) => Promise<void>;
   googleLogin: (credential: string) => Promise<void>;
   register: (email: string, password: string) => Promise<void>;
+  resetPassword: (token: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   createChild: (name: string, avatar: ChildProfile["avatar"]) => Promise<void>;
   updateChild: (
@@ -497,6 +498,12 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     [hydrate],
   );
 
+  const resetPassword = useCallback(
+    async (token: string, password: string) =>
+      hydrate(await api.confirmPasswordReset(token, password)),
+    [hydrate],
+  );
+
   const logout = useCallback(async () => {
     try {
       await api.logout();
@@ -634,6 +641,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         answerQuiz,
         login,
         register,
+        resetPassword,
         googleLogin,
         logout,
         createChild,

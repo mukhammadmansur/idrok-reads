@@ -2,9 +2,11 @@ import { useState, type CSSProperties } from "react";
 import {
   Atom,
   BookOpen,
+  Check,
   Clock3,
   Gem,
   Landmark,
+  ListVideo,
   Play,
   RotateCcw,
   Search,
@@ -16,6 +18,7 @@ import {
 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { stories } from "../../content";
+import type { Story } from "../../content/types";
 import { isStoryLocked } from "../../content/premium";
 import { useProgress } from "../../lib/context";
 import { PremiumLockModal } from "../premium/PremiumLockModal";
@@ -143,6 +146,31 @@ export function LibraryPage() {
       )
     );
   });
+
+  // Multi-part series collapse into one playlist-style card at the position
+  // of their first visible part.
+  type LibraryEntry =
+    | { kind: "story"; story: Story }
+    | { kind: "series"; seriesId: string; name: string; parts: Story[] };
+  const entries: LibraryEntry[] = [];
+  const seenSeries = new Set<string>();
+  for (const story of filtered) {
+    if (story.series && story.series.total > 1) {
+      if (seenSeries.has(story.series.id)) continue;
+      seenSeries.add(story.series.id);
+      const parts = filtered
+        .filter((s) => s.series?.id === story.series?.id)
+        .sort((a, b) => (a.series?.part ?? 0) - (b.series?.part ?? 0));
+      entries.push({
+        kind: "series",
+        seriesId: story.series.id,
+        name: story.series.name,
+        parts,
+      });
+    } else {
+      entries.push({ kind: "story", story });
+    }
+  }
 
   const completed = stories.filter(
     (story) => progress.reading[story.id]?.completedAt,
@@ -297,7 +325,135 @@ export function LibraryPage() {
             className={styles.booksGrid}
             key={`${topic}|${status}|${query}`}
           >
-            {filtered.map((story, index) => {
+            {entries.map((entry, index) => {
+              if (entry.kind === "series") {
+                const parts = entry.parts;
+                const doneCount = parts.filter(
+                  (part) => progress.reading[part.id]?.completedAt,
+                ).length;
+                const nextPart =
+                  parts.find((part) => !progress.reading[part.id]?.completedAt) ??
+                  parts[0];
+                const percent = Math.round((doneCount / parts.length) * 100);
+                const allDone = doneCount === parts.length;
+                const locked = isStoryLocked(nextPart, {
+                  premium,
+                  vip,
+                  ownedStories,
+                });
+                const seriesCatMeta =
+                  CATEGORY_META[normalize(nextPart.category)] ?? {
+                    theme: "all" as CategoryTheme,
+                    icon: BookOpen,
+                  };
+                const SeriesIcon = seriesCatMeta.icon;
+                return (
+                  <div
+                    key={`series-${entry.seriesId}`}
+                    style={{ "--i": index } as CSSProperties}
+                    className={`${styles.bookCard} ${
+                      styles[`card_${seriesCatMeta.theme}`]
+                    } ${locked ? styles.bookLocked : ""} ${
+                      allDone ? styles.cardCompleted : ""
+                    }`}
+                  >
+                    <Link
+                      to={`/story/${nextPart.slug}`}
+                      className={styles.seriesLink}
+                      onClick={(event) => {
+                        if (locked) {
+                          event.preventDefault();
+                          setLockOpen(true);
+                        }
+                      }}
+                    >
+                      <div className={styles.coverFrame}>
+                        <img
+                          src={nextPart.cover}
+                          alt={`${entry.name} muqovasi`}
+                          className={styles.coverImage}
+                          loading="lazy"
+                        />
+                        <div className={styles.coverTopBadges}>
+                          <span className={styles.categoryBadge}>
+                            <SeriesIcon size={14} />
+                            <span>{nextPart.category}</span>
+                          </span>
+                          <span className={styles.seriesChip}>
+                            <ListVideo size={13} /> {parts.length} qismli seriya
+                          </span>
+                          {allDone ? (
+                            <span className={styles.ribbonCompleted}>
+                              <Sparkles size={13} /> Seriya tugallandi
+                            </span>
+                          ) : doneCount > 0 ? (
+                            <span className={styles.ribbonReading}>
+                              {doneCount}/{parts.length} qism o‘qildi
+                            </span>
+                          ) : (
+                            <span className={styles.ribbonAge}>
+                              {nextPart.age[0]}–{nextPart.age[1]} yosh
+                            </span>
+                          )}
+                        </div>
+                        <div className={styles.coverBottomMeta}>
+                          <span className={styles.timeBadge}>
+                            <Clock3 size={13} />{" "}
+                            {parts.reduce((sum, part) => sum + part.minutes, 0)}{" "}
+                            daqiqa
+                          </span>
+                        </div>
+                      </div>
+                      <div className={styles.bookInfo}>
+                        <h2 className={styles.bookTitle}>{entry.name}</h2>
+                        <p className={styles.bookSubtitle}>
+                          {allDone
+                            ? "Barcha qismlar o‘qildi — boshidan o‘qish mumkin"
+                            : `Keyingi: ${nextPart.title}`}
+                        </p>
+                      </div>
+                    </Link>
+                    <div
+                      className={styles.seriesParts}
+                      aria-label={`${entry.name} qismlari`}
+                    >
+                      {parts.map((part, partIndex) => {
+                        const partDone = !!progress.reading[part.id]
+                          ?.completedAt;
+                        return (
+                          <Link
+                            key={part.id}
+                            to={`/story/${part.slug}`}
+                            className={`${styles.seriesPart} ${
+                              partDone ? styles.seriesPartDone : ""
+                            }`}
+                          >
+                            {partDone ? (
+                              <Check size={13} />
+                            ) : (
+                              <span className={styles.seriesPartNum}>
+                                {partIndex + 1}
+                              </span>
+                            )}
+                            <span>{part.title}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                    {percent > 0 && (
+                      <div className={styles.progressContainer}>
+                        <ProgressBar
+                          value={percent}
+                          max={100}
+                          label={`${entry.name} jarayoni`}
+                        />
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
+              const story = entry.story;
               const record = progress.reading[story.id];
               const isCompleted = !!record?.completedAt;
               const percent = isCompleted
@@ -336,7 +492,7 @@ export function LibraryPage() {
                   }}
                   className={`${styles.bookCard} ${styles[`card_${cardTheme}`]} ${
                     locked ? styles.bookLocked : ""
-                  }`}
+                  } ${isCompleted ? styles.cardCompleted : ""}`}
                 >
                   {/* Cover Art Container */}
                   <div className={styles.coverFrame}>

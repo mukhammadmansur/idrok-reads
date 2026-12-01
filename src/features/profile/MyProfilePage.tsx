@@ -22,7 +22,10 @@ export function MyProfilePage() {
     setToast,
     premium,
     ownedThemes,
+    subscription,
   } = useProgress();
+
+  const childLimitReached = !subscription && profiles.length >= 1;
 
   const child = profiles.find((profile) => profile.id === selectedChildId);
 
@@ -124,10 +127,25 @@ export function MyProfilePage() {
           type="button"
           className={styles.addChildBtn}
           onClick={() => setSwitcherOpen(true)}
+          disabled={childLimitReached}
         >
           <Plus size={16} />
           Yangi profil qo‘shish
         </button>
+        {childLimitReached && (
+          <p className={styles.limitNote}>
+            Tekin tarifda bitta bola profili bo‘ladi. Yana profil qo‘shish
+            uchun{" "}
+            <a
+              href="https://t.me/idrok_admin"
+              target="_blank"
+              rel="noreferrer"
+            >
+              @idrok_admin
+            </a>{" "}
+            orqali obunani rasmiylashtiring.
+          </p>
+        )}
       </section>
 
       <form onSubmit={handleSave} className={styles.form}>

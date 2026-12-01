@@ -25,8 +25,7 @@
   height: var(--header-h);
   padding: 0 16px;
   border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(16px);
+  background: var(--bg);
 }
 
 .brand {
@@ -118,8 +117,7 @@
   height: calc(var(--nav-h) + env(safe-area-inset-bottom));
   padding: 6px 10px env(safe-area-inset-bottom);
   border-top: 1px solid var(--line);
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  backdrop-filter: blur(18px);
+  background: var(--surface);
 }
 
 .navLink {
@@ -439,9 +437,8 @@
 :global(:root[data-theme="magic"]) .sidebar {
   background:
     url("/art/iqro-stars-v1.svg") left top / 72px auto no-repeat,
-    #2a1458e0;
+    #2a1458;
   border-right-color: #ffd56a55;
-  backdrop-filter: blur(16px);
 }
 
 :global(:root[data-theme="pirate"]) .sidebar {
@@ -452,9 +449,8 @@
 }
 
 :global(:root[data-theme="cyber"]) .sidebar {
-  background: linear-gradient(160deg, #2a2266d9, #0b0a2aee);
+  background: linear-gradient(160deg, #2a2266, #0b0a2a);
   border-right-color: #8f7fe055;
-  backdrop-filter: blur(20px);
   box-shadow: 1px 0 24px #f27fb21f;
 }
 

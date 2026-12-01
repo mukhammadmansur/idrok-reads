@@ -16,32 +16,8 @@ body,
   min-height: 100%;
 }
 
-@property --ambient-1 {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: transparent;
-}
-
-@property --ambient-2 {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: transparent;
-}
-
-@property --ambient-3 {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: transparent;
-}
-
 :root {
-  --ambient-1: #e3ece5cc;
-  --ambient-2: #f6ecd0c0;
-  --ambient-3: #dfe8e0b0;
-  transition:
-    --ambient-1 900ms ease,
-    --ambient-2 900ms ease,
-    --ambient-3 900ms ease;
+  --ambient-image: url("/art/ambient-classic.webp");
 }
 
 body {
@@ -57,65 +33,17 @@ body {
   transition: background-color 700ms ease;
 }
 
-body::before {
-  position: fixed;
-  z-index: -2;
-  inset: -14vmax;
-  background:
-    radial-gradient(
-      42% 38% at 22% 26%,
-      var(--ambient-1) 0%,
-      transparent 72%
-    ),
-    radial-gradient(
-      38% 42% at 78% 20%,
-      var(--ambient-2) 0%,
-      transparent 70%
-    ),
-    radial-gradient(
-      46% 44% at 68% 80%,
-      var(--ambient-3) 0%,
-      transparent 74%
-    ),
-    radial-gradient(
-      40% 40% at 12% 84%,
-      var(--ambient-2) 0%,
-      transparent 70%
-    );
-  content: "";
-  pointer-events: none;
-  animation: ambient-drift 72s ease-in-out infinite alternate;
-  will-change: transform;
+#root {
+  position: relative;
+  z-index: 1;
 }
 
-body::after {
+.ambient-background {
   position: fixed;
-  z-index: -1;
+  z-index: 0;
   inset: 0;
-  background-image: url("/art/paper-grain.png");
-  background-size: 280px;
-  content: "";
+  background: var(--ambient-image) center / cover no-repeat;
   pointer-events: none;
-  mix-blend-mode: soft-light;
-  opacity: 0.28;
-}
-
-@keyframes ambient-drift {
-  0% {
-    transform: translate3d(-1.4%, -1%, 0) rotate(-1.2deg) scale(1.02);
-  }
-  55% {
-    transform: translate3d(1.6%, 1.4%, 0) rotate(0.9deg) scale(1.06);
-  }
-  100% {
-    transform: translate3d(-0.6%, 2%, 0) rotate(-0.5deg) scale(1.03);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  body::before {
-    animation: none;
-  }
 }
 
 :root[data-theme="magic"] body {
@@ -123,9 +51,7 @@ body::after {
 }
 
 :root[data-theme="magic"] {
-  --ambient-1: #6d3bd1b0;
-  --ambient-2: #ff8bd266;
-  --ambient-3: #ffd56a4d;
+  --ambient-image: url("/art/ambient-magic.webp");
 }
 
 :root[data-theme="pirate"] body {
@@ -133,9 +59,7 @@ body::after {
 }
 
 :root[data-theme="pirate"] {
-  --ambient-1: #5fc9e2b0;
-  --ambient-2: #ffd98c9e;
-  --ambient-3: #b8432240;
+  --ambient-image: url("/art/ambient-pirate.webp");
 }
 
 :root[data-theme="cyber"] body {
@@ -143,9 +67,7 @@ body::after {
 }
 
 :root[data-theme="cyber"] {
-  --ambient-1: #4b3fb8a8;
-  --ambient-2: #f27fb238;
-  --ambient-3: #ffcf5c2b;
+  --ambient-image: url("/art/ambient-cyber.webp");
 }
 
 :root[data-theme="kitty"] body {
@@ -153,9 +75,7 @@ body::after {
 }
 
 :root[data-theme="kitty"] {
-  --ambient-1: #ffd0e6d8;
-  --ambient-2: #ffb3d4a8;
-  --ambient-3: #ffe8c9a8;
+  --ambient-image: url("/art/ambient-kitty.webp");
 }
 
 :root[data-theme="ghost"] body {
@@ -163,9 +83,7 @@ body::after {
 }
 
 :root[data-theme="ghost"] {
-  --ambient-1: #17324dcc;
-  --ambient-2: #34d39933;
-  --ambient-3: #fb71852e;
+  --ambient-image: url("/art/ambient-ghost.webp");
 }
 
 h1,

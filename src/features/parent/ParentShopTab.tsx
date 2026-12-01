@@ -91,19 +91,12 @@ export function ParentShopTab() {
     vip,
     ownedStories,
     ownedThemes,
-    purchase,
-    purchaseItem,
-    setToast,
   } = useProgress();
   const [tab, setTab] = useState<"plans" | "store">("plans");
   const [plans, setPlans] = useState<PricingPlan[] | null>(null);
   const [error, setError] = useState("");
   const [confirmPlan, setConfirmPlan] = useState<PricingPlan | null>(null);
   const [confirmItem, setConfirmItem] = useState<ShopItem | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [success, setSuccess] = useState<{ title: string; body: string } | null>(
-    null,
-  );
 
   const loadPlans = useCallback(async () => {
     setError("");
@@ -121,44 +114,6 @@ export function ParentShopTab() {
   useEffect(() => {
     void loadPlans();
   }, [loadPlans]);
-
-  const confirmPurchase = async () => {
-    if (!confirmPlan || busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      await purchase(confirmPlan.slug);
-      setSuccess({
-        title: "Premium ochildi!",
-        body: `«${confirmPlan.name}» faollashdi. Endi barcha premium qismlar shu hisobga ochiq.`,
-      });
-      setConfirmPlan(null);
-      setToast("Obuna faollashdi — premium ochildi! 🎉");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Xarid amalga oshmadi.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const confirmItemPurchase = async () => {
-    if (!confirmItem || busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      await purchaseItem(confirmItem.kind, confirmItem.key);
-      setSuccess({
-        title: "Xarid ochildi!",
-        body: `«${confirmItem.name}» endi oilangizga doimiy ochiq.`,
-      });
-      setToast(`«${confirmItem.name}» ochildi! 🎉`);
-      setConfirmItem(null);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Xarid amalga oshmadi.");
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const shopBooks = stories.filter(isPremiumStory);
   const shopThemes = themes.filter((theme) => theme.premium);
@@ -327,8 +282,9 @@ export function ParentShopTab() {
               <div>
                 <strong>To‘lov</strong>
                 <p>
-                  Hozircha demo: to‘lov olinmaydi, tarif darhol faollashadi.
-                  Payme va Click tez orada.
+                  To‘lov hozircha Telegram orqali rasmiylashtiriladi. Tarif yoki
+                  kitobni tanlab, <b>@idrok_admin</b> ga yozing — admin to‘lov
+                  va faollashtirish bo‘yicha yordam beradi.
                 </p>
               </div>
             </div>
@@ -457,7 +413,7 @@ export function ParentShopTab() {
             className={styles.confirmBackdrop}
             role="dialog"
             aria-modal="true"
-            onClick={() => !busy && setConfirmPlan(null)}
+            onClick={() => setConfirmPlan(null)}
           >
             <div
               className={styles.confirmCard}
@@ -480,15 +436,18 @@ export function ParentShopTab() {
                 <Users size={14} />
                 {childrenLabel(confirmPlan)} · imkoniyatlar darhol ochiladi
               </p>
-              <button
-                type="button"
+              <a
                 className={styles.buyBtn}
-                disabled={busy}
-                onClick={() => void confirmPurchase()}
+                href="https://t.me/idrok_admin"
+                target="_blank"
+                rel="noreferrer"
               >
-                {busy ? "Rasmiylashtirilmoqda…" : "Ha, faollashtirish"}
-              </button>
-              <p className={styles.confirmDemo}>Demo: to‘lov olinmaydi</p>
+                <Send size={16} /> Telegram orqali rasmiylashtirish
+              </a>
+              <p className={styles.confirmNote}>
+                @idrok_admin ga tarif nomini yozing. To‘lov qilgach, admin
+                obunani faollashtiradi.
+              </p>
             </div>
           </div>,
           document.body,
@@ -500,7 +459,7 @@ export function ParentShopTab() {
             className={styles.confirmBackdrop}
             role="dialog"
             aria-modal="true"
-            onClick={() => !busy && setConfirmItem(null)}
+            onClick={() => setConfirmItem(null)}
           >
             <div
               className={styles.confirmCard}
@@ -522,45 +481,23 @@ export function ParentShopTab() {
               <p className={styles.confirmHint}>
                 <Check size={14} /> Doimiy ochiladi · hisobingizga bog‘lanadi
               </p>
-              <button
-                type="button"
+              <a
                 className={styles.buyBtn}
-                disabled={busy}
-                onClick={() => void confirmItemPurchase()}
+                href="https://t.me/idrok_admin"
+                target="_blank"
+                rel="noreferrer"
               >
-                {busy ? "Rasmiylashtirilmoqda…" : "Ha, sotib olish"}
-              </button>
-              <p className={styles.confirmDemo}>Demo: to‘lov olinmaydi</p>
+                <Send size={16} /> Telegram orqali sotib olish
+              </a>
+              <p className={styles.confirmNote}>
+                @idrok_admin ga xarid nomini yozing. To‘lov qilgach, admin uni
+                hisobingizga ochadi.
+              </p>
             </div>
           </div>,
           document.body,
         )}
 
-      {success &&
-        createPortal(
-          <div className={styles.successOverlay}>
-            <div className={styles.successCard}>
-              <span className={styles.confetti} aria-hidden="true">
-                {Array.from({ length: 14 }).map((_, index) => (
-                  <i key={index} style={{ "--c": index } as React.CSSProperties} />
-                ))}
-              </span>
-              <span className={styles.successCheck}>
-                <Check size={40} strokeWidth={3} />
-              </span>
-              <h2>{success.title}</h2>
-              <p>{success.body}</p>
-              <button
-                type="button"
-                className={styles.buyBtn}
-                onClick={() => setSuccess(null)}
-              >
-                Ajoyib!
-              </button>
-            </div>
-          </div>,
-          document.body,
-        )}
     </div>
   );
 }

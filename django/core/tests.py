@@ -18,8 +18,8 @@ from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from django.test import Client, TestCase, override_settings
 
 from core.google import create_google_verifier
-from core.helpers import ApiError
-from core.models import Session, User
+from core.helpers import ApiError, digest
+from core.models import Purchase, Session, Subscription, SubscriptionPlan, User
 
 PASSWORD = "test-fixture-only-long-passphrase"
 ORIGIN = "http://testserver"
@@ -128,6 +128,22 @@ class ApiBase(TestCase):
         self.assertEqual(response.status_code, 201)
         return data["selectedChildId"]
 
+    def grant_plan(self, client, slug="premium-oila"):
+        """Activate a plan directly, as an admin would after a manual payment."""
+        token = client.cookies["wbooks_session"].value
+        session = Session.objects.get(token_hash=digest(token))
+        plan, _ = SubscriptionPlan.objects.get_or_create(
+            slug=slug, defaults={"name": slug, "price": 1000, "period": "/oy"}
+        )
+        now = int(time_module.time() * 1000)
+        Subscription.objects.create(
+            user=session.user,
+            plan=plan,
+            provider="test",
+            created_at=now,
+            expires_at=now + 30 * 86400000,
+        )
+
 
 class AuthTests(ApiBase):
     def test_register_login_hashed_credentials_cookies_and_revocation(self):
@@ -213,9 +229,42 @@ class AuthTests(ApiBase):
         response, data = self.request(one, f"/api/children/{child_id}/progress")
         self.assertEqual(data["revision"], 0)
 
+    def test_free_family_limit_and_subscription_unlocks_additional_children(self):
+        client = Client()
+        self.register(client)
+        self.child(client, "Birinchi")
+        response, payload = self.request(
+            client, "/api/children", "POST", {"name": "Ikkinchi", "avatar": "sun"}
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(payload["code"], "child_limit")
+        self.grant_plan(client)
+        self.child(client, "Ikkinchi")
+
+    def test_switching_existing_children_needs_no_subscription_or_parent_unlock(self):
+        client = Client()
+        self.register(client)
+        self.grant_plan(client)
+        first = self.child(client, "Birinchi")
+        second = self.child(client, "Ikkinchi")
+        Subscription.objects.all().delete()
+        self.request(client, "/api/parent/lock", "POST", {})
+        response, data = self.request(
+            client, f"/api/children/{first}/select", "POST", {}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(data["selectedChildId"], first)
+        self.assertIsNone(data["subscription"])
+        response, data = self.request(
+            client, f"/api/children/{second}/select", "POST", {}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(data["selectedChildId"], second)
+
     def test_siblings_keep_separate_progress_and_per_session_selection(self):
         parent = Client()
         self.register(parent)
+        self.grant_plan(parent)
         first = self.child(parent, "Birinchi")
         second = self.child(parent, "Ikkinchi")
         response, data = self.request(
@@ -493,6 +542,7 @@ class ParentGateTests(ApiBase):
     def test_four_children_retain_separate_summaries_and_recent_history(self):
         parent = Client()
         self.register(parent)
+        self.grant_plan(parent)
         ids = [self.child(parent, name) for name in ("Azizbek", "Madina", "Yusuf", "Soliha")]
         first = [self.reading(), self.quiz()]
         second = [self.reading(2, False)]
@@ -758,14 +808,18 @@ class PremiumGatingTests(ApiBase):
         )
         self.assertEqual(response.status_code, 200)
 
-    def test_checkout_unlocks_premium_and_session_reports_subscription(self):
+    def test_checkout_requires_manual_payment_then_admin_granted_plan_unlocks_premium(self):
         client = Client()
         self.register(client)
         child_id = self.child(client)
-        response, session = self.request(
+        response, payload = self.request(
             client, "/api/subscribe/checkout", "POST", {"plan": "premium-oila"}
         )
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 402)
+        self.assertEqual(payload["code"], "manual_payment")
+        self.assertEqual(Subscription.objects.count(), 0)
+        self.grant_plan(client)
+        response, session = self.request(client, "/api/session")
         self.assertEqual(session["subscription"]["plan"], "premium-oila")
         response, _ = self.request(
             client,
@@ -782,9 +836,8 @@ class PremiumGatingTests(ApiBase):
         client = Client()
         self.register(client)
         child_id = self.child(client)
-        response, session = self.request(
-            client, "/api/subscribe/checkout", "POST", {"plan": "oilaviy"}
-        )
+        self.grant_plan(client, "oilaviy")
+        response, session = self.request(client, "/api/session")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(session["subscription"]["plan"], "oilaviy")
         response, payload = self.request(
@@ -798,25 +851,29 @@ class PremiumGatingTests(ApiBase):
         self.assertEqual(response.status_code, 402)
         self.assertEqual(payload["code"], "premium_required")
 
-    def test_one_off_purchase_unlocks_item_without_subscription(self):
+    def test_one_off_purchase_requires_manual_payment_then_admin_grant_unlocks_item(self):
         client = Client()
         self.register(client)
         child_id = self.child(client)
-        response, session = self.request(
-            client,
-            "/api/shop/purchase",
-            "POST",
-            {"kind": "story", "key": "kitty-bogi"},
+        for kind, key in (("story", "kitty-bogi"), ("theme", "ghost")):
+            response, payload = self.request(
+                client, "/api/shop/purchase", "POST", {"kind": kind, "key": key}
+            )
+            self.assertEqual(response.status_code, 402)
+            self.assertEqual(payload["code"], "manual_payment")
+        self.assertEqual(Purchase.objects.count(), 0)
+        user = User.objects.get(email="parent@example.invalid")
+        now = int(time_module.time() * 1000)
+        Purchase.objects.create(
+            user=user, kind="story", item_key="kitty-bogi", price=19000,
+            provider="test", created_at=now,
         )
-        self.assertEqual(response.status_code, 200)
+        Purchase.objects.create(
+            user=user, kind="theme", item_key="ghost", price=9000,
+            provider="test", created_at=now,
+        )
+        response, session = self.request(client, "/api/session")
         self.assertIn("kitty-bogi", session["entitlements"]["stories"])
-        response, session = self.request(
-            client,
-            "/api/shop/purchase",
-            "POST",
-            {"kind": "theme", "key": "ghost"},
-        )
-        self.assertEqual(response.status_code, 200)
         self.assertIn("ghost", session["entitlements"]["themes"])
         response, _ = self.request(
             client,

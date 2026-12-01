@@ -37,7 +37,6 @@ import {
   createLocalChildProfile,
   deleteLocalProfile,
   getActiveLocalProfile,
-  getActiveLocalProfileId,
   getLocalProfiles,
   saveLocalProfiles,
   setActiveLocalProfileId,
@@ -79,8 +78,6 @@ interface ProgressContext extends State {
   googleLogin: (credential: string) => Promise<void>;
   register: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
-  purchase: (plan: string) => Promise<void>;
-  purchaseItem: (kind: "story" | "theme", key: string) => Promise<void>;
   createChild: (name: string, avatar: ChildProfile["avatar"]) => Promise<void>;
   updateChild: (
     id: string,
@@ -500,24 +497,6 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     [hydrate],
   );
 
-  const purchase = useCallback(
-    async (plan: string) => {
-      // Merge without hydrate(): its accountLoading flag would swap the tree
-      // to LoadingScreen and unmount the shop before its success state shows.
-      const view = await api.subscribe(plan);
-      publish({ ...live.current, ...view });
-    },
-    [publish],
-  );
-
-  const purchaseItem = useCallback(
-    async (kind: "story" | "theme", key: string) => {
-      const view = await api.purchaseItem(kind, key);
-      publish({ ...live.current, ...view });
-    },
-    [publish],
-  );
-
   const logout = useCallback(async () => {
     try {
       await api.logout();
@@ -542,11 +521,18 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const createChild = useCallback(
     async (name: string, avatar: ChildProfile["avatar"]) => {
       if (!live.current.user) {
-        const created = createLocalChildProfile(name, avatar);
         const locals = getLocalProfiles();
+        if (!live.current.subscription && locals.length >= 1) {
+          throw new ApiError(
+            403,
+            "Tekin tarifda bitta bola profili bo‘ladi. Yana profil qo‘shish uchun obunani rasmiylashtiring.",
+            "child_limit",
+          );
+        }
+        const created = createLocalChildProfile(name, avatar);
         publish({
           ...live.current,
-          children: localToChildProfiles(locals),
+          children: localToChildProfiles(getLocalProfiles()),
           selectedChildId: created.id,
           progress: created.progress,
         });
@@ -580,7 +566,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
           });
         }
       } else {
-        await hydrate(await api.updateChild(id, updates as any));
+        await hydrate(await api.updateChild(id, updates));
       }
     },
     [hydrate, publish],
@@ -650,8 +636,6 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         register,
         googleLogin,
         logout,
-        purchase,
-        purchaseItem,
         createChild,
         updateChild,
         deleteChild,

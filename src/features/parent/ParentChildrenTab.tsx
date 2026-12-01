@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { Check, Plus, Trash2, Users } from "lucide-react";
 import { Avatar, STORYBOOK_AVATARS, type AvatarId } from "../../design-system/Avatar";
 import { useProgress } from "../../lib/context";
@@ -16,7 +17,8 @@ function formatDate(value: string) {
 }
 
 export function ParentChildrenTab() {
-  const { children: profiles, createChild, deleteChild } = useProgress();
+  const { children: profiles, createChild, deleteChild, subscription } = useProgress();
+  const childLimitReached = !subscription && profiles.length >= 1;
 
   const [name, setName] = useState("");
   const [avatar, setAvatar] = useState<AvatarId>("lion");
@@ -110,7 +112,7 @@ export function ParentChildrenTab() {
         </div>
       </section>
 
-      {profiles.length < 6 && (
+      {profiles.length < 6 && !childLimitReached && (
         <form onSubmit={handleAdd} className={styles.card}>
           <div className={styles.cardHead}>
             <Plus size={22} style={{ color: "var(--accent)" }} />
@@ -170,6 +172,13 @@ export function ParentChildrenTab() {
             </button>
           </div>
         </form>
+      )}
+
+      {childLimitReached && (
+        <p className={styles.limitNote}>
+          Tekin tarifda bitta bola profili bo‘ladi. Qo‘shimcha profillar uchun{" "}
+          <Link to="/parent/shop">obunani rasmiylashtiring</Link>.
+        </p>
       )}
     </div>
   );

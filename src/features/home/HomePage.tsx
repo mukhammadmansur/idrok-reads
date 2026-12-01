@@ -1,21 +1,13 @@
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
-  Atom,
-  BookOpen,
   Clock,
-  Compass,
   Flame,
-  Gem,
   HelpCircle,
-  Landmark,
   Play,
-  RotateCcw,
   Sparkles,
   Target,
   Trophy,
-  Wand2,
-  type LucideIcon,
 } from "lucide-react";
 import { stories } from "../../content/stories";
 import { useProgress } from "../../lib/context";
@@ -24,23 +16,6 @@ import { ProgressBar } from "../../design-system/ProgressBar";
 import { AhaMomentBanner } from "../onboarding/AhaMomentBanner";
 import { WorldCritter } from "../theme/WorldCritter";
 import styles from "./HomePage.module.css";
-
-const CATEGORY_ICONS: Record<string, LucideIcon> = {
-  ertak: Wand2,
-  ilmiy: Atom,
-  tarixiy: Landmark,
-  premium: Gem,
-};
-
-function CategoryIcon({ icon }: { icon: string }) {
-  const norm = icon
-    .toLocaleLowerCase("uz")
-    .normalize("NFKC")
-    .replace(/[‘’ʻʼ`']/g, "")
-    .trim();
-  const Cmp = CATEGORY_ICONS[norm] ?? BookOpen;
-  return <Cmp size={13} />;
-}
 
 export function HomePage() {
   const { user, children: profileList, selectedChildId, progress } = useProgress();
@@ -185,87 +160,7 @@ export function HomePage() {
         </Link>
       )}
 
-      {/* 4. STORY SHELF: POPULAR STORIES */}
-      <section className={styles.shelf} aria-label="Ertaklar olami">
-        <div className={styles.shelfHeader}>
-          <h2 className={styles.shelfTitle}>
-            <Compass size={20} style={{ color: "var(--accent)" }} />
-            Sehrli sarguzashtlar
-          </h2>
-          <Link to="/library" className={styles.seeAllLink}>
-            Barchasini ko‘rish <ArrowRight size={15} />
-          </Link>
-        </div>
-
-        <div className={styles.shelfGrid}>
-          {stories.map((story) => {
-            const isCompleted = !!progress.reading[story.id]?.completedAt;
-            const isStarted =
-              !isCompleted && !!progress.reading[story.id];
-
-            return (
-              <Link
-                key={story.id}
-                to={`/story/${story.slug}`}
-                className={styles.storyCard}
-              >
-                <div className={styles.cardCoverWrap}>
-                  <img
-                    src={story.cover}
-                    alt=""
-                    className={styles.cardCover}
-                  />
-                  <span className={styles.cardCategoryBadge}>
-                    <CategoryIcon icon={story.category} />
-                    <span>{story.category}</span>
-                  </span>
-                  {isCompleted && (
-                    <span className={styles.cardStatusBadge}>
-                      Tugatilgan ✓
-                    </span>
-                  )}
-                </div>
-
-                <div className={styles.cardBody}>
-                  <h3 className={styles.cardTitle}>{story.title}</h3>
-                  <p className={styles.cardSubtitle}>{story.subtitle}</p>
-
-                  <div className={styles.cardFooter}>
-                    <div className={styles.cardMeta}>
-                      <span>
-                        <Clock size={13} style={{ display: "inline", marginRight: 3 }} />
-                        {story.minutes} daq
-                      </span>
-                      <span>{story.pages.length} bet</span>
-                    </div>
-
-                    <span className={styles.cardAction}>
-                      {isCompleted ? (
-                        <>
-                          <RotateCcw size={13} />
-                          Yana
-                        </>
-                      ) : isStarted ? (
-                        <>
-                          <Play size={13} fill="currentColor" />
-                          Davom
-                        </>
-                      ) : (
-                        <>
-                          <BookOpen size={13} />
-                          O‘qish
-                        </>
-                      )}
-                    </span>
-                  </div>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 5. INTERACTIVE QUIZ TEASER */}
+      {/* 4. INTERACTIVE QUIZ TEASER */}
       <section className={styles.quizTeaser} aria-label="Savol-javob">
         <div className={styles.quizTeaserLeft}>
           <div className={styles.quizIconBox}>

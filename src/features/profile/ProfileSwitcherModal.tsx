@@ -22,7 +22,10 @@ export function ProfileSwitcherModal({
     selectChild,
     createChild,
     setToast,
+    subscription,
   } = useProgress();
+
+  const childLimitReached = !subscription && profiles.length >= 1;
 
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
@@ -137,7 +140,7 @@ export function ProfileSwitcherModal({
               );
             })}
 
-            {profiles.length < 6 && (
+            {profiles.length < 6 && !childLimitReached && (
               <button
                 type="button"
                 className={`${styles.card} ${styles.addCard}`}
@@ -151,6 +154,21 @@ export function ProfileSwitcherModal({
               </button>
             )}
           </div>
+
+          {childLimitReached && (
+            <p className={styles.limitNote}>
+              Tekin tarifda bitta bola profili bo‘ladi. Yana profil qo‘shish
+              uchun{" "}
+              <a
+                href="https://t.me/idrok_admin"
+                target="_blank"
+                rel="noreferrer"
+              >
+                @idrok_admin
+              </a>{" "}
+              orqali obunani rasmiylashtiring.
+            </p>
+          )}
 
           <Link
             to="/profile"

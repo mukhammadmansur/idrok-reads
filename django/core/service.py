@@ -186,31 +186,24 @@ class Store:
 
     def subscribe(self, token, body):
         keys(body, ["plan"])
-        current = self.family.require_parent(token)
+        self.family.require_parent(token)
         plan = SubscriptionPlan.objects.filter(
             slug=body.get("plan"), active=True
         ).first()
         if not plan:
             raise ApiError(404, "Tarif topilmadi.", "not_found")
-        now = self.clock()
-        existing = Subscription.objects.filter(
-            user=current.user, expires_at__gt=now
-        ).first()
-        base = existing.expires_at if existing else now
-        days = 365 if plan.period == "/yil" else 30
-        Subscription.objects.create(
-            user=current.user,
-            plan=plan,
-            provider="demo",
-            created_at=now,
-            expires_at=base + days * 86400000,
+        # Online checkout is not wired up yet: never grant a plan without a
+        # real payment. The shop UI sends parents to Telegram instead.
+        raise ApiError(
+            402,
+            "To‘lovni rasmiylashtirish uchun Telegram’da @idrok_admin ga yozing.",
+            "manual_payment",
         )
-        return self.session_view(token)
 
     def purchase(self, token, body):
-        """Buy a single premium story or theme (demo checkout)."""
+        """One-off purchases are manual too: validate, then point to Telegram."""
         keys(body, ["kind", "key"])
-        current = self.family.require_parent(token)
+        self.family.require_parent(token)
         kind = body.get("kind")
         item = body.get("key")
         require_value(
@@ -228,13 +221,11 @@ class Store:
             price = THEME_PRICES.get(item)
             if not price:
                 raise ApiError(404, "Bu mavzu sotilmaydi.", "not_found")
-        Purchase.objects.get_or_create(
-            user=current.user,
-            kind=kind,
-            item_key=item,
-            defaults={"price": price, "provider": "demo", "created_at": self.clock()},
+        raise ApiError(
+            402,
+            "Xaridni rasmiylashtirish uchun Telegram’da @idrok_admin ga yozing.",
+            "manual_payment",
         )
-        return self.session_view(token)
 
     def issue_session(self, user):
         token = new_token()
@@ -376,6 +367,12 @@ class Store:
         if user.pin_hash:
             self.family.require_parent(token)
         with transaction.atomic():
+            if not self.active_subscription(user) and user.children.count() >= 1:
+                raise ApiError(
+                    403,
+                    "Tekin tarifda bitta bola profili bo‘ladi. Yana profil qo‘shish uchun obunani rasmiylashtiring.",
+                    "child_limit",
+                )
             require_value(
                 user.children.count() < 6,
                 "Bitta akkauntga ko‘pi bilan 6 profil qo‘shiladi.",
@@ -390,8 +387,8 @@ class Store:
             return self.session_view(token)
 
     def select_child(self, token, id_value):
+        # Switching who is reading is a child-side action: no parent gate.
         current, _child = self.owned(token, id_value)
-        self.family.require_parent(token)
         Session.objects.filter(pk=current.pk).update(
             selected_child_id=_child.pk
         )

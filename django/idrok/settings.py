@@ -115,7 +115,7 @@ WBOOKS_ALLOWED_REQUEST_HOSTS = [
 # Render terminates TLS at its edge, so cookies there are always Secure.
 WBOOKS_COOKIE_SECURE = (
     os.environ.get("WBOOKS_COOKIE_SECURE", "0") == "1"
-    or os.environ.get("RENDER") == "1"
+    or os.environ.get("RENDER", "").lower() in ("1", "true")
 )
 
 # Same knobs the Node store accepted; override in tests via override_settings.

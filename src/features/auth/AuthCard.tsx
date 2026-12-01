@@ -3,14 +3,13 @@ import {
   BookOpen,
   Check,
   KeyRound,
-  Mail,
+  MessageCircle,
   ShieldCheck,
   UserRound,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Button } from "../../design-system/Button";
-import { api } from "../../lib/api";
+import { Button, buttonClass } from "../../design-system/Button";
 import { useProgress } from "../../lib/context";
 import { GoogleButton } from "./GoogleButton";
 import styles from "./AuthCard.module.css";
@@ -36,7 +35,6 @@ export function AuthCard({
   const [error, setError] = useState("");
   const [googleAvailable, setGoogleAvailable] = useState<boolean | null>(null);
   const [forgot, setForgot] = useState(false);
-  const [resetSent, setResetSent] = useState(false);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -51,20 +49,6 @@ export function AuthCard({
       setPassword("");
       setConfirm("");
       navigate(parent ? "/parent" : "/account");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Qayta urinib ko‘ring.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const sendResetLink = async (event: FormEvent) => {
-    event.preventDefault();
-    setError("");
-    setBusy(true);
-    try {
-      await api.requestPasswordReset(email.trim());
-      setResetSent(true);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Qayta urinib ko‘ring.");
     } finally {
@@ -187,68 +171,45 @@ export function AuthCard({
           <>
             <div className={styles.heading}>
               <span className={styles.headingIcon}>
-                <Mail size={20} />
+                <MessageCircle size={20} />
               </span>
               <div>
                 <h2 id="auth-title">Parolni tiklash</h2>
-                <p>
-                  {resetSent
-                    ? "Agar bu e-mail bilan akkaunt bo‘lsa, tiklash havolasi yubordik. E-pochta qutingni tekshir (30 daqiqa ichida kirish)."
-                    : "Akkaunt e-mailingizni kiriting — tiklash havolasini yuboramiz."}
-                </p>
+                <p>Parolni faqat admin tiklay oladi — bu xavfsiz va bepul yo‘l.</p>
               </div>
             </div>
-            {resetSent ? (
-              <Button
-                variant="secondary"
-                size="lg"
-                full
-                onClick={() => {
-                  setForgot(false);
-                  setResetSent(false);
-                  setError("");
-                }}
-              >
-                <span>Kirishga qaytish</span>
-              </Button>
-            ) : (
-              <form
-                className={styles.form}
-                onSubmit={(event) => void sendResetLink(event)}
-              >
-                <label htmlFor="forgot-email">E-mail</label>
-                <input
-                  id="forgot-email"
-                  type="email"
-                  autoComplete="email"
-                  maxLength={254}
-                  required
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                />
-                <Button size="lg" type="submit" disabled={busy} full>
-                  <span>
-                    {busy ? "Yuborilmoqda…" : "Tiklash havolasini yuborish"}
-                  </span>
-                  <ArrowRight size={19} />
-                </Button>
-                {error && (
-                  <p className={styles.error} role="alert">
-                    {error}
-                  </p>
-                )}
-                <button
-                  type="button"
-                  className={styles.guest}
-                  onClick={() => {
-                    setForgot(false);
-                    setError("");
-                  }}
-                >
-                  <span>Kirishga qaytish</span>
-                </button>
-              </form>
-            )}
+            <ol className={styles.resetSteps}>
+              <li>
+                Telegram’da <strong>@idrok_admin</strong> ga yozing va akkaunt
+                e-mailingizni ayting.
+              </li>
+              <li>
+                Admin sizga bir marta ishlatiladigan <strong>tiklash havolasini</strong>{" "}
+                yuboradi (30 daqiqa yashaydi).
+              </li>
+              <li>
+                Havolani ochib yangi parol kiriting — hammasi tayyor!
+              </li>
+            </ol>
+            <a
+              href="https://t.me/idrok_admin"
+              target="_blank"
+              rel="noreferrer"
+              className={buttonClass({ size: "lg", full: true })}
+            >
+              <MessageCircle size={19} />
+              <span>@idrok_admin bilan bog‘lanish</span>
+            </a>
+            <button
+              type="button"
+              className={styles.guest}
+              onClick={() => {
+                setForgot(false);
+                setError("");
+              }}
+            >
+              <span>Kirishga qaytish</span>
+            </button>
           </>
         ) : (
           <>

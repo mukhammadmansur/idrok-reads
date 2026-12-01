@@ -12,7 +12,6 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from django.conf import settings
-from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
 from django.db.models import F
 
@@ -296,39 +295,9 @@ class Store:
         if token:
             Session.objects.filter(token_hash=digest(token)).delete()
 
-    def request_password_reset(self, body, ip):
-        keys(body, ["email"])
-        address = valid_email(body["email"])
-        self.rate("reset-request", ip, settings.WBOOKS_RESET_LIMIT, 3600000)
-        self.rate("reset-email", address, 3, 3600000)
-        PasswordResetToken.objects.filter(
-            expires_at__lt=self.clock()
-        ).delete()
-        user = User.objects.filter(email=address).first()
-        if user:
-            token = new_token()
-            PasswordResetToken.objects.create(
-                token_hash=digest(token),
-                user=user,
-                expires_at=self.clock() + PasswordResetToken.RESET_TTL_MS,
-            )
-            minutes = PasswordResetToken.RESET_TTL_MS // 60000
-            link = f"{settings.WBOOKS_SITE_URL}/parent/login?reset={token}"
-            send_mail(
-                "IdrokReads — parolni tiklash",
-                "Assalomu alaykumu!\n\n"
-                "Parolingizni tiklash so‘rovi qabul qilindi. Tiklash uchun "
-                " quyidagi havolani oching:\n\n"
-                f"{link}\n\n"
-                f"Havola {minutes} daqiqa ichida yaroqsiz bo‘lib qoladi. "
-                "Agar bu so‘rovni o‘zingiz yubormagan bo‘lsangiz, xatni "
-                "e’tiborsiz qoldiring.",
-                settings.DEFAULT_FROM_EMAIL,
-                [address],
-                fail_silently=True,
-            )
-        # Same answer for unknown addresses: no account enumeration.
-        return {"ok": True}
+    # Password reset is admin-assisted: the parent contacts @idrok_admin and
+    # Django Admin mints a one-time link (see core/admin.py). This endpoint
+    # only consumes such a link.
 
     def confirm_password_reset(self, body, ip):
         keys(body, ["token", "password"])

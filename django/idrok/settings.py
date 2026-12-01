@@ -123,26 +123,10 @@ WBOOKS_REGISTER_LIMIT = int(os.environ.get("WBOOKS_REGISTER_LIMIT", "10"))
 WBOOKS_LOGIN_LIMIT = int(os.environ.get("WBOOKS_LOGIN_LIMIT", "20"))
 WBOOKS_RESET_LIMIT = int(os.environ.get("WBOOKS_RESET_LIMIT", "5"))
 
-# Base URL used in password-reset emails so links point at the Vercel site.
+# Public base URL used to build admin-generated password-reset links.
 WBOOKS_SITE_URL = os.environ.get(
     "WBOOKS_SITE_URL", "https://idrok-reads.vercel.app"
 ).rstrip("/")
-
-# Password-reset emails: any free SMTP (e.g. Brevo smtp-relay.brevo.com:587)
-# via env vars; without EMAIL_HOST Django logs messages to the console.
-if os.environ.get("EMAIL_HOST"):
-    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-    EMAIL_HOST = os.environ["EMAIL_HOST"]
-    EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
-    EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
-    EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
-    EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "1") == "1"
-    DEFAULT_FROM_EMAIL = os.environ.get(
-        "EMAIL_FROM",
-        os.environ.get("EMAIL_HOST_USER", "") or "IdrokReads <noreply@idrokreads.uz>",
-    )
-else:
-    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
 # Epoch-ms clock; tests freeze it via override_settings.
 CLOCK = lambda: int(__import__("time").time() * 1000)  # noqa: E731

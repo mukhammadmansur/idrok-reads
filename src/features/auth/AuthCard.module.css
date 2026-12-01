@@ -186,6 +186,23 @@
   outline-offset: 1px;
 }
 
+.resetSteps {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+  padding-left: 1.35rem;
+}
+
+.resetSteps li {
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.resetSteps strong {
+  color: var(--text);
+}
+
 .hint {
   color: var(--muted);
   font-size: 11px;

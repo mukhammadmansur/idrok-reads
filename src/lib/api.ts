@@ -204,8 +204,6 @@ export const api = {
   login: (email: string, password: string) =>
     request<AccountSession>("/auth/login", { email, password }),
   logout: () => request<{ ok: boolean }>("/auth/logout", {}),
-  requestPasswordReset: (email: string) =>
-    request<{ ok: boolean }>("/auth/password-reset", { email }),
   confirmPasswordReset: (token: string, password: string) =>
     request<AccountSession>("/auth/password-reset/confirm", {
       token,

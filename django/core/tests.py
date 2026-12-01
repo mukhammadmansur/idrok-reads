@@ -10,7 +10,6 @@ Skipped Node tests and their Django equivalents:
 import base64
 import itertools
 import json
-import re
 import time as time_module
 from datetime import datetime, timezone
 
@@ -208,30 +207,24 @@ class AuthTests(ApiBase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(data["children"][0]["id"], child_id)
 
-    def test_password_reset_flow_revokes_sessions_and_is_single_use(self):
-        from django.core import mail
+    def test_admin_reset_link_flow_revokes_sessions_and_is_single_use(self):
+        from core.helpers import new_token
+        from core.models import PasswordResetToken
 
         client = Client()
         self.register(client)
         old_token = client.cookies["wbooks_session"].value
+        user = User.objects.get(email="parent@example.invalid")
 
-        # Unknown address: same 200 answer, no mail (no enumeration).
-        response, _ = self.request(
-            client, "/api/auth/password-reset", "POST",
-            {"email": "ghost@example.invalid"},
+        # Exactly what the Django Admin action does for a parent who forgot
+        # their password: mint a single-use, 30-minute token.
+        token = new_token()
+        PasswordResetToken.objects.create(
+            token_hash=digest(token),
+            user=user,
+            expires_at=int(time_module.time() * 1000)
+            + PasswordResetToken.RESET_TTL_MS,
         )
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(mail.outbox), 0)
-
-        response, _ = self.request(
-            client, "/api/auth/password-reset", "POST",
-            {"email": "parent@example.invalid"},
-        )
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(mail.outbox), 1)
-        token = re.search(
-            r"[?&]reset=([A-Za-z0-9_-]+)", mail.outbox[0].body
-        ).group(1)
 
         response, _ = self.request(
             client, "/api/auth/password-reset/confirm", "POST",
@@ -259,6 +252,13 @@ class AuthTests(ApiBase):
             {"token": token, "password": "another-new-test-pass"},
         )
         self.assertEqual(response.status_code, 400)
+
+        # The emailed-link endpoint is gone: reset is admin-only now.
+        response, _ = self.request(
+            client, "/api/auth/password-reset", "POST",
+            {"email": "parent@example.invalid"},
+        )
+        self.assertEqual(response.status_code, 404)
 
         # Every pre-reset session is revoked and only the new password works.
         old_client = Client()

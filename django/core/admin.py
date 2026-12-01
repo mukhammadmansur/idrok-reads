@@ -3,20 +3,107 @@
 Content editors manage stories, pages, quiz questions, news, guides and
 subscription plans here. Saving exports library.json so the browser and the
 grading catalog stay in sync.
+
+The parent User admin also handles forgotten passwords (no SMTP needed):
+either generate a one-time reset link and send it over Telegram, or set a
+new password directly on the user form.
 """
 
+import time
+
+from django import forms
+from django.conf import settings
 from django.contrib import admin
+from django.utils import timezone
 
 from . import content
+from .helpers import digest, new_token, password_hash
 from .models import (
     Guide,
     NewsItem,
+    PasswordResetToken,
     Question,
+    Session,
     Story,
     StoryPage,
     Subscription,
     SubscriptionPlan,
+    User,
 )
+
+
+class ParentUserAdminForm(forms.ModelForm):
+    """Adds a transient 'new password' field; the hash itself stays read-only."""
+
+    new_password = forms.CharField(
+        label="Yangi parol o‘rnatish (bo‘sh qoldirsangiz o‘zgarmaydi)",
+        required=False,
+        widget=forms.PasswordInput(render_value=False),
+        min_length=12,
+        max_length=128,
+        help_text="Saqlaganda barcha eski sessiyalar chiqarib yuboriladi.",
+    )
+
+    class Meta:
+        model = User
+        fields = ("email", "password_enabled")
+
+
+@admin.register(User)
+class UserAdmin(admin.ModelAdmin):
+    list_display = ("email", "children_count", "password_enabled", "created_at")
+    search_fields = ("email", "uid")
+    readonly_fields = ("uid", "email", "password_hash", "created_at")
+    form = ParentUserAdminForm
+    actions = ("create_reset_links",)
+
+    @admin.display(description="Farzandlar")
+    def children_count(self, user):
+        return user.children.count()
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        secret = form.cleaned_data.get("new_password")
+        if secret:
+            obj.password_hash = password_hash(secret)
+            obj.password_enabled = True
+            obj.save(update_fields=["password_hash", "password_enabled"])
+            Session.objects.filter(user=obj).delete()
+            self.message_user(
+                request,
+                f"{obj.email} uchun parol yangilandi va barcha sessiyalar "
+                "yopildi. Yangi parolni Telegram orqali bildiring.",
+            )
+
+    @admin.action(description="🔑 Bir martalik tiklash havolasi yaratish (30 daqiqa)")
+    def create_reset_links(self, request, queryset):
+        lines = []
+        for user in queryset:
+            PasswordResetToken.objects.filter(
+                user=user, used_at__isnull=True
+            ).update(used_at=timezone.now())
+            token = new_token()
+            PasswordResetToken.objects.create(
+                token_hash=digest(token),
+                user=user,
+                expires_at=int(time.time() * 1000) + PasswordResetToken.RESET_TTL_MS,
+            )
+            lines.append(
+                f"{user.email}: {settings.WBOOKS_SITE_URL}/parent/login?reset={token}"
+            )
+        self.message_user(
+            request,
+            "Havolalar tayyor (30 daqiqa, bir marta). Foydalanuvchiga "
+            "Telegram orqali yuboring:\n\n" + "\n\n".join(lines),
+        )
+
+
+@admin.register(PasswordResetToken)
+class PasswordResetTokenAdmin(admin.ModelAdmin):
+    list_display = ("user", "created_at", "expires_at", "used_at")
+    list_filter = ("used_at",)
+    readonly_fields = ("token_hash", "user", "created_at")
+    search_fields = ("user__email",)
 
 
 class StoryPageInline(admin.TabularInline):

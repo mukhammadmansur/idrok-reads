@@ -252,11 +252,6 @@ def dispatch(request, path):
         set_session_cookie(response, session_token)
         return response
 
-    if method == "POST" and full_path == "/api/auth/password-reset":
-        return json_response(
-            200, store.request_password_reset(json_body(request), client_ip(request))
-        )
-
     if method == "POST" and full_path == "/api/auth/password-reset/confirm":
         result = store.confirm_password_reset(json_body(request), client_ip(request))
         session_token = result.pop("token")

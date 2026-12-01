@@ -66,6 +66,7 @@ def set_session_cookie(response, token):
             path="/api",
             httponly=True,
             samesite="Lax",
+            secure=settings.WBOOKS_COOKIE_SECURE,
             max_age=store.session_days * 86400,
         )
     else:
@@ -79,6 +80,7 @@ def set_google_nonce_cookie(response, nonce):
         path="/api",
         httponly=True,
         samesite="Lax",
+        secure=settings.WBOOKS_COOKIE_SECURE,
         max_age=600,
     )
 
@@ -102,7 +104,9 @@ def write_check(request):
         raise ApiError(403, "So‘rov manzili tasdiqlanmadi.", "origin_rejected")
     if (
         origin_host != request.get_host()
-        or request.headers.get("x-wbooks-client") != "web"
+        and origin_host not in settings.WBOOKS_ALLOWED_REQUEST_HOSTS
+    ) or (
+        request.headers.get("x-wbooks-client") != "web"
         or request.headers.get("sec-fetch-site") == "cross-site"
     ):
         raise ApiError(403, "So‘rov manzili tasdiqlanmadi.", "origin_rejected")

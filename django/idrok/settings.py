@@ -82,6 +82,23 @@ GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
 # Optional test hook: callable returning Google JWKS ({"keys": [...]}).
 GOOGLE_FETCH_KEYS = None
 
+# Public hostnames allowed as browser Origin when a proxy (Vercel rewrite)
+# fronts the backend, whose own Host header is the onrender domain.
+WBOOKS_ALLOWED_REQUEST_HOSTS = [
+    host.strip()
+    for host in os.environ.get(
+        "WBOOKS_ALLOWED_HOSTS",
+        "idrok-reads.vercel.app,idrok-reads.onrender.com",
+    ).split(",")
+    if host.strip()
+]
+
+# Render terminates TLS at its edge, so cookies there are always Secure.
+WBOOKS_COOKIE_SECURE = (
+    os.environ.get("WBOOKS_COOKIE_SECURE", "0") == "1"
+    or os.environ.get("RENDER") == "1"
+)
+
 # Same knobs the Node store accepted; override in tests via override_settings.
 WBOOKS_REGISTER_LIMIT = int(os.environ.get("WBOOKS_REGISTER_LIMIT", "10"))
 WBOOKS_LOGIN_LIMIT = int(os.environ.get("WBOOKS_LOGIN_LIMIT", "20"))

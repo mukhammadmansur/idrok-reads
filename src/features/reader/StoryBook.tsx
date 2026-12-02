@@ -49,9 +49,14 @@ function useMobileBook() {
 }
 
 function Artwork({ page, storyId }: { page: StoryPage; storyId: string }) {
+  const [ratio, setRatio] = useState(1);
   return (
     <figure className={styles.artwork}>
-      <div className={styles.scene} data-scene={storyId}>
+      <div
+        className={styles.scene}
+        data-scene={storyId}
+        style={{ "--art-ratio": ratio } as CSSProperties}
+      >
         <span className={styles.sceneHalo} aria-hidden="true" />
         <ShimmerImage
           src={page.image}
@@ -60,6 +65,11 @@ function Artwork({ page, storyId }: { page: StoryPage; storyId: string }) {
           frameClassName={styles.sceneShimmer}
           eager
           draggable
+          onLoad={(size) => {
+            if (!size.naturalWidth || !size.naturalHeight) return;
+            const r = size.naturalWidth / size.naturalHeight;
+            setRatio(Math.max(0.6, Math.min(1.8, r)));
+          }}
         />
         <span className={styles.sceneLight} aria-hidden="true" />
         <span className={styles.motes} aria-hidden="true">

@@ -14,6 +14,7 @@ export function ShimmerImage({
   eager = false,
   draggable = false,
   loadedOpacity,
+  onLoad,
 }: {
   src: string;
   alt: string;
@@ -23,6 +24,8 @@ export function ShimmerImage({
   draggable?: boolean;
   /** Opacity to settle at once loaded (defaults to 1). */
   loadedOpacity?: number;
+  /** Reports the natural size once the bytes arrive. */
+  onLoad?: (size: { naturalWidth: number; naturalHeight: number }) => void;
 }) {
   const [loaded, setLoaded] = useState(false);
   return (
@@ -37,7 +40,13 @@ export function ShimmerImage({
           loaded ? styles.loaded : ""
         }`}
         style={loaded ? { opacity: loadedOpacity ?? 1 } : undefined}
-        onLoad={() => setLoaded(true)}
+        onLoad={(event) => {
+          setLoaded(true);
+          onLoad?.({
+            naturalWidth: event.currentTarget.naturalWidth,
+            naturalHeight: event.currentTarget.naturalHeight,
+          });
+        }}
       />
     </span>
   );

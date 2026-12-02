@@ -142,9 +142,13 @@
 .scene {
   --scene-glow: #e2bb68;
   --scene-spark: #fff2b2;
+  /* The box adopts the artwork's real aspect ratio (set from the image's
+     natural size at runtime), so the organic mask clips all four edges of
+     the picture instead of leaving hard letterbox lines at top and bottom. */
+  --art-ratio: 1;
   position: relative;
-  width: min(100cqw, 100cqh);
-  height: min(100cqw, 100cqh);
+  width: min(100cqw, calc(100cqh * var(--art-ratio)));
+  height: min(100cqh, calc(100cqw / var(--art-ratio)));
   isolation: isolate;
 }
 

@@ -30,42 +30,85 @@
 
 .bookShell {
   position: relative;
-  padding: 0 0 13px;
+  padding: 0 6px 18px 0;
 }
 
-/* The page block peeking out under the hardcover. */
+/* Page block peeking out under the hardcover, with a few loose sheets. */
 .bookShell::after {
   position: absolute;
   z-index: 0;
-  right: 7px;
+  right: 4px;
   bottom: 0;
-  left: 5px;
-  height: 13px;
-  border-radius: 0 0 10px 10px;
+  left: 6px;
+  height: 12px;
+  border-radius: 0 0 5px 5px;
   background: repeating-linear-gradient(180deg, #e7d9b8 0 1px, #f8efda 1px 3px);
-  box-shadow: 0 7px 12px -3px #10182833;
+  box-shadow:
+    0 2px 0 #f4ead2,
+    0 5px 0 #ecd9b4,
+    0 8px 0 #e0cda1,
+    0 12px 8px -6px #10182833;
   content: "";
 }
 
 .coverWrap {
   --cover-inset: 0px;
-  --pages: 15px;
+  --pages: 16px;
   position: relative;
   z-index: 1;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: var(--radius-xl);
+  border-radius: 5px 2px 2px 5px;
   padding: var(--cover-inset);
   background: var(--surface-soft);
-  box-shadow: var(--shadow-2);
+  box-shadow:
+    10px 14px 24px -8px rgba(43, 30, 10, 0.4),
+    3px 5px 10px -6px rgba(43, 30, 10, 0.28);
+}
+
+/* Spine hinge: board highlight and the two creases where the cover folds. */
+.coverWrap::before {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 17px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.32),
+    transparent 48%,
+    rgba(43, 25, 5, 0.16) 66%,
+    rgba(43, 25, 5, 0.4) 84%,
+    rgba(255, 255, 255, 0.3) 100%
+  );
+  pointer-events: none;
+}
+
+.coverWrap::after {
+  position: absolute;
+  z-index: 3;
+  top: 5%;
+  bottom: 5%;
+  left: 19px;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(
+    180deg,
+    rgba(43, 25, 5, 0.1),
+    rgba(43, 25, 5, 0.34) 30% 70%,
+    rgba(43, 25, 5, 0.1)
+  );
+  box-shadow: 3px 0 0 -1px rgba(255, 255, 255, 0.22);
+  pointer-events: none;
 }
 
 .coverInset {
   position: relative;
   overflow: hidden;
   margin-right: var(--pages);
-  border-radius: calc(var(--radius-xl) - var(--cover-inset) - 1px) 2px 2px
-    calc(var(--radius-xl) - var(--cover-inset) - 1px);
+  border-radius: max(2px, calc(5px - var(--cover-inset) - 1px)) 1px 1px
+    max(2px, calc(5px - var(--cover-inset) - 1px));
   background: var(--surface-soft);
 }
 
@@ -84,76 +127,77 @@
   right: calc(var(--cover-inset) + 1px);
   bottom: calc(var(--cover-inset) + 1px);
   width: var(--pages);
+  border-radius: 0 2px 2px 0;
   background:
-    linear-gradient(90deg, #0000002e, transparent 62%),
-    repeating-linear-gradient(180deg, #f8efda 0 2px, #dcc79b 2px 4px);
+    linear-gradient(90deg, rgba(0, 0, 0, 0.2), transparent 68%),
+    repeating-linear-gradient(180deg, #fbf4e2 0 2px, #dfcda2 2px 4px);
+  box-shadow: inset 0 0 5px 1px rgba(0, 0, 0, 0.08);
   pointer-events: none;
 }
 
+/* Printed title plate on the cover, like the label of a real picture book. */
 .coverTitle {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  z-index: 2;
+  right: calc(10px + var(--pages));
+  bottom: calc(var(--cover-inset) + 11px);
+  left: calc(var(--cover-inset) + 27px);
   display: grid;
-  gap: 3px;
-  padding: clamp(34px, 6vw, 58px) clamp(14px, 2.4vw, 22px) 14px;
-  background: linear-gradient(
-    180deg,
-    transparent,
-    rgba(24, 12, 46, 0.52) 52%,
-    rgba(24, 12, 46, 0.8)
-  );
-  color: #fff8ec;
+  gap: 2px;
+  padding: 9px 16px 11px;
+  border: 1px solid rgba(122, 88, 38, 0.4);
+  border-radius: 7px;
+  background:
+    url("/art/paper-grain.png") repeat,
+    linear-gradient(180deg, #fdf8ec, #f3e6cb);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 9px 16px -9px rgba(24, 12, 46, 0.6);
+  color: #3a2a15;
   pointer-events: none;
 }
 
 .coverTitle h1 {
   margin: 0;
-  color: #fff8ec;
+  color: #3a2a15;
   font-family: var(--font-display);
-  font-size: clamp(24px, 3.4vw, 38px);
-  font-weight: 600;
-  letter-spacing: -0.6px;
-  line-height: 1.04;
-  text-shadow: 0 2px 12px rgba(24, 12, 46, 0.5);
+  font-size: clamp(21px, 2.7vw, 33px);
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  line-height: 1.06;
   text-wrap: balance;
 }
 
 .coverSubtitle {
   margin: 0;
-  color: #ffd56a;
+  color: #a34a1f;
   font-family: var(--font-display);
-  font-size: clamp(15px, 2vw, 19px);
+  font-size: clamp(13.5px, 1.6vw, 17px);
   font-style: italic;
-  text-shadow: 0 1px 8px rgba(24, 12, 46, 0.5);
 }
 
 .coverSeries {
   justify-self: start;
-  margin-top: 7px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(255, 248, 236, 0.18);
-  color: #fff8ec;
-  font-size: 11px;
+  color: #8a6a35;
+  font-size: 10.5px;
   font-weight: 800;
-  letter-spacing: 0.3px;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
 }
 
 .ribbon {
   position: absolute;
-  top: 16px;
-  left: 16px;
-  padding: 6px 12px;
+  z-index: 2;
+  top: 14px;
+  left: 24px;
+  padding: 5px 12px;
+  border: 1px solid rgba(122, 88, 38, 0.25);
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  background: var(--surface);
   color: var(--ink);
+  box-shadow: 0 2px 6px rgba(43, 30, 10, 0.22);
   font-size: 12px;
   font-weight: 800;
-  backdrop-filter: blur(8px);
 }
 
 .completed {

@@ -139,8 +139,10 @@ USE_I18N = True
 
 USE_TZ = True
 
-# The Node backend scopes its auth cookie to /api.
-SESSION_COOKIE_PATH = "/api"
+# The app's own auth uses the custom wbooks_session cookie (scoped to /api
+# in views); Django's session cookie here is only for /admin, so it must be
+# site-wide or admin requests would never send it.
+SESSION_COOKIE_PATH = "/"
 
 # Node routes have no trailing-slash redirects.
 APPEND_SLASH = False

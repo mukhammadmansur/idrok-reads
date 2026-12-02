@@ -147,14 +147,24 @@
   padding: 9px 16px 11px;
   border: 1px solid rgba(122, 88, 38, 0.4);
   border-radius: 7px;
-  background:
-    url("/art/paper-grain.png") repeat,
-    linear-gradient(180deg, #fdf8ec, #f3e6cb);
+  background: linear-gradient(180deg, #fdf8ec, #f3e6cb);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.7),
     0 9px 16px -9px rgba(24, 12, 46, 0.6);
   color: #3a2a15;
+  isolation: isolate;
   pointer-events: none;
+}
+
+.coverTitle::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: url("/art/paper-grain.png") repeat;
+  mix-blend-mode: multiply;
+  opacity: 0.14;
+  pointer-events: none;
+  content: "";
 }
 
 .coverTitle h1 {

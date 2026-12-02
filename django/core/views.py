@@ -131,30 +131,6 @@ def dispatch(request, path):
     if method == "GET" and full_path == "/api/health":
         return json_response(200, {"ok": True})
 
-    if method == "GET" and full_path == "/api/diag/admin":
-        import os
-
-        from django.contrib.auth.models import User as AdminUser
-        from django.db import connection
-
-        with connection.cursor() as cursor:
-            cursor.execute(
-                "SELECT name FROM django_migrations WHERE app='core' "
-                "AND name IN ('0007_passwordresettoken','0008_create_admin_user')"
-            )
-            applied = [row[0] for row in cursor.fetchall()]
-        return json_response(
-            200,
-            {
-                "envSet": bool(os.environ.get("DJANGO_ADMIN_PASSWORD")),
-                "adminExists": AdminUser.objects.filter(
-                    username="admin", is_staff=True
-                ).exists(),
-                "applied": applied,
-                "authUsers": AdminUser.objects.count(),
-            },
-        )
-
     if method == "GET" and full_path == "/api/auth/options":
         nonce = store.family.google_challenge() if settings.GOOGLE_CLIENT_ID else None
         response = json_response(

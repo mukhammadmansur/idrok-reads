@@ -300,6 +300,7 @@ function ParentSecurity() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const googleAvailable = useGoogleAvailable();
   const status = statusLoad.state === "ready" ? statusLoad.access : null;
   const locked =
     (statusLoad.state === "error" && statusLoad.locked) ||

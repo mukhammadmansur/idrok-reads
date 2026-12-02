@@ -30,195 +30,184 @@
 
 .bookShell {
   position: relative;
-  padding: 0 6px 18px 0;
-}
-
-/* Page block peeking out under the hardcover, with a few loose sheets. */
-.bookShell::after {
-  position: absolute;
-  z-index: 0;
-  right: 4px;
-  bottom: 0;
-  left: 6px;
-  height: 12px;
-  border-radius: 0 0 5px 5px;
-  background: repeating-linear-gradient(180deg, #e7d9b8 0 1px, #f8efda 1px 3px);
-  box-shadow:
-    0 2px 0 #f4ead2,
-    0 5px 0 #ecd9b4,
-    0 8px 0 #e0cda1,
-    0 12px 8px -6px #10182833;
-  content: "";
+  width: min(100%, 370px);
+  margin-inline: auto;
+  padding: 4px 18px 22px 4px;
+  perspective: 1200px;
 }
 
 .coverWrap {
-  --cover-inset: 0px;
-  --pages: 16px;
+  --book-back: #4b3020;
   position: relative;
   z-index: 1;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 5px 2px 2px 5px;
-  padding: var(--cover-inset);
-  background: var(--surface-soft);
+  border-radius: 4px 8px 8px 4px;
   box-shadow:
-    10px 14px 24px -8px rgba(43, 30, 10, 0.4),
-    3px 5px 10px -6px rgba(43, 30, 10, 0.28);
+    2px 3px 0 var(--book-back),
+    6px 7px 0 -1px #eadcbc,
+    9px 10px 0 -1px var(--book-back),
+    20px 26px 28px -14px rgba(33, 24, 16, 0.58);
+  transform: rotateY(-6deg);
+  transform-origin: left center;
+  transform-style: preserve-3d;
 }
 
-/* Spine hinge: board highlight and the two creases where the cover folds. */
 .coverWrap::before {
   position: absolute;
   z-index: 3;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 17px;
+  inset: 0 auto 0 0;
+  width: 28px;
+  border-radius: 4px 0 0 4px;
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.32),
-    transparent 48%,
-    rgba(43, 25, 5, 0.16) 66%,
-    rgba(43, 25, 5, 0.4) 84%,
-    rgba(255, 255, 255, 0.3) 100%
+    rgba(8, 7, 5, 0.5),
+    rgba(255, 255, 255, 0.12) 24%,
+    transparent 50%,
+    rgba(8, 7, 5, 0.3) 76%,
+    rgba(255, 255, 255, 0.16) 88%,
+    rgba(8, 7, 5, 0.2)
   );
   pointer-events: none;
+  content: "";
 }
 
 .coverWrap::after {
   position: absolute;
   z-index: 3;
-  top: 5%;
-  bottom: 5%;
-  left: 19px;
-  width: 2px;
-  border-radius: 2px;
-  background: linear-gradient(
-    180deg,
-    rgba(43, 25, 5, 0.1),
-    rgba(43, 25, 5, 0.34) 30% 70%,
-    rgba(43, 25, 5, 0.1)
-  );
-  box-shadow: 3px 0 0 -1px rgba(255, 255, 255, 0.22);
+  top: 3%;
+  bottom: 3%;
+  left: 25px;
+  width: 1px;
+  background: rgba(8, 7, 5, 0.38);
+  box-shadow: 2px 0 0 rgba(255, 255, 255, 0.14);
   pointer-events: none;
+  content: "";
 }
 
 .coverInset {
   position: relative;
+  z-index: 1;
   overflow: hidden;
-  margin-right: var(--pages);
-  border-radius: max(2px, calc(5px - var(--cover-inset) - 1px)) 1px 1px
-    max(2px, calc(5px - var(--cover-inset) - 1px));
-  background: var(--surface-soft);
+  border: 2px solid rgba(42, 27, 16, 0.72);
+  border-left-width: 4px;
+  border-radius: 4px 8px 8px 4px;
+  background: #26352f;
 }
 
 .cover {
   display: block;
   width: 100%;
-  aspect-ratio: 3 / 2;
+  aspect-ratio: 3 / 4;
   object-fit: cover;
+  object-position: center;
   transition: opacity 0.45s ease;
 }
 
-/* Fore-edge pages between the cover board and the plate. */
 .bookPages {
   position: absolute;
-  top: calc(var(--cover-inset) + 1px);
-  right: calc(var(--cover-inset) + 1px);
-  bottom: calc(var(--cover-inset) + 1px);
-  width: var(--pages);
-  border-radius: 0 2px 2px 0;
+  z-index: 0;
+  top: 8px;
+  right: -12px;
+  bottom: 8px;
+  width: 17px;
+  border-radius: 0 3px 3px 0;
   background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.2), transparent 68%),
-    repeating-linear-gradient(180deg, #fbf4e2 0 2px, #dfcda2 2px 4px);
-  box-shadow: inset 0 0 5px 1px rgba(0, 0, 0, 0.08);
+    linear-gradient(90deg, rgba(64, 43, 20, 0.26), transparent 48%),
+    repeating-linear-gradient(180deg, #fff9e9 0 2px, #d9c9a5 2px 3px);
+  box-shadow:
+    inset -2px 0 2px rgba(77, 53, 25, 0.16),
+    2px 1px 0 var(--book-back);
   pointer-events: none;
 }
 
-/* Printed title plate on the cover, like the label of a real picture book. */
 .coverTitle {
   position: absolute;
   z-index: 2;
-  right: calc(10px + var(--pages));
-  bottom: calc(var(--cover-inset) + 11px);
-  left: calc(var(--cover-inset) + 27px);
+  inset: auto 0 0;
   display: grid;
-  gap: 2px;
-  padding: 9px 16px 11px;
-  border: 1px solid rgba(122, 88, 38, 0.4);
-  border-radius: 7px;
-  background: linear-gradient(180deg, #fdf8ec, #f3e6cb);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.7),
-    0 9px 16px -9px rgba(24, 12, 46, 0.6);
-  color: #3a2a15;
-  isolation: isolate;
+  gap: 4px;
+  min-height: 46%;
+  align-content: end;
+  padding: 64px 22px 24px 34px;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    rgba(13, 17, 16, 0.14) 22%,
+    rgba(13, 17, 16, 0.82) 68%,
+    rgba(13, 17, 16, 0.94)
+  );
+  color: #fffaf0;
   pointer-events: none;
 }
 
 .coverTitle::before {
   position: absolute;
   inset: 0;
-  border-radius: inherit;
   background: url("/art/paper-grain.png") repeat;
-  mix-blend-mode: multiply;
-  opacity: 0.14;
+  mix-blend-mode: soft-light;
+  opacity: 0.08;
   pointer-events: none;
   content: "";
 }
 
 .coverTitle h1 {
   margin: 0;
-  color: #3a2a15;
+  color: #fffaf0;
   font-family: var(--font-display);
-  font-size: clamp(21px, 2.7vw, 33px);
+  font-size: clamp(27px, 3vw, 38px);
   font-weight: 700;
-  letter-spacing: -0.4px;
-  line-height: 1.06;
+  letter-spacing: -0.6px;
+  line-height: 1.04;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.24);
   text-wrap: balance;
 }
 
 .coverSubtitle {
   margin: 0;
-  color: #a34a1f;
+  color: #f4d7a7;
   font-family: var(--font-display);
-  font-size: clamp(13.5px, 1.6vw, 17px);
+  font-size: clamp(15px, 1.7vw, 19px);
   font-style: italic;
+  line-height: 1.25;
 }
 
 .coverSeries {
   justify-self: start;
-  color: #8a6a35;
+  margin-top: 5px;
+  color: #f5e7ca;
   font-size: 10.5px;
   font-weight: 800;
-  letter-spacing: 0.7px;
+  letter-spacing: 0.9px;
   text-transform: uppercase;
 }
 
 .ribbon {
   position: absolute;
-  z-index: 2;
-  top: 14px;
-  left: 24px;
-  padding: 5px 12px;
-  border: 1px solid rgba(122, 88, 38, 0.25);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 2px 6px rgba(43, 30, 10, 0.22);
-  font-size: 12px;
+  z-index: 4;
+  top: 16px;
+  left: 32px;
+  padding: 5px 11px;
+  border: 1px solid rgba(255, 250, 240, 0.38);
+  border-radius: 3px;
+  background: rgba(20, 24, 21, 0.68);
+  color: #fffaf0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  font-size: 11px;
   font-weight: 800;
+  letter-spacing: 0.3px;
 }
 
 .completed {
   position: absolute;
+  z-index: 4;
   top: 16px;
-  right: calc(16px + var(--pages));
-  padding: 7px 12px;
-  border-radius: var(--radius-pill);
+  right: 14px;
+  padding: 7px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 3px;
   background: var(--accent);
   color: var(--accent-ink);
-  font-size: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  font-size: 11px;
   font-weight: 800;
 }
 
@@ -383,32 +372,15 @@
 }
 
 :global(:root[data-theme="magic"]) .coverWrap {
-  --cover-inset: 8px;
-  border: 3px solid #ffd56a;
-  background: linear-gradient(145deg, #4c1d95, #2a1458);
-  box-shadow:
-    0 28px 50px -20px #12081f,
-    0 0 30px #c084fc33;
+  --book-back: #351d59;
 }
 
 :global(:root[data-theme="pirate"]) .coverWrap {
-  --cover-inset: 8px;
-  border: 3px solid #e2a322;
-  background: repeating-linear-gradient(
-    90deg,
-    #8a4b24 0 42px,
-    #7a4220 42px 45px,
-    #8a4b24 45px 87px
-  );
+  --book-back: #633719;
 }
 
 :global(:root[data-theme="cyber"]) .coverWrap {
-  --cover-inset: 8px;
-  border: 3px solid #ffcf5c;
-  background: linear-gradient(145deg, #3a2f7a, #141033);
-  box-shadow:
-    0 28px 50px -20px #000b,
-    0 0 32px #ffcf5c22;
+  --book-back: #211b4d;
 }
 
 @media (max-width: 520px) {

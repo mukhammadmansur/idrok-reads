@@ -6,7 +6,7 @@
       "title": "Oyga maktub",
       "subtitle": "Kichik tulkining katta orzusi",
       "description": "Tulkixon Oyga xat yozdi. Quyonvoy unga yordam beradi. Xat Oyga yetib borarmikan?",
-      "cover": "/art/worlds/cover-oy-dosti.jpg",
+      "cover": "/art/worlds/cover-oy-dosti-v2.jpg",
       "age": [
         6,
         10
@@ -95,7 +95,7 @@
         },
         {
           "text": "Oy nurida Tulkixon Quyonvoyga yaqinroq o‘tirib, yig‘ilgan do‘stlariga qaradi. Maktubi Oyga yetmagan edi, lekin uni tinglaydigan do‘stlari shu yerda edi. «Sizlar yonimda bo‘lsangiz, men yolg‘iz emasman», dedi u xursand bo‘lib. Quyonvoy ham jilmaydi, Boyo‘g‘li bobo esa boshini ohista qimirlatdi. Ular har kecha shu tepalikda birga uchrashadigan bo‘lishdi.",
-          "image": "/art/picture-moon-gathering.webp",
+          "image": "/art/moon-farewell-v2.jpg",
           "alt": "Tulkixon, Quyonvoy va do‘stlari Oy nurida birga: endi hech kim yolg‘iz emas."
         }
       ]
@@ -106,7 +106,7 @@
       "title": "Bulutlar kemasi",
       "subtitle": "Shamol olib kelgan sarguzasht",
       "description": "Zara bobosi bilan qog‘oz kema yasaydi. Kichik kema bir chumoliga yordam beradi.",
-      "cover": "/art/worlds/cover-bulut-kemasi.jpg",
+      "cover": "/art/worlds/cover-bulut-kemasi-v2.jpg",
       "age": [
         6,
         10
@@ -206,7 +206,7 @@
       "title": "Dengizning kichik siri",
       "subtitle": "Do‘sting bilan qo‘rqinch ham kichrayadi",
       "description": "Kitvoy chuqur suvdan qo‘rqadi. Toshbaqacha yonida bo‘lsa, u dadilroq suzadi.",
-      "cover": "/art/worlds/cover-dengiz-siri.jpg",
+      "cover": "/art/worlds/cover-dengiz-siri-v2.jpg",
       "age": [
         6,
         10
@@ -275,7 +275,7 @@
         },
         {
           "text": "Toshbaqacha Kitvoyning qo‘rqayotganini eshitib, uning yoniga yaqinroq suzib keldi. «Qo‘rqsang, menga ayt, men yoningdaman», dedi u shoshilmasdan. Kitvoy do‘stiga qarab, boshini qimirlatdi va sekin suzishga rozi bo‘ldi. Ular yonma-yon yo‘lga tushib, avval kichik bir masofani bosib o‘tishdi. Kitvoy hali biroz qo‘rqardi, lekin endi qo‘rquvini yolg‘iz ichida saqlashi shart emas edi.",
-          "image": "/art/sea-courage.webp",
+          "image": "/art/sea-courage-v2.jpg",
           "alt": "Toshbaqacha qo‘rqayotgan Kitvoyni mehr bilan qo‘llab-quvvatlayapti."
         },
         {
@@ -306,7 +306,7 @@
       "title": "Amir Temur",
       "subtitle": "Jasur sohibqironning bolaligi",
       "description": "Kichkina Temur Shahrisabzda o‘sdi. U jasurlik va adolat bilan buyuk sarkardaga aylandi.",
-      "cover": "/art/worlds/cover-amir-temur.jpg",
+      "cover": "/art/worlds/cover-amir-temur-v2.jpg",
       "age": [
         6,
         10
@@ -389,7 +389,7 @@
       "title": "Kitty va Sehrli Bog‘",
       "subtitle": "Pushti mo‘jizalar olami",
       "description": "Oppoq mushukcha Kitty sehrli bog‘da pushti gullar, quyon do‘sti va yulduzli yo‘l bilan tanishadi.",
-      "cover": "/art/worlds/cover-kitty-bogi.jpg",
+      "cover": "/art/worlds/cover-kitty-bogi-v2.jpg",
       "age": [
         4,
         8
@@ -473,7 +473,7 @@
       "title": "Qaroqchilar Oroli Siri (1-qism)",
       "subtitle": "Dahshatli kemaning xazinasi",
       "description": "Jasur dengizchi tumanli dengizda qaroqchilar oroliga borib, arvoh qaroqchi bilan do‘stlashadi va xazinani topadi.",
-      "cover": "/art/worlds/cover-qaroqchi-siri.jpg",
+      "cover": "/art/worlds/cover-qaroqchi-siri-v2.jpg",
       "age": [
         7,
         11
@@ -563,7 +563,7 @@
       "title": "Tumanli Qoya Siri (2-qism)",
       "subtitle": "Qaroqchilar oroli · mis kalit",
       "description": "Xarita {ism}ni Tumanli Qoyaga yetaklaydi. U yerda eski mayoq, ko‘k nurli g‘or va uchta kalit teshigi bor sandiq kutadi.",
-      "cover": "/art/worlds/cover-tumanli-qoya.jpg",
+      "cover": "/art/worlds/cover-tumanli-qoya-v2.jpg",
       "age": [
         7,
         11
@@ -582,7 +582,7 @@
       "pages": [
         {
           "text": "Xazina xaritasi {ism}ning qo‘lida yaltirab turardi. Quyosh chiqishida kema Tumanli Qoya tomon suzib ketdi. Arvoh qaroqchi tunda kemaning oldida paydo bo‘ldi.",
-          "image": "/art/worlds/cover-tumanli-qoya.jpg",
+          "image": "/art/worlds/cover-tumanli-qoya-v2.jpg",
           "alt": "{ism} qo‘lida xazina xaritasi, quyosh chiqishida kema suzmoqda."
         },
         {
@@ -627,8 +627,8 @@
         },
         {
           "text": "«Qo‘rqma, men yordam beraman», dedi {ism}. To‘rni yechgach, toshbaqa xursand bo‘lib, marvariddek yumaloq toshni sovg‘a qildi.",
-          "image": "/art/picture-pirate-ghost.webp",
-          "alt": "{ism} toshbaqani to‘rdan ozod qiladi."
+          "image": "/art/pirate-hidden-cove-v2.jpg",
+          "alt": "{ism} qorong‘i qoyalar orasida toshbaqani topadi."
         },
         {
           "text": "Tosh g‘orni yoritdi. Mis qo‘ng‘iroqning sirtida qadimiy suratlar ko‘rindi: arvoh qaroqchi bolalarni katta bo‘rondan qutqargan ekan.",
@@ -642,17 +642,17 @@
         },
         {
           "text": "Arvoh qo‘ng‘iroqni esladi: bu uning eski kemasining qo‘ng‘irog‘i edi. {ism} qo‘ng‘iroq ichidan kichkina mis kalitni topdi.",
-          "image": "/art/picture-pirate-bell.webp",
+          "image": "/art/pirate-bell-key-v2.jpg",
           "alt": "{ism} qo‘ng‘iroq ichidan mis kalitni topadi."
         },
         {
           "text": "Kalit birinchi teshikka tushdi. Sandiq ochilib, ichidan kumush kompas chiqdi. Kompas shimolni emas, «Yulduzli Ko‘rfaz»ni ko‘rsatdi.",
-          "image": "/art/picture-pirate-storm.webp",
+          "image": "/art/pirate-compass-chest-v2.jpg",
           "alt": "Sandiqdan kumush kompas chiqadi."
         },
         {
           "text": "Ular kemaga qaytishdi. Tuman tarqaldi, osmonda yulduzlar porladi. {ism} kompasga qaradi: sarguzasht hali tugamagan edi.",
-          "image": "/art/picture-pirate-cliff.webp",
+          "image": "/art/pirate-starlight-sail-v2.jpg",
           "alt": "Kema yulduzli osmon ostida suzib, kompas Yulduzli Ko‘rfazni ko‘rsatadi."
         }
       ],
@@ -720,7 +720,7 @@
       "title": "Xazinaning Yuragi (3-qism)",
       "subtitle": "Qaroqchilar oroli · yulduzli kompas",
       "description": "Uch kalit, yulduz shaklidagi ko‘rfaz va kapitanning unutilgan ismi. {ism} oxirgi sirni ochishga tayyor.",
-      "cover": "/art/worlds/cover-xazina-yuraqi.jpg",
+      "cover": "/art/worlds/cover-xazina-yuraqi-v2.jpg",
       "age": [
         7,
         11
@@ -739,7 +739,7 @@
       "pages": [
         {
           "text": "Kompas ignasi yaltirab, Yulduzli Ko‘rfaz tomon burildi. {ism} va arvoh qaroqchi tungi dengizda suzib ketishdi. Osmonda son-sanoqsiz yulduzlar porlardi.",
-          "image": "/art/worlds/cover-xazina-yuraqi.jpg",
+          "image": "/art/worlds/cover-xazina-yuraqi-v2.jpg",
           "alt": "Kompas Yulduzli Ko‘rfaz tomon burilgan, tungi dengiz."
         },
         {
@@ -794,7 +794,7 @@
         },
         {
           "text": "Ertalab qishloq bolalari kemaga kelishdi. {ism} ularga kitoblarni ko‘rsatdi. Kema endi suzuvchi kutubxonaga aylandi.",
-          "image": "/art/picture-pirate-ship-library.webp",
+          "image": "/art/pirate-library-children-v2.jpg",
           "alt": "Qishloq bolalari suzuvchi kutubxonada kitob o‘qimoqda."
         },
         {
@@ -804,13 +804,13 @@
         },
         {
           "text": "Kechqurun kemada chiroqlar yondi. Arvoh qaroqchi bir zumda ko‘rinib, {ism}ga qo‘l silkidi. Hamma bir ovozdan qo‘shiq kuyladi.",
-          "image": "/art/picture-pirate-farewell.webp",
+          "image": "/art/pirate-lantern-farewell-v2.jpg",
           "alt": "Kemada chiroqlar yonib, arvoh qaroqchi bilan xayrlashuv."
         },
         {
           "text": "Uyga qaytish vaqti keldi. Kompas endi yangi sarguzasht tomon burildi. {ism} kulib: «Keyingi safar yana uchrashamiz», dedi.",
-          "image": "/art/picture-pirate-star-bay.webp",
-          "alt": "Kompas yangi sarguzasht tomon burilgan, {ism} kulmoqda."
+          "image": "/art/pirate-friendship-v2.jpg",
+          "alt": "Kompas yangi sarguzasht tomon burilgan, do‘stlar kulmoqda."
         }
       ],
       "quiz": [

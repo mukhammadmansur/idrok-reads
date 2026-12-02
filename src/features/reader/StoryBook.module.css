@@ -143,9 +143,26 @@
   --scene-glow: #e2bb68;
   --scene-spark: #fff2b2;
   position: relative;
-  width: min(100cqw, 100cqh);
-  height: min(100cqw, 100cqh);
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: clamp(10px, 1.5vw, 20px);
+  background: var(--paper-deep);
+  box-shadow: inset 0 0 0 1px #765b2c24;
   isolation: isolate;
+}
+
+.scene::after {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: inherit;
+  background-image: url("/art/paper-grain.svg");
+  background-size: 180px 180px;
+  content: "";
+  mix-blend-mode: multiply;
+  opacity: 0.16;
+  pointer-events: none;
 }
 
 .sceneImage {
@@ -154,8 +171,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  mask: url("/art/iqro-scene-mask-v1.svg") center / 100% 100% no-repeat;
+  object-fit: cover;
   animation: scene-drift 16s ease-in-out infinite alternate;
   pointer-events: none;
 }

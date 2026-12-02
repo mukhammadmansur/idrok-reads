@@ -3,12 +3,11 @@ import {
   Atom,
   BookOpen,
   Check,
-  Clock3,
+  ChevronDown,
   Gem,
   Landmark,
   ListVideo,
   Play,
-  RotateCcw,
   Search,
   Sparkles,
   Trophy,
@@ -105,6 +104,7 @@ export function LibraryPage() {
     ownedStories,
   } = useProgress();
   const [lockOpen, setLockOpen] = useState(false);
+  const [openSeries, setOpenSeries] = useState<string | null>(null);
   const child = profiles.find((profile) => profile.id === selectedChildId);
   const world = progress.theme === "classic" ? null : progress.theme;
   const [params, setParams] = useSearchParams();
@@ -186,10 +186,12 @@ export function LibraryPage() {
               <span className={styles.titleIcon}>
                 <BookOpen size={28} />
               </span>
-              <span>Sehrli kitoblar javoni</span>
+              <span>{world ? "Sehrli kitoblar javoni" : "Kitoblar javoni"}</span>
             </h1>
             <p className={styles.pageSubtitle}>
-              O‘zingga yoqqan ertakni tanla va sehrli sayohatga chiq!
+              {world
+                ? "Yangi olamga qadam qo‘y — birgalikda o‘qiymiz!"
+                : "O‘zingga yoqqan kitobni tanla, yangi hikoya sini kutmoqda."}
             </p>
           </div>
           {world && (
@@ -259,7 +261,7 @@ export function LibraryPage() {
                 aria-pressed={isActive}
               >
                 <div className={styles.worldIconWrap}>
-                  <Icon size={34} />
+                  <Icon size={24} strokeWidth={1.8} aria-hidden="true" />
                 </div>
                 <div className={styles.worldText}>
                   <strong className={styles.worldLabel}>{item.label}</strong>
@@ -351,7 +353,7 @@ export function LibraryPage() {
                   <div
                     key={`series-${entry.seriesId}`}
                     style={{ "--i": index } as CSSProperties}
-                    className={`${styles.bookCard} ${
+                    className={`${styles.bookCard} ${styles.seriesCard} ${
                       styles[`card_${seriesCatMeta.theme}`]
                     } ${locked ? styles.bookLocked : ""} ${
                       allDone ? styles.cardCompleted : ""
@@ -402,13 +404,6 @@ export function LibraryPage() {
                             </span>
                           )}
                         </div>
-                        <div className={styles.coverBottomMeta}>
-                          <span className={styles.timeBadge}>
-                            <Clock3 size={13} />{" "}
-                            {parts.reduce((sum, part) => sum + part.minutes, 0)}{" "}
-                            daqiqa
-                          </span>
-                        </div>
                       </div>
                       <div className={styles.bookInfo}>
                         <h2 className={styles.bookTitle}>{entry.name}</h2>
@@ -419,42 +414,89 @@ export function LibraryPage() {
                         </p>
                       </div>
                     </Link>
-                    <div
-                      className={styles.seriesParts}
-                      aria-label={`${entry.name} qismlari`}
-                    >
-                      {parts.map((part, partIndex) => {
-                        const partDone = !!progress.reading[part.id]
-                          ?.completedAt;
-                        return (
-                          <Link
-                            key={part.id}
-                            to={`/story/${part.slug}`}
-                            className={`${styles.seriesPart} ${
-                              partDone ? styles.seriesPartDone : ""
-                            }`}
-                          >
-                            {partDone ? (
-                              <Check size={13} />
-                            ) : (
-                              <span className={styles.seriesPartNum}>
-                                {partIndex + 1}
-                              </span>
-                            )}
-                            <span>{part.title}</span>
-                          </Link>
-                        );
-                      })}
-                    </div>
-                    {percent > 0 && (
-                      <div className={styles.progressContainer}>
-                        <ProgressBar
-                          value={percent}
-                          max={100}
-                          label={`${entry.name} jarayoni`}
+                    <div className={styles.seriesDetails}>
+                      <button
+                        type="button"
+                        className={styles.seriesToggle}
+                        aria-expanded={openSeries === entry.seriesId}
+                        aria-controls={`series-${entry.seriesId}`}
+                        onClick={() =>
+                          setOpenSeries((current) =>
+                            current === entry.seriesId ? null : entry.seriesId,
+                          )
+                        }
+                      >
+                        <ListVideo size={17} />
+                        <span>Qo‘shimcha qismlar</span>
+                        <small>{parts.length} ta kitob</small>
+                        <ChevronDown
+                          size={17}
+                          className={
+                            openSeries === entry.seriesId
+                              ? styles.seriesChevronOpen
+                              : ""
+                          }
                         />
+                      </button>
+                      {openSeries === entry.seriesId && (
+                        <div
+                          id={`series-${entry.seriesId}`}
+                          className={styles.seriesParts}
+                          aria-label={`${entry.name} qismlari`}
+                        >
+                          {parts.map((part, partIndex) => {
+                            const partDone = !!progress.reading[part.id]
+                              ?.completedAt;
+                            return (
+                              <Link
+                                key={part.id}
+                                to={`/story/${part.slug}`}
+                                className={`${styles.seriesPart} ${
+                                  partDone ? styles.seriesPartDone : ""
+                                }`}
+                              >
+                                {partDone ? (
+                                  <Check size={13} />
+                                ) : (
+                                  <span className={styles.seriesPartNum}>
+                                    {partIndex + 1}
+                                  </span>
+                                )}
+                                <span>{part.title}</span>
+                                <ChevronDown
+                                  size={14}
+                                  className={styles.partArrow}
+                                />
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      )}
+                      {percent > 0 && (
+                        <div className={styles.progressContainer}>
+                          <ProgressBar
+                            value={percent}
+                            max={100}
+                            label={`${entry.name} jarayoni`}
+                          />
+                        </div>
+                      )}
+                      <div className={styles.seriesReadAction}>
+                        <Link
+                          to={`/read/${nextPart.slug}`}
+                          className={styles.actionButton}
+                          onClick={(event) => {
+                            if (locked) {
+                              event.preventDefault();
+                              setLockOpen(true);
+                            }
+                          }}
+                        >
+                          <Play size={16} fill="currentColor" />
+                          O‘qish
+                        </Link>
                       </div>
-                    )}
+                    </div>
                   </div>
                 );
               }
@@ -537,17 +579,13 @@ export function LibraryPage() {
                       )}
                     </div>
 
-                    {/* Floating Bottom Metadata */}
-                    <div className={styles.coverBottomMeta}>
-                      <span className={styles.timeBadge}>
-                        <Clock3 size={13} /> {story.minutes} daqiqa
-                      </span>
-                      {percent > 0 && !isCompleted && (
+                    {percent > 0 && !isCompleted && (
+                      <div className={styles.coverBottomMeta}>
                         <span className={styles.pageBadge}>
                           {currentStep} / {story.pages.length} sahifa
                         </span>
-                      )}
-                    </div>
+                      </div>
+                    )}
                   </div>
 
                   {/* Book Details Container */}
@@ -566,32 +604,6 @@ export function LibraryPage() {
                       </div>
                     )}
 
-                    {/* Big KidTech Call-To-Action Button */}
-                    <div className={styles.actionWrap}>
-                      <span
-                        className={`${styles.actionButton} ${
-                          isCompleted
-                            ? styles.btnCompleted
-                            : percent > 0
-                              ? styles.btnContinue
-                              : styles.btnStart
-                        }`}
-                      >
-                        {isCompleted ? (
-                          <>
-                            <RotateCcw size={16} /> Qayta o‘qish
-                          </>
-                        ) : percent > 0 ? (
-                          <>
-                            <Play size={16} fill="currentColor" /> Davom ettirish
-                          </>
-                        ) : (
-                          <>
-                            <BookOpen size={16} /> Ertakni o‘qish
-                          </>
-                        )}
-                      </span>
-                    </div>
                   </div>
                 </Link>
               );

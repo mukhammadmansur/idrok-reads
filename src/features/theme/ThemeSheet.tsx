@@ -35,6 +35,7 @@ export function ThemeSheet({
               key={theme.id}
               type="button"
               className={`${styles.option} ${selected ? styles.selected : ""}`}
+              data-preview={theme.id}
               aria-pressed={selected}
               onClick={() => {
                 if (locked) {

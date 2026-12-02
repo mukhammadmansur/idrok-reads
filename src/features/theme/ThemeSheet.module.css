@@ -56,6 +56,36 @@
   height: 26px;
 }
 
+.option[data-preview="classic"] .icon {
+  background: linear-gradient(145deg, #f3e7c9, #d9e5d6);
+  color: #34513f;
+}
+
+.option[data-preview="magic"] .icon {
+  background: linear-gradient(145deg, #4c416c, #27213d);
+  color: #f1cf8b;
+}
+
+.option[data-preview="cyber"] .icon {
+  background: linear-gradient(145deg, #344d70, #17233a);
+  color: #f4d488;
+}
+
+.option[data-preview="pirate"] .icon {
+  background: linear-gradient(145deg, #8fc9d4, #f1d29a);
+  color: #7c3e22;
+}
+
+.option[data-preview="kitty"] .icon {
+  background: linear-gradient(145deg, #f6c9d9, #fff0df);
+  color: #a63d70;
+}
+
+.option[data-preview="ghost"] .icon {
+  background: linear-gradient(145deg, #40586b, #1c2938);
+  color: #a5d8c6;
+}
+
 .copy {
   display: grid;
   gap: 3px;

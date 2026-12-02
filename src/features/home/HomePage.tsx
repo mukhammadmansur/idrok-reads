@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
-  Clock,
   Flame,
   HelpCircle,
   Play,
@@ -55,7 +54,11 @@ export function HomePage() {
           <Avatar avatar={childAvatar} size={58} />
           <div className={styles.greetingText}>
             <h1>Salom, {childName}!</h1>
-            <p>Bugun qaysi sehrli olamga sayohat qilamiz?</p>
+            <p>
+              {world
+                ? "Bugun qaysi olamga sayohat qilamiz?"
+                : "Bugun qaysi hikoyani kashf qilamiz?"}
+            </p>
           </div>
           {world && (
             <WorldCritter
@@ -140,10 +143,6 @@ export function HomePage() {
 
           <div className={styles.heroContent}>
             <div className={styles.heroMeta}>
-              <span>
-                <Clock size={14} /> {featuredStory.minutes} daqiqa
-              </span>
-              <span>•</span>
               <span>
                 <Target size={14} /> {featuredStory.age[0]}–{featuredStory.age[1]} yosh
               </span>

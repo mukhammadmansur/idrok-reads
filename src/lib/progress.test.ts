@@ -72,9 +72,9 @@ describe("published content", () => {
         expect(hasArt(page.image), page.image).toBe(true);
       }
       expect(hasArt(story.cover)).toBe(true);
-      expect(
-        new Set(story.pages.map((p) => p.image)).size,
-      ).toBeGreaterThanOrEqual(6);
+      expect(new Set(story.pages.map((p) => p.image)).size).toBe(
+        story.pages.length,
+      );
     }
   });
 });

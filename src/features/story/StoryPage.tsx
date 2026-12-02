@@ -1,7 +1,8 @@
 import {
   ArrowLeft,
   BookOpen,
-  Clock3,
+  Check,
+  ChevronRight,
   MessageCircleQuestion,
   Play,
   RotateCcw,
@@ -10,7 +11,7 @@ import {
 import { Link, useParams } from "react-router-dom";
 import { useState } from "react";
 import { buttonClass } from "../../design-system/Button";
-import { personalize, storyBySlug } from "../../content";
+import { personalize, stories, storyBySlug } from "../../content";
 import { isStoryLocked } from "../../content/premium";
 import { useProgress } from "../../lib/context";
 import { PremiumLockModal } from "../premium/PremiumLockModal";
@@ -34,6 +35,11 @@ export function StoryPage() {
   const [lockOpen, setLockOpen] = useState(false);
   if (!story) return <NotFoundPage />;
   const locked = isStoryLocked(story, { premium, vip, ownedStories });
+  const seriesParts = story.series
+    ? stories
+        .filter((item) => item.series?.id === story.series?.id)
+        .sort((a, b) => (a.series?.part ?? 0) - (b.series?.part ?? 0))
+    : [];
 
   const record = progress.reading[story.id];
   const completed = !!record?.completedAt;
@@ -88,10 +94,6 @@ export function StoryPage() {
 
           <div className={styles.meta}>
             <span>
-              <Clock3 size={17} />
-              {story.minutes} daqiqa
-            </span>
-            <span>
               <BookOpen size={17} />
               {story.pages.length} sahifa
             </span>
@@ -140,6 +142,41 @@ export function StoryPage() {
               </Link>
             )}
           </div>
+
+          {seriesParts.length > 1 && (
+            <section
+              className={styles.moreBooks}
+              aria-labelledby="more-books-title"
+            >
+              <div className={styles.moreBooksHeading}>
+                <BookOpen size={19} />
+                <h2 id="more-books-title">Qo‘shimcha kitoblar</h2>
+                <span>{story.series?.name}</span>
+              </div>
+              <div className={styles.moreBooksList}>
+                {seriesParts.map((part) => (
+                  <Link
+                    key={part.id}
+                    to={`/story/${part.slug}`}
+                    className={`${styles.moreBook} ${
+                      part.id === story.id ? styles.moreBookActive : ""
+                    }`}
+                    aria-current={part.id === story.id ? "page" : undefined}
+                  >
+                    <span className={styles.moreBookNumber}>
+                      {progress.reading[part.id]?.completedAt ? (
+                        <Check size={15} />
+                      ) : (
+                        part.series?.part
+                      )}
+                    </span>
+                    <span>{part.title}</span>
+                    <ChevronRight size={17} />
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
 
           <div className={styles.about}>
             <h2>Bu hikoya haqida</h2>

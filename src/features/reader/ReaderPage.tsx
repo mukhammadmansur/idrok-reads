@@ -3,23 +3,19 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Film,
   Home,
   LockKeyhole,
   Medal,
   MessageCircleQuestion,
   RotateCcw,
-  Pause,
-  Sparkles,
   Type,
-  Volume2,
-  VolumeX,
-  X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Avatar } from "../../design-system/Avatar";
 import { Button, buttonClass } from "../../design-system/Button";
-import { IconButton } from "../../design-system/IconButton";
+import { Confetti } from "../../design-system/Confetti";
 import { ProgressBar } from "../../design-system/ProgressBar";
 import { Sheet } from "../../design-system/Sheet";
 import {
@@ -33,6 +29,7 @@ import { storyVideo } from "../../content/videos";
 import { api, type StoryVideoMap } from "../../lib/api";
 import { useProgress } from "../../lib/context";
 import { completeStory, recordPage } from "../../lib/progress";
+import { backDestination } from "../../lib/backNav";
 import { useReadingActivity } from "../../lib/useReadingActivity";
 import { PremiumLockModal, PremiumLockScreen } from "../premium/PremiumLockModal";
 import { ThemeGlyph } from "../theme/ThemeGlyph";
@@ -42,7 +39,18 @@ import { StoryBook, type StoryBookHandle } from "./StoryBook";
 import { StoryVideoSection } from "./StoryVideoSection";
 import styles from "./ReaderPage.module.css";
 
-const sizes = ["Oddiy", "Katta", "Juda katta"];
+const sizes = ["Kichik", "O‘rtacha", "Katta"];
+
+const TEXT_SIZE_KEY = "iqro.text_size.v1";
+
+function readTextSize(): number {
+  try {
+    const saved = Number(localStorage.getItem(TEXT_SIZE_KEY));
+    return saved === 1 || saved === 2 ? saved : 0;
+  } catch {
+    return 0;
+  }
+}
 
 export function ReaderPage() {
   const { slug } = useParams();
@@ -73,15 +81,21 @@ function Reader({
     const start = record?.completedAt ? 0 : (record?.page ?? 0);
     return Math.min(Math.max(0, start), story.pages.length - 1);
   });
-  const [textSize, setTextSize] = useState(0);
+  const [textSize, setTextSize] = useState(readTextSize);
+  const chooseTextSize = useCallback((index: number) => {
+    setTextSize(index);
+    try {
+      localStorage.setItem(TEXT_SIZE_KEY, String(index));
+    } catch {
+      // Storage is optional; the chosen size still applies to this book.
+    }
+  }, []);
   const [motion, setMotion] = useState(
     () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [lockOpen, setLockOpen] = useState(false);
   const [finished, setFinished] = useState(false);
-  const [speaking, setSpeaking] = useState(false);
-  const [speechNote, setSpeechNote] = useState("");
   const [turning, setTurning] = useState(false);
   const [turnTarget, setTurnTarget] = useState<number | null>(null);
   const [videos, setVideos] = useState<StoryVideoMap>({});
@@ -89,8 +103,6 @@ function Reader({
   const [videoError, setVideoError] = useState("");
   const videoRequest = useRef({ value: 0 });
   const book = useRef<StoryBookHandle>(null);
-  const speech = useRef<SpeechSynthesisUtterance | null>(null);
-  const uzbekVoice = useRef<SpeechSynthesisVoice | undefined>(undefined);
   const child = profiles.find((profile) => profile.id === selectedChildId);
   const personalized = useMemo(
     () => ({
@@ -155,42 +167,9 @@ function Reader({
     if (!finished) update((value) => recordPage(value, story.id, page));
   }, [finished, page, story.id, update]);
 
-  useEffect(() => {
-    if (!("speechSynthesis" in window)) return;
-    const discoverVoice = () => {
-      uzbekVoice.current = window.speechSynthesis
-        .getVoices()
-        .find((voice) => /^uz(?:[-_]|$)/i.test(voice.lang));
-    };
-    discoverVoice();
-    window.speechSynthesis.addEventListener("voiceschanged", discoverVoice);
-    return () =>
-      window.speechSynthesis.removeEventListener(
-        "voiceschanged",
-        discoverVoice,
-      );
+  const onTurningChange = useCallback((active: boolean) => {
+    setTurning(active);
   }, []);
-
-  const stopSpeech = useCallback(() => {
-    const active = speech.current;
-    speech.current = null;
-    if (active) window.speechSynthesis.cancel();
-    setSpeaking(false);
-  }, []);
-
-  useEffect(() => {
-    stopSpeech();
-  }, [page, stopSpeech]);
-
-  useEffect(() => () => stopSpeech(), [stopSpeech]);
-
-  const onTurningChange = useCallback(
-    (active: boolean) => {
-      if (active) stopSpeech();
-      setTurning(active);
-    },
-    [stopSpeech],
-  );
 
   const onTurnStart = useCallback((target: number) => {
     setTurnTarget(target);
@@ -225,58 +204,7 @@ function Reader({
     return () => window.removeEventListener("keydown", onKey);
   }, [finished, settingsOpen, turnPage]);
 
-  const toggleSpeech = () => {
-    if (
-      !("speechSynthesis" in window) ||
-      !("SpeechSynthesisUtterance" in window)
-    ) {
-      setSpeechNote(
-        "Bu qurilmada ovozli o‘qish mavjud emas. Hikoyani o‘zing o‘qishing mumkin.",
-      );
-      return;
-    }
-    if (speaking) {
-      stopSpeech();
-      return;
-    }
-    const voice = uzbekVoice.current;
-    if (!voice) {
-      setSpeechNote(
-        "Bu qurilmada o‘zbekcha ovoz topilmadi. Tinglash uchun qurilma sozlamalarida o‘zbekcha ovoz kerak.",
-      );
-      return;
-    }
-    stopSpeech();
-    const utterance = new SpeechSynthesisUtterance(current.text);
-    utterance.lang = voice.lang;
-    utterance.voice = voice;
-    utterance.rate = 0.92;
-    utterance.onend = () => {
-      if (speech.current !== utterance) return;
-      speech.current = null;
-      setSpeaking(false);
-    };
-    const failed = () => {
-      if (speech.current !== utterance) return;
-      speech.current = null;
-      setSpeaking(false);
-      setSpeechNote(
-        "Ovozli o‘qish ishga tushmadi. Qayta urinib ko‘r yoki hikoyani o‘zing o‘qi.",
-      );
-    };
-    utterance.onerror = failed;
-    speech.current = utterance;
-    setSpeechNote("");
-    setSpeaking(true);
-    try {
-      window.speechSynthesis.speak(utterance);
-    } catch {
-      failed();
-    }
-  };
-
   const finish = () => {
-    stopSpeech();
     update((value) => completeStory(value, story.id, story.pages.length - 1));
     setFinished(true);
   };
@@ -286,6 +214,7 @@ function Reader({
       <main className={styles.done}>
         <div className={styles.doneLayout}>
           <div className={styles.doneHero}>
+            <Confetti />
             <span className={styles.medal}>
               <Medal size={48} strokeWidth={1.5} />
             </span>
@@ -320,11 +249,13 @@ function Reader({
               </Link>
             ) : null}
             <Link
-              to="/"
+              to={backDestination().to}
               className={buttonClass({ variant: "secondary", size: "lg" })}
             >
               <Home size={20} />
-              <span>Kutubxonaga</span>
+              <span>
+                {backDestination().to === "/library" ? "Kutubxonaga" : "Bosh sahifa"}
+              </span>
             </Link>
             <button
               type="button"
@@ -397,35 +328,6 @@ function Reader({
           <button
             type="button"
             className={styles.toolButton}
-            aria-label={
-              motion
-                ? "Rasmlar: jonli shu‘lalarni to‘xtatish"
-                : "Rasmlar: jonli shu‘lalarni yoqish"
-            }
-            onClick={() => setMotion((value) => !value)}
-            aria-pressed={motion}
-          >
-            {motion ? <Pause size={19} /> : <Sparkles size={19} />}
-            <span>Rasmlar</span>
-          </button>
-          <button
-            type="button"
-            className={styles.toolButton}
-            aria-label={
-              speaking
-                ? "To‘xtatish: ovozli o‘qish"
-                : "Tinglash: matnni ovozli o‘qish"
-            }
-            onClick={toggleSpeech}
-            aria-pressed={speaking}
-            disabled={turning}
-          >
-            {speaking ? <VolumeX size={19} /> : <Volume2 size={19} />}
-            <span>{speaking ? "To‘xtatish" : "Tinglash"}</span>
-          </button>
-          <button
-            type="button"
-            className={styles.toolButton}
             aria-label="Matn va muhit sozlamalari"
             onClick={() => setSettingsOpen(true)}
             aria-expanded={settingsOpen}
@@ -443,21 +345,22 @@ function Reader({
         className={styles.progress}
       />
 
+      {video && !finished && (
+        <p className={styles.rewardChip} role="status">
+          <Film size={17} aria-hidden="true" />
+          <span>
+            {page < story.pages.length - 1
+              ? `Yana ${story.pages.length - (page + 1)} sahifa — multfilm ochiladi!`
+              : "Multfilm sovg‘asi tayyor — sahifani yakunla!"}
+          </span>
+        </p>
+      )}
+
       <div className={styles.stage}>
         {child && (
           <div className={styles.readerChild}>
             <Avatar avatar={child.avatar} size={30} />
             <span>{child.name}</span>
-          </div>
-        )}
-        {speechNote && (
-          <div className={styles.speechStatus}>
-            <p role="status">{speechNote}</p>
-            <IconButton
-              label="Ovoz xabarini yopish"
-              icon={<X size={19} />}
-              onClick={() => setSpeechNote("")}
-            />
           </div>
         )}
         <p className="sr-only" aria-live="polite">
@@ -523,7 +426,7 @@ function Reader({
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         title="O‘qish sozlamalari"
-        description="Ko‘zing va qulog‘ing uchun qulay qilib sozla."
+        description="Ko‘zing uchun qulay qilib sozla."
       >
         <div className={styles.settingGroup}>
           <h3>Matn o‘lchami</h3>
@@ -538,7 +441,7 @@ function Reader({
                 type="button"
                 aria-pressed={textSize === index}
                 className={textSize === index ? styles.segmentActive : ""}
-                onClick={() => setTextSize(index)}
+                onClick={() => chooseTextSize(index)}
               >
                 {label}
               </button>
@@ -581,9 +484,8 @@ function Reader({
           </div>
         </div>
         <p className={styles.note}>
-          «Tinglash» matnni ovozli o‘qiydi, musiqa qo‘ymaydi. Buning uchun
-          qurilmada o‘zbekcha ovoz bo‘lishi kerak. Matn o‘lchami shu o‘qish
-          davomida amal qiladi.
+          Matn o‘lchami tanloving barcha kitoblarda saqlanadi — o‘zingga
+          eng qulayini tanla.
         </p>
       </Sheet>
       <PremiumLockModal

@@ -265,10 +265,46 @@
   gap: 0.875rem;
 }
 
+.authDivider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.authDivider::before,
+.authDivider::after {
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+  content: "";
+}
+
 .authTabWrap {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+}
+
+.backButton {
+  min-height: 48px;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: color 0.2s;
+}
+
+.backButton:hover {
+  color: var(--text);
 }
 
 @media (max-height: 720px) {

@@ -9,6 +9,7 @@ import {
   Plus,
   RefreshCw,
   Send,
+  Sparkles,
   Users,
   X,
 } from "lucide-react";
@@ -18,6 +19,7 @@ import { Link } from "react-router-dom";
 import { Avatar } from "../../design-system/Avatar";
 import { buttonClass } from "../../design-system/Button";
 import { ProgressBar } from "../../design-system/ProgressBar";
+import { ShimmerImage } from "../../design-system/ShimmerImage";
 import { stories, storyById } from "../../content";
 import {
   api,
@@ -255,9 +257,17 @@ export function ParentDashboard() {
     data?.children.find((entry) => entry.profile.id === selected) ??
     data?.children[0];
   const [allBooks, setAllBooks] = useState(false);
+  // Single source of truth: child.progress.reading — the same record the
+  // Kitoblar list below is built from, so the summary can never contradict it.
   const startedBooks = child
     ? stories.filter((story) => child.progress.reading[story.id])
     : [];
+  const readingNow = child
+    ? startedBooks.find((story) => {
+        const record = child.progress.reading[story.id];
+        return record && !record.completedAt;
+      })
+    : undefined;
   const listedBooks = allBooks ? stories : startedBooks;
   const entitledDays = data?.report ? data.report.days : 7;
   const chart = child ? buildChart(child, range) : [];
@@ -391,9 +401,17 @@ export function ParentDashboard() {
               <div>
                 <h2>{child.profile.name}</h2>
                 <p className={styles.summaryLead}>
-                  {child.metrics.completed > 0
-                    ? `${child.metrics.completed} ta kitob o‘qildi`
-                    : "Hali kitob boshlanmagan"}
+                  {readingNow ? (
+                    <>
+                      «{readingNow.title}» —{" "}
+                      {(child.progress.reading[readingNow.id]?.page ?? 0) + 1}/
+                      {readingNow.pages.length} sahifa · davom etmoqda
+                    </>
+                  ) : startedBooks.length > 0 ? (
+                    `${startedBooks.length} ta kitob o‘qib tugatildi`
+                  ) : (
+                    "Hali kitob boshlanmagan"
+                  )}
                 </p>
               </div>
             </div>
@@ -429,6 +447,25 @@ export function ParentDashboard() {
               </strong>
               <span>O‘qish vaqti</span>
             </div>
+          </div>
+
+          {/* CALM 3-SECOND WEEKLY SUMMARY STRIP */}
+          <div className={styles.calmStrip}>
+            <span className={styles.calmIcon} aria-hidden="true">
+              <Sparkles size={15} />
+            </span>
+            <p>
+              {chartTotal === 0
+                ? "Bu hafta hali o‘qish yo‘q. Birinchi hikoyani boshlab ko‘rishsa, bu yerda kunlik natijalar ko‘rinadi."
+                : `Bu hafta ${activeDays} kun o‘qidi, jami ${duration(chartTotal)}` +
+                  (averageSeconds
+                    ? ` — kuniga o‘rtacha ${duration(averageSeconds)}`
+                    : "") +
+                  (bestDay?.seconds
+                    ? ` · eng faol kun ${dayName(bestDay.date)}`
+                    : "") +
+                  "."}
+            </p>
           </div>
 
           <div
@@ -692,7 +729,11 @@ export function ParentDashboard() {
 
                 return (
                   <article key={story.id} className={styles.bookRow}>
-                    <img src={story.cover} alt="" loading="lazy" />
+                    <ShimmerImage
+                      src={story.cover}
+                      alt=""
+                      frameClassName={styles.bookShimmer}
+                    />
                     <div className={styles.bookCopy}>
                       <h4>{story.title}</h4>
                       <p>

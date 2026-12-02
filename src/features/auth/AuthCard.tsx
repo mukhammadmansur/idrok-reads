@@ -11,7 +11,7 @@ import { useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button, buttonClass } from "../../design-system/Button";
 import { useProgress } from "../../lib/context";
-import { GoogleButton } from "./GoogleButton";
+import { GoogleButton, useGoogleAvailable } from "./GoogleButton";
 import styles from "./AuthCard.module.css";
 
 export function AuthCard({
@@ -33,7 +33,7 @@ export function AuthCard({
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [googleAvailable, setGoogleAvailable] = useState<boolean | null>(null);
+  const googleAvailable = useGoogleAvailable();
   const [forgot, setForgot] = useState(false);
 
   const submit = async (event: FormEvent) => {
@@ -248,15 +248,16 @@ export function AuthCard({
           </div>
         </div>
 
-        <GoogleButton
-          onAvailable={setGoogleAvailable}
-          onCredential={async (credential) => {
-            await googleLogin(credential);
-            navigate(parent ? "/parent" : "/account");
-          }}
-        />
+        {googleAvailable === true && (
+          <GoogleButton
+            onCredential={async (credential) => {
+              await googleLogin(credential);
+              navigate(parent ? "/parent" : "/account");
+            }}
+          />
+        )}
 
-        {googleAvailable && (
+        {googleAvailable === true && (
           <div className={styles.divider}>
             <span>yoki e-mail orqali</span>
           </div>

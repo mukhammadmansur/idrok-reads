@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import {
   Atom,
   BookOpen,
@@ -22,8 +22,10 @@ import { isStoryLocked } from "../../content/premium";
 import { useProgress } from "../../lib/context";
 import { PremiumLockModal } from "../premium/PremiumLockModal";
 import { ProgressBar } from "../../design-system/ProgressBar";
+import { ShimmerImage } from "../../design-system/ShimmerImage";
 import { AhaMomentBanner } from "../onboarding/AhaMomentBanner";
 import { WorldCritter } from "../theme/WorldCritter";
+import { rememberBackOrigin } from "../../lib/backNav";
 import styles from "./LibraryPage.module.css";
 
 type CategoryTheme = "all" | "fairy" | "science" | "history" | "premium";
@@ -109,6 +111,10 @@ export function LibraryPage() {
   const world = progress.theme === "classic" ? null : progress.theme;
   const [params, setParams] = useSearchParams();
 
+  useEffect(() => {
+    rememberBackOrigin("library");
+  }, []);
+
   const query = params.get("q") ?? "";
   const topic = params.get("topic") ?? "all";
   const status = ["reading", "completed"].includes(params.get("status") ?? "")
@@ -191,7 +197,7 @@ export function LibraryPage() {
             <p className={styles.pageSubtitle}>
               {world
                 ? "Yangi olamga qadam qo‘y — birgalikda o‘qiymiz!"
-                : "O‘zingga yoqqan kitobni tanla, yangi hikoya sini kutmoqda."}
+                : "O‘zingga yoqqan kitobni tanla, yangi hikoya seni kutmoqda."}
             </p>
           </div>
           {world && (
@@ -214,7 +220,7 @@ export function LibraryPage() {
               type="search"
               value={query}
               onChange={(event) => changeFilter("q", event.target.value)}
-              placeholder="Ertak nomini yoz..."
+              placeholder="Kitob yoki hikoya nomini yoz..."
               autoComplete="off"
             />
             {query && (
@@ -370,11 +376,11 @@ export function LibraryPage() {
                       }}
                     >
                       <div className={styles.coverFrame}>
-                        <img
+                        <ShimmerImage
                           src={nextPart.cover}
                           alt={`${entry.name} muqovasi`}
-                          className={styles.coverImage}
-                          loading="lazy"
+                          imgClassName={styles.coverImage}
+                          frameClassName={styles.coverShimmer}
                         />
                         <div className={styles.coverTopBadges}>
                           {seriesCatMeta.theme === "premium" ? (
@@ -549,11 +555,11 @@ export function LibraryPage() {
                     }}
                   >
                     <div className={styles.coverFrame}>
-                      <img
+                      <ShimmerImage
                         src={story.cover}
                         alt={`${story.title} muqovasi`}
-                        className={styles.coverImage}
-                        loading="lazy"
+                        imgClassName={styles.coverImage}
+                        frameClassName={styles.coverShimmer}
                       />
 
                       <div className={styles.coverTopBadges}>

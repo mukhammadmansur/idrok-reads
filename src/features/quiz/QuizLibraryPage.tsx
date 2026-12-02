@@ -11,6 +11,7 @@ import { Link } from "react-router-dom";
 import { buttonClass } from "../../design-system/Button";
 import { PageIntro } from "../../design-system/PageIntro";
 import { ProgressBar } from "../../design-system/ProgressBar";
+import { ShimmerImage } from "../../design-system/ShimmerImage";
 import { generalQuiz, stories } from "../../content";
 import { useProgress } from "../../lib/context";
 import styles from "./QuizLibraryPage.module.css";
@@ -110,11 +111,11 @@ export function QuizLibraryPage() {
                   to={`/quiz/${story.id}`}
                   className={styles.card}
                 >
-                  <img
+                  <ShimmerImage
                     src={story.cover}
                     alt=""
-                    className={styles.cardArt}
-                    loading="lazy"
+                    imgClassName={styles.cardArt}
+                    frameClassName={styles.cardShimmer}
                   />
                   <span className={styles.cardBody}>
                     <span className={styles.cardTop}>

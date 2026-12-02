@@ -6,9 +6,11 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import type { Story, StoryPage } from "../../content/types";
+import { ShimmerImage } from "../../design-system/ShimmerImage";
 import styles from "./StoryBook.module.css";
 
 export interface StoryBookHandle {
@@ -51,12 +53,13 @@ function Artwork({ page, storyId }: { page: StoryPage; storyId: string }) {
     <figure className={styles.artwork}>
       <div className={styles.scene} data-scene={storyId}>
         <span className={styles.sceneHalo} aria-hidden="true" />
-        <img
-          className={styles.sceneImage}
+        <ShimmerImage
           src={page.image}
           alt={page.alt}
-          draggable={false}
-          decoding="async"
+          imgClassName={styles.sceneImage}
+          frameClassName={styles.sceneShimmer}
+          eager
+          draggable
         />
         <span className={styles.sceneLight} aria-hidden="true" />
         <span className={styles.motes} aria-hidden="true">
@@ -76,6 +79,8 @@ function Artwork({ page, storyId }: { page: StoryPage; storyId: string }) {
   );
 }
 
+const FIT_FLOOR = 0.72;
+
 function Prose({
   story,
   page,
@@ -85,9 +90,57 @@ function Prose({
   page: StoryPage;
   index: number;
 }) {
+  const boxRef = useRef<HTMLElement | null>(null);
+  const [fit, setFit] = useState(1);
+  const [scrolls, setScrolls] = useState(false);
+
+  // Fit the narration into the fixed page height so large text never clips:
+  // scale the text down when needed, and only fall back to a visible scroll
+  // when even the smallest comfortable size does not fit (tiny screens).
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    let frame = 0;
+    let passes = 0;
+    const measure = () => {
+      const narration = box.firstElementChild as HTMLElement | null;
+      if (!narration) return;
+      const available = box.clientHeight;
+      const needed = narration.scrollHeight;
+      if (needed <= 0) return;
+      const raw = needed > available ? available / needed : 1;
+      const next = Math.min(1, raw);
+      if (next < FIT_FLOOR) {
+        setFit(FIT_FLOOR);
+        setScrolls(true);
+        return;
+      }
+      setScrolls(false);
+      setFit((current) =>
+        Math.abs(current - next) > 0.004 ? next : current,
+      );
+    };
+    const step = () => {
+      measure();
+      passes += 1;
+      if (passes < 3) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    const observer = new ResizeObserver(step);
+    observer.observe(box);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [page.text]);
+
   return (
     <>
-      <article className={styles.prose}>
+      <article
+        ref={boxRef}
+        className={`${styles.prose} ${scrolls ? styles.proseScroll : ""}`}
+        style={{ "--fit": fit } as CSSProperties}
+      >
         <div className={styles.narration}>
           <span className={styles.kicker}>
             {index === 0 ? "Hikoya boshlanadi" : `${index + 1}-sahifa`}
@@ -345,6 +398,16 @@ export const StoryBook = forwardRef<
     if (!sheetState.current) return;
     finish(false);
   }, [mobile, finish]);
+
+  // Warm the next two pages' artwork so the next turns paint instantly.
+  useEffect(() => {
+    for (let offset = 1; offset <= 2; offset += 1) {
+      const next = story.pages[page + offset];
+      if (!next) break;
+      const image = new Image();
+      image.src = next.image;
+    }
+  }, [page, story.pages]);
 
   useEffect(
     () => () => {

@@ -325,6 +325,7 @@
   aspect-ratio: 3 / 2;
   border-radius: 12px;
   object-fit: cover;
+  transition: opacity 0.45s ease;
 }
 
 .themeCover {
@@ -524,6 +525,35 @@
   animation-delay: calc(var(--i, 0) * 90ms);
 }
 
+/* Skeleton copy of a pricing card: same shape, warm shimmer, zero pop-in. */
+.planSkeleton {
+  min-height: 316px;
+  pointer-events: none;
+}
+
+.skLine {
+  display: block;
+  height: 16px;
+  border-radius: 999px;
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--surface-strong) 65%, var(--bg)) 8%,
+    var(--surface-strong) 20%,
+    color-mix(in srgb, var(--surface-strong) 65%, var(--bg)) 34%
+  );
+  background-size: 220% 100%;
+  animation: skSweep 1.6s linear infinite;
+}
+
+@keyframes skSweep {
+  0% {
+    background-position: 130% 0;
+  }
+  100% {
+    background-position: -90% 0;
+  }
+}
+
 .confirmBackdrop {
   position: fixed;
   inset: 0;
@@ -681,7 +711,8 @@
 @media (prefers-reduced-motion: reduce) {
   .currentPlan,
   .planEnter,
-  .confirmCard {
+  .confirmCard,
+  .skLine {
     animation: none;
   }
 }

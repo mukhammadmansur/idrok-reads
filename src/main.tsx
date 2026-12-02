@@ -3,8 +3,13 @@ import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
 import { router } from "./app/router";
 import { ProgressProvider } from "./lib/context";
+import { preloadStorybookAvatars } from "./design-system/Avatar";
 import "./styles/tokens.css";
 import "./styles/global.css";
+
+// Warm the browser cache with every photo avatar on boot, so the onboarding
+// avatar picker renders instantly instead of popping in one by one.
+preloadStorybookAvatars();
 
 class ErrorBoundary extends Component<
   { children: ReactNode },

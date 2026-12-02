@@ -1,0 +1,42 @@
+.frame {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: linear-gradient(
+    110deg,
+    rgba(46, 125, 50, 0.09) 8%,
+    rgba(255, 255, 255, 0.55) 20%,
+    rgba(46, 125, 50, 0.09) 34%
+  );
+  background-size: 220% 100%;
+  animation: shimmerSweep 1.8s linear infinite;
+}
+
+.frame .image {
+  opacity: 0;
+}
+
+.frame .loaded {
+  opacity: 1;
+}
+
+/* Stop the sweep once the photo covers the placeholder. */
+.frame:has(.loaded) {
+  animation: none;
+  background: transparent;
+}
+
+@keyframes shimmerSweep {
+  0% {
+    background-position: 130% 0;
+  }
+  100% {
+    background-position: -90% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame {
+    animation: none;
+  }
+}

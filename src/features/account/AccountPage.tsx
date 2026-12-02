@@ -16,7 +16,7 @@ import { PageIntro } from "../../design-system/PageIntro";
 import { api, ApiError, type ParentAccess } from "../../lib/api";
 import { useProgress } from "../../lib/context";
 import { AuthCard } from "../auth/AuthCard";
-import { GoogleButton } from "../auth/GoogleButton";
+import { GoogleButton, useGoogleAvailable } from "../auth/GoogleButton";
 import { LoadingScreen } from "../../app/LoadingScreen";
 import styles from "./AccountPage.module.css";
 
@@ -62,6 +62,7 @@ function AccountHome() {
   const [error, setError] = useState("");
   const [locked, setLocked] = useState(false);
   const [message, setMessage] = useState("");
+  const googleAvailable = useGoogleAvailable();
 
   const run = async (key: string, action: () => Promise<void>) => {
     setError("");
@@ -546,7 +547,7 @@ function ParentSecurity() {
               <p className={styles.success} role="status">
                 Google akkaunti ulangan.
               </p>
-            ) : (
+            ) : googleAvailable === true ? (
               <GoogleButton
                 label="Google akkauntini ulash"
                 onCredential={async (credential) => {
@@ -568,7 +569,7 @@ function ParentSecurity() {
                   }
                 }}
               />
-            )}
+            ) : null}
           </div>
         )}
       </div>

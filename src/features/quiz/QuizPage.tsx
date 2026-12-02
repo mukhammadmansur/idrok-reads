@@ -14,10 +14,12 @@ import {
 import { useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Button, buttonClass } from "../../design-system/Button";
+import { Confetti } from "../../design-system/Confetti";
 import { generalQuiz, personalize, stories, storyById } from "../../content";
 import type { Question } from "../../content";
 import { useProgress } from "../../lib/context";
 import { NotFoundPage } from "../../app/NotFoundPage";
+import { backDestination } from "../../lib/backNav";
 import styles from "./QuizPage.module.css";
 
 export function QuizPage() {
@@ -162,6 +164,7 @@ function QuizRunner({
           Savol-javobga qaytish
         </Link>
         <div className={styles.result}>
+          {score === questions.length && <Confetti count={12} />}
           <span className={styles.medal}>
             <Trophy size={40} strokeWidth={1.5} />
           </span>
@@ -197,8 +200,8 @@ function QuizRunner({
               Boshqa savollar
             </Link>
           </div>
-          <Link to="/" className={styles.homeLink}>
-            Kutubxonaga qaytish <ArrowRight size={17} />
+          <Link to={backDestination().to} className={styles.homeLink}>
+            {backDestination().label} <ArrowRight size={17} />
           </Link>
         </div>
       </div>
@@ -332,15 +335,18 @@ function QuizRunner({
         )}
 
         <div className={styles.footer}>
-          <Button size="lg" onClick={submit} full>
-            <span>
-              {!checked
-                ? "Javobni tekshirish"
-                : isLast
-                  ? "Natijani ko‘rish"
-                  : "Keyingi savol"}
-            </span>
-            <ArrowRight size={19} />
+          <Button
+            size="lg"
+            onClick={submit}
+            full
+            disabled={!checked && selected === null}
+            iconRight={<ArrowRight size={19} />}
+          >
+            {!checked
+              ? "Javobni tekshirish"
+              : isLast
+                ? "Natijani ko‘rish"
+                : "Keyingi savol"}
           </Button>
           <p className={styles.footerNote}>
             {checked

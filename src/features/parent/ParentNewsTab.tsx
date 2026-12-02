@@ -51,12 +51,16 @@ export function ParentNewsTab() {
       </header>
 
       {news === null ? (
-        <div className={styles.empty}>
-          <span className={styles.emptyIcon}>
-            <Newspaper size={30} />
-          </span>
-          <h2>Yuklanmoqda…</h2>
-          <p>Yangiliklar sahifasi ochilmoqda, biroz kuting.</p>
+        <div className={styles.newsList} aria-hidden="true">
+          {[0, 1].map((key) => (
+            <article key={key} className={`${styles.newsItem} ${styles.newsSkeleton}`}>
+              <span className={styles.skLine} style={{ width: "46%" }} />
+              <span className={styles.skLine} style={{ width: "88px", height: 12 }} />
+              <span className={styles.skLine} style={{ width: "100%" }} />
+              <span className={styles.skLine} style={{ width: "92%" }} />
+              <span className={styles.skLine} style={{ width: "58%" }} />
+            </article>
+          ))}
         </div>
       ) : news.length === 0 ? (
         <div className={styles.empty}>

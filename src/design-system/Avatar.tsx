@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import { useState, type ComponentType } from "react";
 import styles from "./Avatar.module.css";
 import type { StorybookAvatarId } from "../lib/localProfiles";
 
@@ -39,18 +39,18 @@ export const STORYBOOK_AVATARS: { id: StorybookAvatarId; label: string }[] = [
 ];
 
 export const AVATAR_IMAGES: Partial<Record<StorybookAvatarId, string>> = {
-  lion: "/art/avatars/avatar-lion.jpg",
-  owl: "/art/avatars/avatar-owl.jpg",
-  bear: "/art/avatars/avatar-bear.jpg",
-  wolf: "/art/avatars/avatar-wolf.jpg",
-  falcon: "/art/avatars/avatar-falcon.jpg",
-  fox: "/art/avatars/avatar-fox.jpg",
-  whale: "/art/avatars/avatar-whale.jpg",
-  cat: "/art/avatars/avatar-cat.jpg",
-  rabbit: "/art/avatars/avatar-rabbit.jpg",
-  rocket: "/art/avatars/avatar-rocket.jpg",
-  star: "/art/avatars/avatar-star.jpg",
-  sun: "/art/avatars/avatar-sun.jpg",
+  lion: "/art/avatars/avatar-lion.webp",
+  owl: "/art/avatars/avatar-owl.webp",
+  bear: "/art/avatars/avatar-bear.webp",
+  wolf: "/art/avatars/avatar-wolf.webp",
+  falcon: "/art/avatars/avatar-falcon.webp",
+  fox: "/art/avatars/avatar-fox.webp",
+  whale: "/art/avatars/avatar-whale.webp",
+  cat: "/art/avatars/avatar-cat.webp",
+  rabbit: "/art/avatars/avatar-rabbit.webp",
+  rocket: "/art/avatars/avatar-rocket.webp",
+  star: "/art/avatars/avatar-star.webp",
+  sun: "/art/avatars/avatar-sun.webp",
 };
 
 export const AVATAR_COLORS: Record<
@@ -74,6 +74,14 @@ export const AVATAR_COLORS: Record<
   leaf: { bg: "#ecfdf5", color: "#047857", border: "#a7f3d0" },
   snow: { bg: "#f0f9ff", color: "#0284c7", border: "#bae6fd" },
 };
+
+/** Warm up the browser cache with every photo avatar on app boot. */
+export function preloadStorybookAvatars() {
+  for (const url of Object.values(AVATAR_IMAGES)) {
+    const image = new Image();
+    image.src = url;
+  }
+}
 
 /* ==========================================================================
    ORGANIC, ROUNDED, TELEGRAM-STYLE STICKERS (ZERO SHARP POLYGONS!)
@@ -672,6 +680,7 @@ export function Avatar({
   const Sticker = stickers[avatar] || stickers.sun;
   const colors = AVATAR_COLORS[avatar] || AVATAR_COLORS.sun;
   const image = AVATAR_IMAGES[avatar];
+  const [loaded, setLoaded] = useState(false);
 
   return (
     <span
@@ -692,11 +701,13 @@ export function Avatar({
     >
       {image ? (
         <img
-          className={styles.stickerImg}
+          className={`${styles.stickerImg} ${loaded ? styles.imgLoaded : ""}`}
           src={image}
           alt=""
           draggable={false}
           loading={eager ? "eager" : "lazy"}
+          decoding="async"
+          onLoad={() => setLoaded(true)}
         />
       ) : (
         <Sticker size={Math.round(size * 0.94)} />

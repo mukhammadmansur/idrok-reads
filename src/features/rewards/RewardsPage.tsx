@@ -14,30 +14,33 @@ import { Link } from "react-router-dom";
 import { buttonClass } from "../../design-system/Button";
 import { PageIntro } from "../../design-system/PageIntro";
 import { ProgressBar } from "../../design-system/ProgressBar";
+import { ShimmerImage } from "../../design-system/ShimmerImage";
 import { stories } from "../../content";
 import { useProgress } from "../../lib/context";
 import styles from "./RewardsPage.module.css";
 
-const milestones = [
-  {
-    count: 1,
-    title: "Birinchi qadam",
-    note: "Bitta hikoyani oxirigacha o‘qiding.",
-    icon: Star,
-  },
-  {
-    count: 2,
-    title: "Ishqiboz kitobxon",
-    note: "Ikki hikoya — ikki yangi olam.",
-    icon: Sparkles,
-  },
-  {
-    count: 3,
-    title: "Hikoyalar ustasi",
-    note: "Kutubxonadagi barcha hikoyalar seniki.",
-    icon: Crown,
-  },
-];
+const milestoneIcons = [Star, Sparkles, Crown];
+
+function buildMilestones(total: number) {
+  const half = Math.max(2, Math.round(total / 2));
+  const counts = [...new Set([1, half, total].sort((a, b) => a - b))];
+  const meta = [
+    { title: "Birinchi qadam", note: "Bitta hikoyani oxirigacha o‘qiding." },
+    { title: "Ishqiboz kitobxon", note: "Kutubxonaning yarmi ortda qoldi!" },
+    { title: "Hikoyalar ustasi", note: "Kutubxonadagi barcha hikoyalar seniki." },
+  ];
+  return counts.map((count, index) => ({
+    count,
+    title: meta[Math.min(index, meta.length - 1)].title,
+    note:
+      count === total
+        ? meta[2].note
+        : count === half
+          ? meta[1].note
+          : meta[0].note,
+    icon: milestoneIcons[Math.min(index, milestoneIcons.length - 1)],
+  }));
+}
 
 export function RewardsPage() {
   const { progress, children: profiles, selectedChildId } = useProgress();
@@ -46,8 +49,11 @@ export function RewardsPage() {
     (story) => progress.reading[story.id]?.completedAt,
   );
   const count = completed.length;
+  // Badge totals follow the live catalog: every story has its own badge.
+  const total = stories.length;
+  const milestones = buildMilestones(total);
   const next = milestones.find((milestone) => milestone.count > count);
-  const percent = Math.round((count / milestones[milestones.length - 1].count) * 100);
+  const percent = Math.min(100, Math.round((count / total) * 100));
 
   return (
     <div className={styles.page}>
@@ -58,7 +64,7 @@ export function RewardsPage() {
         actions={
           <span className={styles.stat}>
             <Trophy size={16} />
-            {count} / {milestones[milestones.length - 1].count} nishon
+            {count} / {total} nishon
           </span>
         }
       />
@@ -85,14 +91,10 @@ export function RewardsPage() {
           </div>
           <span className={styles.bigCount}>
             {count}
-            <small> / {milestones[milestones.length - 1].count}</small>
+            <small> / {total}</small>
           </span>
         </div>
-        <ProgressBar
-          value={count}
-          max={milestones[milestones.length - 1].count}
-          label="Nishonlar jarayoni"
-        />
+        <ProgressBar value={count} max={total} label="Nishonlar jarayoni" />
         <div className={styles.heroFooter}>
           <span>{percent}% yo‘l bosildi</span>
           <Link to="/" className={styles.heroLink}>
@@ -169,7 +171,12 @@ export function RewardsPage() {
                 className={`${styles.badge} ${unlocked ? styles.badgeOpen : ""}`}
               >
                 <div className={styles.badgeTop}>
-                  <img src={story.cover} alt="" loading="lazy" />
+                  <ShimmerImage
+                    src={story.cover}
+                    alt=""
+                    frameClassName={styles.badgeShimmer}
+                    loadedOpacity={0.9}
+                  />
                   <span className={styles.badgeMedal}>
                     {unlocked ? <Medal size={22} /> : <LockKeyhole size={18} />}
                   </span>

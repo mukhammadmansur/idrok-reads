@@ -270,7 +270,7 @@ export function ParentalGateModal({
 
         <div className={styles.footerActions}>
           <button type="button" className={styles.cancelBtn} onClick={onClose}>
-            Bekor qilish (Kutubxonaga qaytish)
+            Orqaga
           </button>
         </div>
       </div>

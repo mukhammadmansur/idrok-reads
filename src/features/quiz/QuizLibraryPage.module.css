@@ -186,7 +186,14 @@
 .cardArt {
   flex: none;
   width: 116px;
+  height: 100%;
   object-fit: cover;
+  transition: opacity 0.45s ease;
+}
+
+.cardShimmer {
+  flex: none;
+  width: 116px;
 }
 
 .cardBody {
@@ -291,6 +298,10 @@
   }
 
   .cardArt {
+    width: 96px;
+  }
+
+  .cardShimmer {
     width: 96px;
   }
 }

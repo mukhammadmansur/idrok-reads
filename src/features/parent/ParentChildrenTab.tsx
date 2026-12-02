@@ -1,9 +1,17 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { Check, Plus, Trash2, Users } from "lucide-react";
+import { Check, Pencil, Plus, Trash2, Users, X } from "lucide-react";
 import { Avatar, STORYBOOK_AVATARS, type AvatarId } from "../../design-system/Avatar";
 import { useProgress } from "../../lib/context";
+import {
+  getChildAge,
+  setChildAge,
+  type AgeGroup,
+} from "../../lib/childPrefs";
+import type { ChildProfile } from "../../lib/api";
 import styles from "./ParentChildrenTab.module.css";
+
+const AGE_GROUPS: AgeGroup[] = ["5-6", "7-8", "9-11"];
 
 function formatDate(value: string) {
   try {
@@ -17,7 +25,13 @@ function formatDate(value: string) {
 }
 
 export function ParentChildrenTab() {
-  const { children: profiles, createChild, deleteChild, subscription } = useProgress();
+  const {
+    children: profiles,
+    createChild,
+    deleteChild,
+    updateChild,
+    subscription,
+  } = useProgress();
   const childLimitReached = !subscription && profiles.length >= 1;
 
   const [name, setName] = useState("");
@@ -25,6 +39,13 @@ export function ParentChildrenTab() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  // Editing an existing profile
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editAvatar, setEditAvatar] = useState<AvatarId>("lion");
+  const [editAge, setEditAge] = useState<AgeGroup | undefined>(undefined);
+  const [saving, setSaving] = useState(false);
 
   const handleAdd = async (event: FormEvent) => {
     event.preventDefault();
@@ -42,6 +63,39 @@ export function ParentChildrenTab() {
       );
     } finally {
       setBusy(false);
+    }
+  };
+
+  const startEdit = (profile: ChildProfile) => {
+    setEditingId(profile.id);
+    setEditName(profile.name);
+    setEditAvatar(profile.avatar);
+    setEditAge(getChildAge(profile.id));
+    setMessage("");
+    setError("");
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setSaving(false);
+  };
+
+  const handleSave = async () => {
+    const trimmed = editName.trim();
+    if (!editingId || trimmed.length < 2 || saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      await updateChild(editingId, { name: trimmed, avatar: editAvatar });
+      setChildAge(editingId, editAge ?? null);
+      setMessage("Profil yangilandi.");
+      setEditingId(null);
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Profil yangilanmadi.",
+      );
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -81,34 +135,139 @@ export function ParentChildrenTab() {
         </div>
 
         <div className={styles.list}>
-          {profiles.map((profile) => (
-            <div key={profile.id} className={styles.item}>
-              <div className={styles.itemInfo}>
-                <Avatar avatar={profile.avatar} size={46} />
-                <div>
-                  <strong>{profile.name}</strong>
-                  <small>
-                    {profile.createdAt
-                      ? `${formatDate(profile.createdAt)} dan beri`
-                      : "Profil"}
-                  </small>
-                </div>
-              </div>
-              <div className={styles.itemActions}>
-                {profiles.length > 1 && (
-                  <button
-                    type="button"
-                    className={styles.deleteBtn}
-                    onClick={() => void handleDelete(profile.id, profile.name)}
-                    aria-label={`${profile.name} profilini o‘chirish`}
-                    title="Profilni o‘chirish"
-                  >
-                    <Trash2 size={16} />
-                  </button>
+          {profiles.map((profile) => {
+            const editing = editingId === profile.id;
+            const profileAge = getChildAge(profile.id);
+            return (
+              <div
+                key={profile.id}
+                className={`${styles.item} ${editing ? styles.itemEditing : ""}`}
+              >
+                {editing ? (
+                  <div className={styles.editPanel}>
+                    <div className={styles.field}>
+                      <label
+                        htmlFor={`edit-name-${profile.id}`}
+                        className={styles.label}
+                      >
+                        Ismi
+                      </label>
+                      <input
+                        id={`edit-name-${profile.id}`}
+                        type="text"
+                        minLength={2}
+                        maxLength={20}
+                        className={styles.input}
+                        value={editName}
+                        onChange={(event) => setEditName(event.target.value)}
+                      />
+                    </div>
+
+                    <div className={styles.field}>
+                      <span className={styles.label}>Qahramon</span>
+                      <div className={styles.avatarGrid}>
+                        {STORYBOOK_AVATARS.map((item) => {
+                          const active = editAvatar === item.id;
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              className={`${styles.avatarPick} ${active ? styles.avatarPickActive : ""}`}
+                              onClick={() => setEditAvatar(item.id)}
+                              aria-pressed={active}
+                              aria-label={item.label}
+                              title={item.label}
+                            >
+                              <Avatar avatar={item.id} size={40} eager />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className={styles.field}>
+                      <span className={styles.label}>Yoshi</span>
+                      <div className={styles.ageRow}>
+                        {AGE_GROUPS.map((group) => (
+                          <button
+                            key={group}
+                            type="button"
+                            className={`${styles.agePill} ${editAge === group ? styles.agePillActive : ""}`}
+                            aria-pressed={editAge === group}
+                            onClick={() =>
+                              setEditAge(editAge === group ? undefined : group)
+                            }
+                          >
+                            {group} yosh
+                          </button>
+                        ))}
+                      </div>
+                      <p className={styles.ageHint}>
+                        Tavsiya etiladigan kitoblar shunga mos tanlanadi.
+                      </p>
+                    </div>
+
+                    <div className={styles.formActions}>
+                      <button
+                        type="button"
+                        className={styles.cancelBtn}
+                        onClick={cancelEdit}
+                      >
+                        <X size={16} />
+                        Bekor qilish
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.submitBtn}
+                        disabled={saving || editName.trim().length < 2}
+                        onClick={() => void handleSave()}
+                      >
+                        <Check size={17} />
+                        {saving ? "Saqlanmoqda…" : "Saqlash"}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className={styles.itemInfo}>
+                      <Avatar avatar={profile.avatar} size={46} />
+                      <div>
+                        <strong>{profile.name}</strong>
+                        <small>
+                          {profile.createdAt
+                            ? `${formatDate(profile.createdAt)} dan beri`
+                            : "Profil"}
+                          {profileAge ? ` · ${profileAge} yosh` : ""}
+                        </small>
+                      </div>
+                    </div>
+                    <div className={styles.itemActions}>
+                      <button
+                        type="button"
+                        className={styles.editBtn}
+                        onClick={() => startEdit(profile)}
+                        aria-label={`${profile.name} profilini tahrirlash`}
+                      >
+                        <Pencil size={15} />
+                        Tahrirlash
+                      </button>
+                      {profiles.length > 1 && (
+                        <button
+                          type="button"
+                          className={styles.deleteBtn}
+                          onClick={() => void handleDelete(profile.id, profile.name)}
+                          aria-label={`${profile.name} profilini o‘chirish`}
+                          title="Profilni o‘chirish"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      )}
+                    </div>
+                  </>
                 )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 

@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react";
-import { ArrowRight, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, ShieldCheck, Sparkles } from "lucide-react";
 import { Avatar, STORYBOOK_AVATARS, type AvatarId } from "../../design-system/Avatar";
 import { useProgress } from "../../lib/context";
 import { createLocalChildProfile } from "../../lib/localProfiles";
-import { GoogleButton } from "../auth/GoogleButton";
+import { GoogleButton, useGoogleAvailable } from "../auth/GoogleButton";
 import styles from "./OnboardingModal.module.css";
 
 interface OnboardingModalProps {
@@ -12,6 +12,7 @@ interface OnboardingModalProps {
 
 export function OnboardingModal({ onComplete }: OnboardingModalProps) {
   const { googleLogin, login, register, createChild, user } = useProgress();
+  const googleAvailable = useGoogleAvailable();
   const [step, setStep] = useState<1 | 2>(1);
   const [name, setName] = useState("");
   const [avatar, setAvatar] = useState<AvatarId>("lion");
@@ -193,7 +194,14 @@ export function OnboardingModal({ onComplete }: OnboardingModalProps) {
             </div>
 
             <div className={styles.parentOptions}>
-              <GoogleButton onCredential={handleGoogleCredential} />
+              {googleAvailable === true && (
+                <GoogleButton onCredential={handleGoogleCredential} />
+              )}
+              {googleAvailable === true && (
+                <div className={styles.authDivider}>
+                  <span>yoki e-mail orqali</span>
+                </div>
+              )}
 
               <div className={styles.authTabWrap}>
                 <div style={{ display: "flex", gap: "0.5rem", marginBottom: "0.25rem" }}>
@@ -298,6 +306,15 @@ export function OnboardingModal({ onComplete }: OnboardingModalProps) {
                 onClick={finishWithoutParent}
               >
                 Keyinroq (O‘qishni boshlash)
+              </button>
+
+              <button
+                type="button"
+                className={styles.backButton}
+                onClick={() => setStep(1)}
+              >
+                <ArrowLeft size={16} />
+                Orqaga — ism yoki belgini o‘zgartirish
               </button>
             </div>
           </>

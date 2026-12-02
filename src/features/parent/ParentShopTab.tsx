@@ -21,6 +21,7 @@ import { useProgress } from "../../lib/context";
 import { stories, themes } from "../../content";
 import { isPremiumStory } from "../../content/premium";
 import { ThemeGlyph } from "../theme/ThemeGlyph";
+import { ShimmerImage } from "../../design-system/ShimmerImage";
 import styles from "./ParentShopTab.module.css";
 
 const perks = [
@@ -31,7 +32,11 @@ const perks = [
 ];
 
 const planFeatures: Record<string, string[]> = {
-  oilaviy: ["1 oylik hisobot", "Barcha oddiy kitoblar", "Premium’siz boshlash"],
+  oilaviy: [
+    "Barcha bepul hikoyalar",
+    "7 kunlik hisobot",
+    "Bepul — abonent to‘lovisiz",
+  ],
   "premium-oila": [
     "Premium kitoblar va olamlar",
     "Butun davr hisoboti",
@@ -187,11 +192,23 @@ export function ParentShopTab() {
           <div className={styles.plans}>
             {plans === null && !error
               ? [0, 1, 2].map((key) => (
-                  <article key={key} className={styles.plan}>
-                    <h2>Yuklanmoqda…</h2>
-                    <p className={styles.price}>
-                      <small>—</small>
-                    </p>
+                  <article
+                    key={key}
+                    className={`${styles.plan} ${styles.planSkeleton}`}
+                    aria-hidden="true"
+                  >
+                    <span className={styles.skLine} style={{ width: "52%" }} />
+                    <span
+                      className={styles.skLine}
+                      style={{ width: "68%", height: 32 }}
+                    />
+                    <span className={styles.skLine} style={{ width: "86%" }} />
+                    <span className={styles.skLine} style={{ width: "74%" }} />
+                    <span className={styles.skLine} style={{ width: "62%" }} />
+                    <span
+                      className={styles.skLine}
+                      style={{ width: "100%", height: 44, marginTop: "auto" }}
+                    />
                   </article>
                 ))
               : plans?.map((plan, index) => {
@@ -214,7 +231,9 @@ export function ParentShopTab() {
                       )}
                       <h2>{plan.name}</h2>
                       <p className={styles.price}>
-                        {formatPrice(plan.price)} so‘m
+                        {plan.price === 0
+                          ? "Bepul"
+                          : `${formatPrice(plan.price)} so‘m`}
                         <small>{plan.period}</small>
                       </p>
                       {yearly && (
@@ -239,12 +258,17 @@ export function ParentShopTab() {
                       <button
                         type="button"
                         className={styles.buyBtn}
-                        disabled={current}
+                        disabled={current || plan.price === 0}
                         onClick={() => setConfirmPlan(plan)}
                       >
                         {current ? (
                           <>
                             <Check size={16} /> Faol obuna
+                          </>
+                        ) : plan.price === 0 ? (
+                          <>
+                            <Check size={16} />{" "}
+                            {subscription ? "Bepul — har doim" : "Hozirgi tarif"}
                           </>
                         ) : (
                           <>
@@ -313,11 +337,10 @@ export function ParentShopTab() {
                 const price = story.price ?? 19000;
                 return (
                   <article key={story.id} className={styles.itemCard}>
-                    <img
-                      className={styles.itemCover}
+                    <ShimmerImage
                       src={story.cover}
                       alt={`${story.title} muqovasi`}
-                      loading="lazy"
+                      imgClassName={styles.itemCover}
                     />
                     <div className={styles.itemInfo}>
                       <h3>{story.title}</h3>

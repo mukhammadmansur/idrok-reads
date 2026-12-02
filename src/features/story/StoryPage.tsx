@@ -11,11 +11,13 @@ import {
 import { Link, useParams } from "react-router-dom";
 import { useState } from "react";
 import { buttonClass } from "../../design-system/Button";
+import { ShimmerImage } from "../../design-system/ShimmerImage";
 import { personalize, stories, storyBySlug } from "../../content";
 import { isStoryLocked } from "../../content/premium";
 import { useProgress } from "../../lib/context";
 import { PremiumLockModal } from "../premium/PremiumLockModal";
 import { NotFoundPage } from "../../app/NotFoundPage";
+import { backDestination } from "../../lib/backNav";
 import styles from "./StoryPage.module.css";
 
 export function StoryPage() {
@@ -33,6 +35,7 @@ export function StoryPage() {
     (child) => child.id === selectedChildId,
   )?.name;
   const [lockOpen, setLockOpen] = useState(false);
+  const back = backDestination();
   if (!story) return <NotFoundPage />;
   const locked = isStoryLocked(story, { premium, vip, ownedStories });
   const seriesParts = story.series
@@ -59,18 +62,19 @@ export function StoryPage() {
         kind="story"
         title={story.title}
       />
-      <Link to="/library" className={styles.back}>
+      <Link to={back.to} className={styles.back}>
         <ArrowLeft size={20} />
-        Kutubxonaga qaytish
+        {back.label}
       </Link>
 
       <div className={styles.layout}>
         <div className={styles.coverWrap}>
           <div className={styles.coverInset}>
-            <img
+            <ShimmerImage
               src={story.cover}
               alt={`${story.title} muqovasi`}
-              className={styles.cover}
+              imgClassName={styles.cover}
+              eager
             />
           </div>
           <span className={styles.ribbon}>{story.category}</span>

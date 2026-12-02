@@ -334,6 +334,31 @@
   font-weight: 600;
 }
 
+/* Calm one-sentence weekly strip */
+.calmStrip {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 0.95rem;
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--line));
+  border-radius: 13px;
+}
+
+.calmStrip p {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.calmIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--accent);
+}
+
 .columns {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
@@ -875,6 +900,14 @@
   height: 54px;
   border-radius: 10px;
   object-fit: cover;
+  transition: opacity 0.45s ease;
+}
+
+/* Matches the 54px cover; the grid track keeps the same size on mobile. */
+.bookShimmer {
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
 }
 
 .bookCopy {
@@ -1085,6 +1118,11 @@
   }
 
   .bookRow img {
+    width: 46px;
+    height: 46px;
+  }
+
+  .bookShimmer {
     width: 46px;
     height: 46px;
   }

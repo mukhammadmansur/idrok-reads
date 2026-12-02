@@ -1,0 +1,44 @@
+import { useState } from "react";
+import styles from "./ShimmerImage.module.css";
+
+/**
+ * An `<img>` wrapped in a warm animated shimmer frame that keeps the exact
+ * image box (fixed aspect ratio) reserved before the bytes arrive, so covers
+ * and illustrations never pop in or shift the layout.
+ */
+export function ShimmerImage({
+  src,
+  alt,
+  imgClassName,
+  frameClassName,
+  eager = false,
+  draggable = false,
+  loadedOpacity,
+}: {
+  src: string;
+  alt: string;
+  imgClassName?: string;
+  frameClassName?: string;
+  eager?: boolean;
+  draggable?: boolean;
+  /** Opacity to settle at once loaded (defaults to 1). */
+  loadedOpacity?: number;
+}) {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <span className={`${styles.frame} ${frameClassName ?? ""}`}>
+      <img
+        src={src}
+        alt={alt}
+        draggable={draggable}
+        decoding="async"
+        loading={eager ? "eager" : "lazy"}
+        className={`${imgClassName ?? ""} ${styles.image} ${
+          loaded ? styles.loaded : ""
+        }`}
+        style={loaded ? { opacity: loadedOpacity ?? 1 } : undefined}
+        onLoad={() => setLoaded(true)}
+      />
+    </span>
+  );
+}

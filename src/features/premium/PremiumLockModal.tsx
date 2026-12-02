@@ -1,6 +1,7 @@
 import { Gem, LockKeyhole, Sparkles, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
+import { backDestination } from "../../lib/backNav";
 import styles from "./PremiumLockModal.module.css";
 
 interface Props {
@@ -89,8 +90,8 @@ export function PremiumLockScreen({
         <LockKeyhole size={18} />
         Obunani ochish
       </Link>
-      <Link to="/library" className={styles.dismiss}>
-        Kutubxonaga qaytish
+      <Link to={backDestination().to} className={styles.dismiss}>
+        {backDestination().label}
       </Link>
     </main>
   );

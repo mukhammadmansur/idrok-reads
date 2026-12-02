@@ -134,6 +134,43 @@
   white-space: pre-wrap;
 }
 
+/* Lightweight shimmer skeleton that mirrors the real news cards. */
+.newsSkeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  pointer-events: none;
+}
+
+.skLine {
+  display: block;
+  height: 16px;
+  border-radius: 999px;
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--surface-strong) 65%, var(--bg)) 8%,
+    var(--surface-strong) 20%,
+    color-mix(in srgb, var(--surface-strong) 65%, var(--bg)) 34%
+  );
+  background-size: 220% 100%;
+  animation: skSweep 1.6s linear infinite;
+}
+
+@keyframes skSweep {
+  0% {
+    background-position: 130% 0;
+  }
+  100% {
+    background-position: -90% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skLine {
+    animation: none;
+  }
+}
+
 .guides {
   background: var(--surface);
   border: 1px solid var(--line);

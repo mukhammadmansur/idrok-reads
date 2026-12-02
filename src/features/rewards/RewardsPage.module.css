@@ -262,6 +262,13 @@
   height: 100%;
   object-fit: cover;
   opacity: 0.9;
+  transition: opacity 0.45s ease;
+}
+
+/* Shimmer fills the badge's cover area exactly. */
+.badgeShimmer {
+  position: absolute;
+  inset: 0;
 }
 
 .badgeTop::after {

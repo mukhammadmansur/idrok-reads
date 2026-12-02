@@ -1,6 +1,8 @@
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
+  Film,
   Flame,
   HelpCircle,
   Play,
@@ -9,15 +11,24 @@ import {
   Trophy,
 } from "lucide-react";
 import { stories } from "../../content/stories";
+import type { Story } from "../../content/types";
+import { storyVideo } from "../../content/videos";
 import { useProgress } from "../../lib/context";
+import { getChildAge } from "../../lib/childPrefs";
 import { Avatar } from "../../design-system/Avatar";
 import { ProgressBar } from "../../design-system/ProgressBar";
+import { ShimmerImage } from "../../design-system/ShimmerImage";
 import { AhaMomentBanner } from "../onboarding/AhaMomentBanner";
 import { WorldCritter } from "../theme/WorldCritter";
+import { rememberBackOrigin } from "../../lib/backNav";
 import styles from "./HomePage.module.css";
 
 export function HomePage() {
   const { user, children: profileList, selectedChildId, progress } = useProgress();
+
+  useEffect(() => {
+    rememberBackOrigin("home");
+  }, []);
 
   const child = profileList.find((p) => p.id === selectedChildId);
   const childName = child?.name || "Kitobxon";
@@ -45,6 +56,21 @@ export function HomePage() {
   // Featured spotlight story (first non-completed story or first story)
   const featuredStory =
     stories.find((s) => !progress.reading[s.id]?.completedAt) || stories[0];
+
+  // "For you" shelf: age-matched, unread stories first (3-4 covers).
+  const ageGroup = getChildAge(child?.id);
+  const ageRange = ageGroup ? ageGroup.split("-").map(Number) : null;
+  const matchesAge = (story: Story) =>
+    !ageRange || (story.age[0] <= ageRange[1] && story.age[1] >= ageRange[0]);
+  const shelfBooks = stories
+    .filter((story) => story.id !== featuredStory?.id)
+    .sort((a, b) => {
+      const rank = (story: Story) =>
+        (matchesAge(story) ? 2 : 0) +
+        (progress.reading[story.id]?.completedAt ? 0 : 1);
+      return rank(b) - rank(a);
+    })
+    .slice(0, 4);
 
   return (
     <div className={styles.page}>
@@ -100,14 +126,20 @@ export function HomePage() {
             to={`/read/${inProgressStory.slug}`}
             className={styles.continueCard}
           >
-            <img
+            <ShimmerImage
               src={inProgressStory.cover}
               alt=""
-              className={styles.continueCover}
+              imgClassName={styles.continueCover}
             />
             <div className={styles.continueBody}>
               <span className={styles.continueEyebrow}>QAYTIB KELGANING BILAN!</span>
               <h3 className={styles.continueTitle}>{inProgressStory.title}</h3>
+              {storyVideo(inProgressStory) && (
+                <span className={styles.videoBadge}>
+                  <Film size={11} />
+                  Oxirida multfilm sovg‘a
+                </span>
+              )}
               <div className={styles.continueProgressWrap}>
                 <ProgressBar
                   value={progress.reading[inProgressStory.id].page + 1}
@@ -134,10 +166,11 @@ export function HomePage() {
               <Sparkles size={13} />
               Kunning ertagi
             </span>
-            <img
+            <ShimmerImage
               src={featuredStory.cover}
               alt={featuredStory.title}
-              className={styles.heroArt}
+              imgClassName={styles.heroArt}
+              frameClassName={styles.heroShimmer}
             />
           </div>
 
@@ -159,7 +192,47 @@ export function HomePage() {
         </Link>
       )}
 
-      {/* 4. INTERACTIVE QUIZ TEASER */}
+      {/* 4. "FOR YOU" SHELF */}
+      {shelfBooks.length > 0 && (
+        <section className={styles.shelfSection} aria-label="Senga mos hikoyalar">
+          <div className={styles.shelfHeader}>
+            <h2 className={styles.shelfTitle}>
+              <Sparkles size={20} style={{ color: "#d97706" }} />
+              Senga mos hikoyalar
+            </h2>
+          </div>
+          <div className={styles.shelf}>
+            {shelfBooks.map((story) => {
+              const hasVideo = !!storyVideo(story);
+              return (
+                <Link
+                  key={story.id}
+                  to={`/story/${story.slug}`}
+                  className={styles.shelfCard}
+                >
+                  <ShimmerImage
+                    src={story.cover}
+                    alt={story.title}
+                    imgClassName={styles.shelfCover}
+                  />
+                  <span className={styles.shelfCardTitle}>{story.title}</span>
+                  <span className={styles.shelfMeta}>
+                    <span>{story.age[0]}–{story.age[1]} yosh</span>
+                    {hasVideo && (
+                      <span className={styles.videoBadge}>
+                        <Film size={11} />
+                        Multfilm
+                      </span>
+                    )}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* 5. INTERACTIVE QUIZ TEASER */}
       <section className={styles.quizTeaser} aria-label="Savol-javob">
         <div className={styles.quizTeaserLeft}>
           <div className={styles.quizIconBox}>

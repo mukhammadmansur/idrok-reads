@@ -21,18 +21,19 @@ type Identity = {
 };
 
 const identity = () => (window as Window & { google?: Identity }).google;
-let loading: Promise<void> | null = null;
+
+let identityLoading: Promise<void> | null = null;
 
 function loadIdentity() {
   if (identity()) return Promise.resolve();
-  if (!loading)
-    loading = new Promise<void>((resolve, reject) => {
+  if (!identityLoading)
+    identityLoading = new Promise<void>((resolve, reject) => {
       const script = document.createElement("script");
       script.src = "https://accounts.google.com/gsi/client";
       script.async = true;
       const timeout = window.setTimeout(() => {
         script.remove();
-        loading = null;
+        identityLoading = null;
         reject(
           new Error("Google bilan aloqa cho‘zildi. Qayta urinib ko‘ring."),
         );
@@ -44,28 +45,65 @@ function loadIdentity() {
       script.onerror = () => {
         clearTimeout(timeout);
         script.remove();
-        loading = null;
+        identityLoading = null;
         reject(new Error("Google hozir ochilmadi. E-mail orqali davom eting."));
       };
       document.head.append(script);
     });
-  return loading;
+  return identityLoading;
+}
+
+type AuthOptions = Awaited<ReturnType<typeof api.authOptions>>;
+
+// One shared, cached lookup so every mount (and every parent pre-check)
+// resolves instantly after the first call — no repeated flashes.
+let optionsPromise: Promise<AuthOptions> | null = null;
+
+function fetchAuthOptions() {
+  if (!optionsPromise)
+    optionsPromise = api.authOptions().catch((cause) => {
+      optionsPromise = null;
+      throw cause;
+    });
+  return optionsPromise;
+}
+
+/**
+ * Parent screens call this BEFORE rendering <GoogleButton /> so the button is
+ * either rendered stably (available) or never mounted at all (disabled) —
+ * eliminating the "gray button that disappears" layout shift.
+ */
+export function useGoogleAvailable(): boolean | null {
+  const [available, setAvailable] = useState<boolean | null>(null);
+  useEffect(() => {
+    let active = true;
+    fetchAuthOptions()
+      .then((options) => {
+        if (active)
+          setAvailable(Boolean(options.googleClientId && options.nonce));
+      })
+      .catch(() => {
+        if (active) setAvailable(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  return available;
 }
 
 export function GoogleButton({
   onCredential,
   label = "Google orqali davom etish",
-  onAvailable,
 }: {
   onCredential: (credential: string) => Promise<void>;
   label?: string;
-  onAvailable?: (available: boolean) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const callback = useRef(onCredential);
-  const [state, setState] = useState<
-    "loading" | "ready" | "busy" | "unavailable" | "error"
-  >("loading");
+  const [state, setState] = useState<"loading" | "ready" | "busy" | "error">(
+    "loading",
+  );
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
 
@@ -80,11 +118,15 @@ export function GoogleButton({
     host.current?.replaceChildren();
     void (async () => {
       try {
-        const options = await api.authOptions();
+        const options = await fetchAuthOptions();
         if (!active) return;
         if (!options.googleClientId || !options.nonce) {
-          setState("unavailable");
-          onAvailable?.(false);
+          // Parents pre-check with useGoogleAvailable(); this is only a
+          // safety net that keeps the reserved space instead of collapsing.
+          setError(
+            "Google orqali kirish hozircha yoqilmagan. E-mail orqali davom eting.",
+          );
+          setState("error");
           return;
         }
         await loadIdentity();
@@ -123,38 +165,33 @@ export function GoogleButton({
           width: Math.min(380, host.current.clientWidth || 280),
         });
         setState("ready");
-        onAvailable?.(true);
       } catch (cause) {
         if (active) {
           setError(
             cause instanceof Error ? cause.message : "Google hozir ishlamayapti.",
           );
           setState("error");
-          onAvailable?.(false);
         }
       }
     })();
     return () => {
       active = false;
     };
-  }, [attempt, onAvailable]);
-
-  if (state === "unavailable") return null;
+  }, [attempt]);
 
   return (
     <div className={styles.wrap}>
+      {/* The host always occupies its reserved height, so the rendered Google
+          button can never push the layout down (zero CLS). */}
       <div
         ref={host}
         className={styles.host}
-        hidden={state === "loading" || state === "error"}
-        style={state === "busy" ? { pointerEvents: "none", opacity: 0.5 } : undefined}
+        aria-label={label}
+        aria-busy={state === "loading"}
+        style={
+          state === "busy" ? { pointerEvents: "none", opacity: 0.5 } : undefined
+        }
       />
-      {(state === "loading" || state === "error") && (
-        <button type="button" className={styles.fallback} disabled>
-          <span aria-hidden="true">G</span>
-          {label}
-        </button>
-      )}
       {state === "busy" && (
         <p className={styles.note} role="status">
           Google akkaunti tekshirilyapti…

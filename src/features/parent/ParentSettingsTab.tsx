@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { KeyRound, LogOut, ShieldCheck } from "lucide-react";
 import { api } from "../../lib/api";
 import { useProgress } from "../../lib/context";
-import { GoogleButton } from "../auth/GoogleButton";
+import { GoogleButton, useGoogleAvailable } from "../auth/GoogleButton";
 import { useParentAccess } from "./ParentGate";
 import styles from "./ParentSettingsTab.module.css";
 
@@ -11,6 +11,7 @@ export function ParentSettingsTab() {
   const navigate = useNavigate();
   const { user, logout, login, register, googleLogin } = useProgress();
   const parentAccess = useParentAccess();
+  const googleAvailable = useGoogleAvailable();
 
   // PIN state
   const [pin, setPin] = useState("");
@@ -116,7 +117,9 @@ export function ParentSettingsTab() {
           </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-            <GoogleButton onCredential={googleLogin} />
+            {googleAvailable === true && (
+              <GoogleButton onCredential={googleLogin} />
+            )}
 
             {authError && <p className={styles.error}>{authError}</p>}
 

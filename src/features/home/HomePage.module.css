@@ -112,7 +112,14 @@
     0 18px 34px rgba(80, 45, 10, 0.25),
     0 2px 6px rgba(80, 45, 10, 0.12);
   transform: rotate(-2.5deg);
-  transition: transform 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.45s ease;
+}
+
+/* Keeps the shimmer box identical to the cover it wraps (flex item sizing). */
+.heroShimmer {
+  width: min(100%, 250px);
 }
 
 .heroSpotlight:hover .heroArt {
@@ -251,6 +258,7 @@
   border: 3px solid var(--surface);
   background: var(--bg);
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
+  transition: opacity 0.45s ease;
 }
 
 .continueBody {
@@ -370,6 +378,106 @@
   transform: scale(1.02);
 }
 
+/* 5. "FOR YOU" HORIZONTAL SHELF */
+.shelfSection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.shelf {
+  display: flex;
+  gap: 0.9rem;
+  overflow-x: auto;
+  padding: 2px 2px 10px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: #c9d6cb transparent;
+  -webkit-overflow-scrolling: touch;
+}
+
+.shelfCard {
+  flex: 0 0 auto;
+  width: 152px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.65rem;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+  text-decoration: none;
+  color: inherit;
+  box-shadow: 0 3px 10px rgba(32, 54, 45, 0.05);
+  scroll-snap-align: start;
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.shelfCard:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent);
+  box-shadow: 0 8px 18px rgba(32, 54, 45, 0.12);
+}
+
+.shelfCard:active {
+  transform: scale(0.95);
+}
+
+.shelfCover {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 12px;
+  transition: opacity 0.45s ease;
+}
+
+.shelfCardTitle {
+  font-weight: 700;
+  font-size: 0.875rem;
+  color: var(--ink);
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  min-height: 2.5em;
+}
+
+.shelfMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.videoBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: #f6ecd3;
+  color: #7a5a1e;
+  font-size: 0.7rem;
+  font-weight: 800;
+  flex: none;
+}
+
+/* Tactile press feedback on the big home cards */
+.continueCard:active,
+.heroSpotlight:active,
+.quizTeaserCta:active {
+  transform: scale(0.97);
+}
+
 /* MOBILE ADAPTATIONS */
 @media (max-width: 768px) {
   .page {
@@ -404,6 +512,10 @@
 
   .heroArt {
     max-height: 270px;
+    width: min(100%, 200px);
+  }
+
+  .heroShimmer {
     width: min(100%, 200px);
   }
 
@@ -554,4 +666,15 @@
 :global(:root[data-theme="cyber"]) .quizTeaserCta:hover,
 :global(:root[data-theme="pirate"]) .quizTeaserCta:hover {
   background: var(--accent-hover);
+}
+
+:global(:root[data-theme="magic"]) .videoBadge,
+:global(:root[data-theme="cyber"]) .videoBadge {
+  background: #34295f;
+  color: #ffe7a8;
+}
+
+:global(:root[data-theme="pirate"]) .videoBadge {
+  background: #f6e3c0;
+  color: #7a4a10;
 }

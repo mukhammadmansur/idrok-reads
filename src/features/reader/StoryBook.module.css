@@ -298,6 +298,8 @@
   min-height: 0;
   flex: 1;
   flex-direction: column;
+  justify-content: center;
+  justify-content: safe center;
   margin-bottom: 36px;
   padding: clamp(32px, 3.3vw, 46px);
   padding-bottom: 16px;
@@ -305,9 +307,10 @@
   color: var(--book-ink);
 }
 
-/* Last-resort fallback for tiny screens: the text is scaled as far down as
-   comfortable, and only then becomes scrollable — with a visible scrollbar,
-   never a hidden one. */
+/* Last-resort fallback for truly tiny viewports: the text is scaled as far
+   down as readable, and only then becomes scrollable — with a visible
+   scrollbar and the top of the text always reachable (safe centering
+   aligns to start when the content overflows). */
 .proseScroll {
   overflow-y: auto;
   overscroll-behavior-y: contain;
@@ -319,7 +322,6 @@
   display: grid;
   flex: none;
   gap: clamp(10px, 1.2vw, 16px);
-  margin: auto 0;
 }
 
 .kicker {

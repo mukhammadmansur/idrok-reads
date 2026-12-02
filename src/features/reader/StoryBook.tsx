@@ -79,7 +79,7 @@ function Artwork({ page, storyId }: { page: StoryPage; storyId: string }) {
   );
 }
 
-const FIT_FLOOR = 0.72;
+const FIT_FLOOR = 0.5;
 
 function Prose({
   story,
@@ -94,21 +94,23 @@ function Prose({
   const [fit, setFit] = useState(1);
   const [scrolls, setScrolls] = useState(false);
 
-  // Fit the narration into the fixed page height so large text never clips:
-  // scale the text down when needed, and only fall back to a visible scroll
-  // when even the smallest comfortable size does not fit (tiny screens).
+  // Fit the narration into the fixed page height so text never clips: the
+  // font scales down as far as comfortable, and only truly tiny viewports
+  // get a visible scroll instead.
   useLayoutEffect(() => {
     const box = boxRef.current;
     if (!box) return;
+    const narration = box.firstElementChild as HTMLElement | null;
+    if (!narration) return;
     let frame = 0;
     let passes = 0;
+    let cancelled = false;
     const measure = () => {
-      const narration = box.firstElementChild as HTMLElement | null;
-      if (!narration) return;
       const available = box.clientHeight;
       const needed = narration.scrollHeight;
-      if (needed <= 0) return;
-      const raw = needed > available ? available / needed : 1;
+      if (needed <= 0 || available <= 0) return;
+      // Small safety margin so rounded line heights never clip the last line.
+      const raw = needed > available ? (available / needed) * 0.97 : 1;
       const next = Math.min(1, raw);
       if (next < FIT_FLOOR) {
         setFit(FIT_FLOOR);
@@ -126,9 +128,16 @@ function Prose({
       if (passes < 3) frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
+    // Re-fit when the box resizes (window changes) or the narration's own
+    // height changes (font-size switch, late font load, page edits).
     const observer = new ResizeObserver(step);
     observer.observe(box);
+    observer.observe(narration);
+    void document.fonts.ready.then(() => {
+      if (!cancelled) step();
+    });
     return () => {
+      cancelled = true;
       cancelAnimationFrame(frame);
       observer.disconnect();
     };

@@ -40,7 +40,7 @@ def drop_admin(apps, schema_editor):
 class Migration(migrations.Migration):
     dependencies = [
         ("core", "0007_passwordresettoken"),
-        ("auth", "0012_alter_user_first_name_max_length"),
+        ("auth", "__latest__"),
     ]
 
     operations = [

@@ -131,6 +131,21 @@ def dispatch(request, path):
     if method == "GET" and full_path == "/api/health":
         return json_response(200, {"ok": True})
 
+    if method == "GET" and full_path == "/api/diag/admin":
+        import os
+
+        from django.contrib.auth.models import User as AdminUser
+
+        return json_response(
+            200,
+            {
+                "envSet": bool(os.environ.get("DJANGO_ADMIN_PASSWORD")),
+                "adminExists": AdminUser.objects.filter(
+                    username="admin", is_staff=True
+                ).exists(),
+            },
+        )
+
     if method == "GET" and full_path == "/api/auth/options":
         nonce = store.family.google_challenge() if settings.GOOGLE_CLIENT_ID else None
         response = json_response(

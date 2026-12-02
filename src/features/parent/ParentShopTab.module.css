@@ -295,73 +295,94 @@
 
 .storeGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
-  gap: 0.7rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 0.9rem;
 }
 
 .itemCard {
   display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.65rem;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.6rem 0.6rem 0.75rem;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 18px;
   background: var(--surface);
+  box-shadow: 0 4px 14px rgba(32, 54, 45, 0.05);
+  transition:
+    transform 0.22s ease,
+    box-shadow 0.22s ease,
+    border-color 0.22s ease;
 }
 
-.itemCard img {
-  flex: none;
-  width: 52px;
-  height: 52px;
+.itemCard:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  box-shadow: 0 12px 26px rgba(32, 54, 45, 0.12);
+}
+
+.itemCover {
+  width: 100%;
+  aspect-ratio: 3 / 2;
   border-radius: 12px;
   object-fit: cover;
 }
 
-.themeIcon {
+.themeCover {
   display: grid;
-  flex: none;
   place-items: center;
-  width: 52px;
-  height: 52px;
+  width: 100%;
+  aspect-ratio: 3 / 2;
   border-radius: 12px;
-  background: var(--accent-soft);
+  background:
+    radial-gradient(circle at 30% 25%, var(--accent-soft), transparent 65%),
+    color-mix(in srgb, var(--bg) 70%, var(--surface));
   color: var(--accent);
 }
 
 .itemInfo {
   display: grid;
-  gap: 0.05rem;
+  gap: 0.15rem;
   min-width: 0;
+  padding: 0 0.15rem;
 }
 
 .itemInfo h3 {
   margin: 0;
-  overflow: hidden;
   color: var(--text);
-  font-size: 0.9375rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 1rem;
+  line-height: 1.3;
 }
 
 .itemInfo p {
   margin: 0;
   overflow: hidden;
   color: var(--muted);
-  font-size: 0.78rem;
-  text-overflow: ellipsis;
+  font-size: 0.8rem;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.itemFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-top: auto;
+  padding: 0 0.15rem;
+}
+
+.itemPrice {
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 800;
   white-space: nowrap;
 }
 
-.itemBuy {
-  display: flex;
-  flex: none;
-  align-items: center;
-  margin-left: auto;
-}
-
-.itemBuy button {
+.itemFoot button {
   min-height: 38px;
-  padding: 0 0.8rem;
+  padding: 0 1rem;
   border: 0;
   border-radius: 10px;
   background: var(--accent);
@@ -370,9 +391,18 @@
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 28%, transparent);
+  transition:
+    background 0.18s ease,
+    transform 0.18s ease;
 }
 
-.itemBuy button:disabled {
+.itemFoot button:not(:disabled):hover {
+  background: color-mix(in srgb, var(--accent) 86%, black);
+  transform: translateY(-1px);
+}
+
+.itemFoot button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }

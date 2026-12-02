@@ -313,12 +313,17 @@ export function ParentShopTab() {
                 const price = story.price ?? 19000;
                 return (
                   <article key={story.id} className={styles.itemCard}>
-                    <img src={story.cover} alt="" loading="lazy" />
+                    <img
+                      className={styles.itemCover}
+                      src={story.cover}
+                      alt={`${story.title} muqovasi`}
+                      loading="lazy"
+                    />
                     <div className={styles.itemInfo}>
                       <h3>{story.title}</h3>
                       <p>{story.subtitle}</p>
                     </div>
-                    <div className={styles.itemBuy}>
+                    <div className={styles.itemFoot}>
                       {owned ? (
                         <span className={styles.chipOwned}>
                           <Check size={13} /> Sotib olingan
@@ -328,20 +333,25 @@ export function ParentShopTab() {
                           <ShieldCheck size={13} /> Obunada ochiq
                         </span>
                       ) : (
-                        <button
-                          type="button"
-                          disabled={!user}
-                          onClick={() =>
-                            setConfirmItem({
-                              kind: "story",
-                              key: story.id,
-                              name: story.title,
-                              price,
-                            })
-                          }
-                        >
-                          {formatPrice(price)} so‘m
-                        </button>
+                        <>
+                          <span className={styles.itemPrice}>
+                            {formatPrice(price)} so‘m
+                          </span>
+                          <button
+                            type="button"
+                            disabled={!user}
+                            onClick={() =>
+                              setConfirmItem({
+                                kind: "story",
+                                key: story.id,
+                                name: story.title,
+                                price,
+                              })
+                            }
+                          >
+                            Sotib olish
+                          </button>
+                        </>
                       )}
                     </div>
                   </article>
@@ -359,14 +369,14 @@ export function ParentShopTab() {
                 const price = 9000;
                 return (
                   <article key={theme.id} className={styles.itemCard}>
-                    <span className={styles.themeIcon}>
-                      <ThemeGlyph theme={theme.id} size={26} />
+                    <span className={styles.themeCover}>
+                      <ThemeGlyph theme={theme.id} size={44} />
                     </span>
                     <div className={styles.itemInfo}>
                       <h3>{theme.name}</h3>
-                      <p>{theme.short} olam</p>
+                      <p>{theme.short} olam — doimiy ochiladi</p>
                     </div>
-                    <div className={styles.itemBuy}>
+                    <div className={styles.itemFoot}>
                       {owned ? (
                         <span className={styles.chipOwned}>
                           <Check size={13} /> Sotib olingan
@@ -376,20 +386,25 @@ export function ParentShopTab() {
                           <ShieldCheck size={13} /> Obunada ochiq
                         </span>
                       ) : (
-                        <button
-                          type="button"
-                          disabled={!user}
-                          onClick={() =>
-                            setConfirmItem({
-                              kind: "theme",
-                              key: theme.id,
-                              name: theme.name,
-                              price,
-                            })
-                          }
-                        >
-                          {formatPrice(price)} so‘m
-                        </button>
+                        <>
+                          <span className={styles.itemPrice}>
+                            {formatPrice(price)} so‘m
+                          </span>
+                          <button
+                            type="button"
+                            disabled={!user}
+                            onClick={() =>
+                              setConfirmItem({
+                                kind: "theme",
+                                key: theme.id,
+                                name: theme.name,
+                                price,
+                              })
+                            }
+                          >
+                            Sotib olish
+                          </button>
+                        </>
                       )}
                     </div>
                   </article>

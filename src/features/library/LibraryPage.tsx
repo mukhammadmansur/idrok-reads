@@ -375,10 +375,16 @@ export function LibraryPage() {
                           loading="lazy"
                         />
                         <div className={styles.coverTopBadges}>
-                          <span className={styles.categoryBadge}>
-                            <SeriesIcon size={14} />
-                            <span>{nextPart.category}</span>
-                          </span>
+                          {seriesCatMeta.theme === "premium" ? (
+                            <span className={styles.premiumChip}>
+                              <Gem size={13} /> Premium
+                            </span>
+                          ) : (
+                            <span className={styles.categoryBadge}>
+                              <SeriesIcon size={14} />
+                              <span>{nextPart.category}</span>
+                            </span>
+                          )}
                           <span className={styles.seriesChip}>
                             <ListVideo size={13} /> {parts.length} qismli seriya
                           </span>
@@ -505,14 +511,14 @@ export function LibraryPage() {
 
                     {/* Floating Top Badges */}
                     <div className={styles.coverTopBadges}>
-                      <span className={styles.categoryBadge}>
-                        <CategoryIcon size={14} />
-                        <span>{story.category}</span>
-                      </span>
-
-                      {locked && (
+                      {cardTheme === "premium" ? (
                         <span className={styles.premiumChip}>
                           <Gem size={13} /> Premium
+                        </span>
+                      ) : (
+                        <span className={styles.categoryBadge}>
+                          <CategoryIcon size={14} />
+                          <span>{story.category}</span>
                         </span>
                       )}
 

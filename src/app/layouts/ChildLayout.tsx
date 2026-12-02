@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import {
   BookOpen,
+  Gem,
   Home,
   Medal,
   MessageCircleQuestion,
@@ -37,6 +38,8 @@ export function ChildLayout() {
     progress,
     toastMessage,
     clearToast,
+    premium,
+    vip,
   } = useProgress();
 
   const [themeOpen, setThemeOpen] = useState(false);
@@ -144,7 +147,17 @@ export function ChildLayout() {
         <Link to="/profile" className={styles.sideProfile}>
           <Avatar avatar={child?.avatar ?? "sun"} size={42} />
           <span className={styles.sideProfileCopy}>
-            <strong>{child?.name ?? "Kitobxon"}</strong>
+            <strong>
+              {child?.name ?? "Kitobxon"}
+              {(vip || premium) && (
+                <span
+                  className={`${styles.profilePlanBadge} ${vip ? styles.profilePlanVip : ""}`}
+                >
+                  <Gem size={10} />
+                  {vip ? "VIP" : "Premium"}
+                </span>
+              )}
+            </strong>
             <small>Profilni almashtirish</small>
           </span>
         </Link>

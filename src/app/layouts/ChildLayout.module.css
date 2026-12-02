@@ -296,6 +296,27 @@
   font-size: 11px;
 }
 
+.profilePlanBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  vertical-align: 2px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #3a2a00;
+  background: linear-gradient(180deg, #ffe08a, #ffc93c);
+  box-shadow: 0 2px 6px rgba(255, 201, 60, 0.4);
+}
+
+.profilePlanVip {
+  color: #fff;
+  background: linear-gradient(180deg, #b16cea, #7a3ff0);
+  box-shadow: 0 2px 6px rgba(122, 63, 240, 0.45);
+}
+
 .childList {
   display: grid;
   gap: 8px;

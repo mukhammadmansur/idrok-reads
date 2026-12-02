@@ -68,30 +68,34 @@ export function StoryPage() {
       </Link>
 
       <div className={styles.layout}>
-        <div className={styles.coverWrap}>
-          <div className={styles.coverInset}>
-            <ShimmerImage
-              src={story.cover}
-              alt={`${story.title} muqovasi`}
-              imgClassName={styles.cover}
-              eager
-            />
+        <div className={styles.bookShell}>
+          <div className={styles.coverWrap}>
+            <div className={styles.coverInset}>
+              <ShimmerImage
+                src={story.cover}
+                alt={`${story.title} muqovasi`}
+                imgClassName={styles.cover}
+                eager
+              />
+              <div className={styles.coverTitle}>
+                <h1>{story.title}</h1>
+                <p className={styles.coverSubtitle}>{story.subtitle}</p>
+                {story.series && (
+                  <span className={styles.coverSeries}>
+                    {story.series.name} · {story.series.part}-qism
+                  </span>
+                )}
+              </div>
+            </div>
+            <span className={styles.bookPages} aria-hidden="true" />
+            <span className={styles.ribbon}>{story.category}</span>
+            {completed && (
+              <span className={styles.completed}>O‘qib tugatilgan</span>
+            )}
           </div>
-          <span className={styles.ribbon}>{story.category}</span>
-          {completed && (
-            <span className={styles.completed}>O‘qib tugatilgan</span>
-          )}
         </div>
 
         <div className={styles.detail}>
-          <h1>{story.title}</h1>
-          <p className={styles.subtitle}>{story.subtitle}</p>
-          {story.series && (
-            <p className={styles.series}>
-              {story.series.name} · {story.series.part}-qism /{" "}
-              {story.series.total}
-            </p>
-          )}
           <p className={styles.description}>
             {personalize(story.description, childName)}
           </p>

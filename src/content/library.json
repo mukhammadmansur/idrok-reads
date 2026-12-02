@@ -6,7 +6,7 @@
       "title": "Oyga maktub",
       "subtitle": "Kichik tulkining katta orzusi",
       "description": "Tulkixon Oyga xat yozdi. Quyonvoy unga yordam beradi. Xat Oyga yetib borarmikan?",
-      "cover": "/art/worlds/cover-oy-dosti-v2.jpg",
+      "cover": "/art/worlds/cover-oy-dosti-v2.webp",
       "age": [
         6,
         10
@@ -95,7 +95,7 @@
         },
         {
           "text": "Oy nurida Tulkixon Quyonvoyga yaqinroq o‘tirib, yig‘ilgan do‘stlariga qaradi. Maktubi Oyga yetmagan edi, lekin uni tinglaydigan do‘stlari shu yerda edi. «Sizlar yonimda bo‘lsangiz, men yolg‘iz emasman», dedi u xursand bo‘lib. Quyonvoy ham jilmaydi, Boyo‘g‘li bobo esa boshini ohista qimirlatdi. Ular har kecha shu tepalikda birga uchrashadigan bo‘lishdi.",
-          "image": "/art/moon-farewell-v2.jpg",
+          "image": "/art/moon-farewell-v2.webp",
           "alt": "Tulkixon, Quyonvoy va do‘stlari Oy nurida birga: endi hech kim yolg‘iz emas."
         }
       ]
@@ -106,7 +106,7 @@
       "title": "Bulutlar kemasi",
       "subtitle": "Shamol olib kelgan sarguzasht",
       "description": "Zara bobosi bilan qog‘oz kema yasaydi. Kichik kema bir chumoliga yordam beradi.",
-      "cover": "/art/worlds/cover-bulut-kemasi-v2.jpg",
+      "cover": "/art/worlds/cover-bulut-kemasi-v2.webp",
       "age": [
         6,
         10
@@ -206,7 +206,7 @@
       "title": "Dengizning kichik siri",
       "subtitle": "Do‘sting bilan qo‘rqinch ham kichrayadi",
       "description": "Kitvoy chuqur suvdan qo‘rqadi. Toshbaqacha yonida bo‘lsa, u dadilroq suzadi.",
-      "cover": "/art/worlds/cover-dengiz-siri-v2.jpg",
+      "cover": "/art/worlds/cover-dengiz-siri-v3.webp",
       "age": [
         6,
         10
@@ -218,7 +218,7 @@
         "url": "https://www.youtube.com/watch?v=dciLg3Zm1hI",
         "title": "Ko‘k kit bilan tanishamiz (inglizcha)",
         "credit": "Nat Geo Kids · inglizcha",
-        "poster": "/art/picture-sea-home.webp",
+        "poster": "/art/sea-opening-v3.webp",
         "source": "library"
       },
       "quiz": [
@@ -260,42 +260,42 @@
       "pages": [
         {
           "text": "Kitvoy kichkina kit edi, u quyosh tushgan yorug‘ suvda o‘ynashni yaxshi ko‘rardi. Tanish marjonlar ustidan suzganda, suv uning atrofida mayin yaltirardi. Ammo uzoqdagi chuqur suv unga qorong‘i ko‘rinar, o‘sha tomonga qarasa yuragi tez urardi. «Bu yerda o‘zimni tinch his qilaman», deb o‘ylardi u. Kitvoy chuqur suvdan qo‘rqib, tanish joylarga yaqin yurardi.",
-          "image": "/art/picture-sea-opening.webp",
+          "image": "/art/sea-opening-v3.webp",
           "alt": "Kitvoy quyosh tushgan suvda marjonlar ustidan suzyapti."
         },
         {
           "text": "Bir kuni Kitvoy marjonlar yonida mayin bir qo‘shiq eshitdi. U ovoz kelayotgan tomonga sekin suzib, kuylayotgan Toshbaqachani ko‘rdi. Toshbaqacha uni payqab, qo‘shig‘ini tugatdi va ochiq chehra bilan qaradi. «Salom, mening ismim Toshbaqacha, seniki-chi?» deb so‘radi u. Kitvoy o‘zini tanishtirdi, ikkovi gaplashib, bir-birining yonida bemalol suzadigan do‘stlar bo‘lib qolishdi.",
-          "image": "/art/picture-sea-meeting.webp",
+          "image": "/art/sea-meeting-v3.webp",
           "alt": "Kitvoy marjonlar yonida qo‘shiq aytayotgan Toshbaqacha bilan tanishyapti."
         },
         {
           "text": "«Uyimga birga suzamizmi?» deb so‘radi Toshbaqacha Kitvoyga mehr bilan qarab. «Yo‘lda chuqur suv bor, lekin men yoningda bo‘laman». Kitvoy uzoqdagi qorong‘iroq suvga qaradi va bir oz jim qoldi. U do‘sti bilan borishni xohlardi, ammo yuragi yana tez ura boshladi. «Men chuqur suvdan qo‘rqaman», dedi u ovozini pasaytirib.",
-          "image": "/art/sea-courage.webp",
+          "image": "/art/sea-invitation-v3.webp",
           "alt": "Toshbaqacha Kitvoyni birga suzishga taklif qilyapti, Kitvoy esa ikkilanib turibdi."
         },
         {
           "text": "Toshbaqacha Kitvoyning qo‘rqayotganini eshitib, uning yoniga yaqinroq suzib keldi. «Qo‘rqsang, menga ayt, men yoningdaman», dedi u shoshilmasdan. Kitvoy do‘stiga qarab, boshini qimirlatdi va sekin suzishga rozi bo‘ldi. Ular yonma-yon yo‘lga tushib, avval kichik bir masofani bosib o‘tishdi. Kitvoy hali biroz qo‘rqardi, lekin endi qo‘rquvini yolg‘iz ichida saqlashi shart emas edi.",
-          "image": "/art/sea-courage-v2.jpg",
+          "image": "/art/sea-courage-v3.webp",
           "alt": "Toshbaqacha qo‘rqayotgan Kitvoyni mehr bilan qo‘llab-quvvatlayapti."
         },
         {
           "text": "Yo‘lda mayda baliqlar suv ichida birin-ketin yaltirab, yonlaridan suzib o‘tdi. Kitvoy ularni ko‘rib, sekin suzgancha boshini u yoqdan bu yoqqa burdi. «Qara, suvda ham yulduzlar bordek», dedi u hayrat bilan. Toshbaqacha yonida turib, yaltiragan baliqlarni u bilan birga tomosha qildi. Kitvoyning yuragi tinchroq ura boshladi, endi u chuqur suvdan kamroq qo‘rqardi.",
-          "image": "/art/picture-sea-lights.webp",
+          "image": "/art/sea-lights-v3.webp",
           "alt": "Kitvoy va Toshbaqacha yulduzlarga o‘xshab yaltiragan mayda baliqlarni tomosha qilishyapti."
         },
         {
           "text": "Bir ozdan keyin suv tez oqa boshladi, Kitvoy buni darrov sezdi. Toshbaqacha bilan u yaqin turgan katta toshning ortiga o‘tishdi. «Avval shu yerda kutaylik», dedi Toshbaqacha do‘stining yonida qolib. Kitvoy shoshilmadi, ular xavfsiz joyda suv tinchiguncha birga kutishdi. Oqim pasaygachgina, do‘stlar tosh ortidan chiqib, yana sekin yo‘lga tushishdi.",
-          "image": "/art/sea-friends.webp",
+          "image": "/art/sea-current-v3.webp",
           "alt": "Kichkina kit Kitvoy va toshbaqa Toshbaqacha xavfsiz tosh yonida oqim tinishini kutishyapti."
         },
         {
           "text": "Toshbaqacha uyiga yetib kelgach, Kitvoy ham uning yonida to‘xtadi. Ular shoshilmay suzib, kuchli oqim tinishini birga kutganlarini eslashdi. «Men bilan kelganing uchun rahmat, do‘stim», dedi Toshbaqacha jilmayib. Kitvoyning ko‘ngli yorishdi, u endi o‘zini avvalgidan dadilroq his qilardi. U quvonchidan mayin qo‘shiq aytdi, Toshbaqacha esa yonida turib uni mamnun tingladi.",
-          "image": "/art/sea-song.webp",
+          "image": "/art/sea-song-v3.webp",
           "alt": "Toshbaqacha uyiga yetib kelib rahmat aytyapti, Kitvoy quvonchdan kuylayapti."
         },
         {
           "text": "Kitvoy tanish marjonlar yonidagi uyiga qaytib, bugungi yo‘lini esladi. U do‘sti bilan yangi joyga bordi, qo‘rqqanini aytdi va shoshilmay suzdi. «Kichik qadam ham jasorat ekan», deb o‘yladi u xursand bo‘lib. Chuqur suv hali ham biroz qo‘rqinchli edi, ammo endi Kitvoy yordam so‘rash mumkinligini bilardi. U Toshbaqacha bilan birga kutganlarini eslab jilmaydi.",
-          "image": "/art/picture-sea-home.webp",
+          "image": "/art/sea-home-v3.webp",
           "alt": "Kitvoy tanish marjonlar yonidagi uyiga xursand qaytyapti."
         }
       ]
@@ -304,9 +304,9 @@
       "id": "amir-temur",
       "slug": "amir-temur",
       "title": "Amir Temur",
-      "subtitle": "Jasur sohibqironning bolaligi",
-      "description": "Kichkina Temur Shahrisabzda o‘sdi. U jasurlik va adolat bilan buyuk sarkardaga aylandi.",
-      "cover": "/art/worlds/cover-amir-temur-v2.jpg",
+      "subtitle": "1-qism · Bolalik davri",
+      "description": "Amir Temur Shahrisabzda tug‘ilgan. Uning bolaligi maktab, Qur’onni yodlash, otga minish va sabr bilan oilaviy qadriyatlar bilan boshlangan.",
+      "cover": "/art/worlds/cover-amir-temur-v3.webp",
       "age": [
         6,
         10
@@ -324,62 +324,83 @@
             "Toshkentda"
           ],
           "answer": 1,
-          "explanation": "Amir Temur Shahrisabz degan yashil vodiyda tug‘ilgan."
+          "explanation": "Amir Temur 1336-yilda hozirgi Shahrisabz bo‘ylab hisoblangan Kesh shahrida tug‘ilgan."
         },
         {
           "id": "temur-2",
-          "prompt": "Temur bolaligida nimani o‘rgangandi?",
+          "prompt": "Temur maktabda avval nimani o‘rganadi?",
           "options": [
-            "Otda chopishni",
+            "O‘qish va yozishni",
             "Suzishni",
             "Rasm chizishni"
           ],
           "answer": 0,
-          "explanation": "Temur otasi bilan otda chopishni o‘rgangan."
+          "explanation": "U maktabda o‘qish, yozish va Qur’onni yodlashni o‘rganadi."
         },
         {
           "id": "temur-3",
-          "prompt": "Temur qanday yo‘lboshchi bo‘lishni orzu qilardi?",
+          "prompt": "Temur otasi bilan qanday mashq qiladi?",
           "options": [
-            "Mashhur",
-            "Boy",
-            "Adolatli"
+            "Otga minishni",
+            "Qo‘shiq aytishni",
+            "Teatr o‘ynashni"
           ],
-          "answer": 2,
-          "explanation": "Temur xalqini himoya qiladigan adolatli yo‘lboshchi bo‘lishni orzu qilardi."
+          "answer": 0,
+          "explanation": "Otasi unga otga minish, otga g‘amxo‘rlik qilish va chavandozlikni o‘rgatadi."
+        },
+        {
+          "id": "temur-4",
+          "prompt": "Temur Qur’onni yodlashda qanday sifatni namoyon qiladi?",
+          "options": [
+            "Sabr va diqqatni",
+            "Shoshilishni",
+            "Bekor qilishni"
+          ],
+          "answer": 0,
+          "explanation": "U oyatni takrorlab, sabr va diqqat bilan yod oladi."
         }
       ],
       "status": "published",
       "pages": [
         {
-          "text": "Shahrisabz degan yashil vodiyda, tog‘larning etagida kichkina Temur dunyoga keldi. Uning uyi bog‘lar va mevali daraxtlar orasida edi. Temur har kuni ertalab qushlarning sayrashidan uyg‘onardi.",
-          "image": "/art/picture-temur-village.webp",
-          "alt": "Temur tug‘ilgan yashil qishloq, bog‘lar va tog‘lar."
+          "text": "1336-yilda Kesh shahrida, ya’ni hozirgi Shahrisabzda, kichkina Temur dunyoga keldi. Otasi Taraghay edi. Shahrisabz yashil vodiya, bog‘lar va tog‘lar bilan o‘ralgan joyda edi. Temurning uyi oddiy, lekin iliq va mehribon oila uyida bo‘ldi.",
+          "image": "/art/amir-home-v3.webp",
+          "alt": "Kichkina Temur otasi Taraghay bilan Shahrisabzdagi uy oldida."
         },
         {
-          "text": "Temur otasi bilan otda chopishni o‘rgandi. U qo‘rqmas, lekin sabrli edi. Otasi: \"Jasur bo‘lish — qo‘rqmaslik emas, qo‘rquvni yengishdir\", der edi.",
-          "image": "/art/picture-temur-horse.webp",
-          "alt": "Kichkina Temur otda chopishni o‘rganmoqda."
+          "text": "Temur o‘smoqda, savollar bilan katta bo‘ldi. U qushlarni, otlarni va odamlarning ishlarini qiziqib kuzatardi. Maktabga borishni boshlagach, ustozidan alifbeni o‘qish va yozishni o‘rgandi. Har bir yangi so‘z uni yanada quvontirardi.",
+          "image": "/art/amir-school-v3.webp",
+          "alt": "Temur maktabda ustoz va do‘stlari bilan o‘qish va yozishni o‘rganmoqda."
         },
         {
-          "text": "Temur do‘stlari bilan katta daraxt tagida shatranj o‘ynardi. U har bir yurishni yaxshilab o‘ylardi. \"G‘olib bo‘lish uchun avval o‘ylash kerak\", derdi u.",
-          "image": "/art/picture-temur-chess.webp",
-          "alt": "Temur do‘stlari bilan shatranj o‘ynamoqda."
+          "text": "Temur Qur’onni yodlashni ham shu maktabda boshladi. Ba’zi oyatlar unga qiyin tuyulardi. U xafa bo‘lmas, oyatni yana va yana takrorlardi. «Sabr qilsang, qiyin narsa ham osonlashadi», deb o‘ylardi u. Vaqt o‘tib, yodlaganlari ko‘payib bordi.",
+          "image": "/art/amir-quran-v3.webp",
+          "alt": "Temur xonada kitob ochib, Qur’onni sabr bilan yod olmoqda."
         },
         {
-          "text": "Kechqurun Temur tepalikka chiqib, o‘z yurtiga qarardi. U xalqini himoya qiladigan adolatli yo‘lboshchi bo‘lishni orzu qilardi.",
-          "image": "/art/picture-temur-dream.webp",
-          "alt": "Temur tepalikdan yurtiga qarab orzu qilmoqda."
+          "text": "Bo‘sh vaqtlari Temur otasi bilan ot yaqinida o‘tkazardi. Otasi unga otga qanday minishni va ehtiyot bo‘lishni ko‘rsatdi. Dastlab Temur egardan qo‘rqdi. Otasi sabr bilan yonida turdi. Bir ozdan keyin Temur otning bo‘yinini silab, sekin egarga chiqdi.",
+          "image": "/art/amir-riding-v3.webp",
+          "alt": "Temur otasi yonida kichik otga minishni o‘rganmoqda."
         },
         {
-          "text": "Temur katta bo‘lgach, jasur suvoriylarni yig‘di. Ular yurtni himoya qilish uchun birga yo‘lga chiqdilar. Bayroqlar shamolda hilpirardi.",
-          "image": "/art/picture-temur-riders.webp",
-          "alt": "Temur jasur suvoriylari bilan yo‘lga chiqmoqda."
+          "text": "Temur otga faqat minib qo‘ymadi. Uning yemini almashtirish, yuvish va egarni tartibga solishga ham yordam berardi. Otga g‘amxo‘rlik qilish unga chavandozlikning birinchi qadami ekanini tushuntirdi. Temur bu ishlarni mamnuniyat bilan bajarardi.",
+          "image": "/art/amir-horse-care-v3.webp",
+          "alt": "Temur otxonada otini tozalab, unga g‘amxo‘rlik qilmoqda."
         },
         {
-          "text": "Temur Samarqandda ulug‘vor shaharlar qurdirdi. Madrasalar, bozorlar va go‘zal bog‘lar barpo etildi. Uning jasorati va adolati avlodlarga o‘rnak bo‘ldi.",
-          "image": "/art/picture-temur-city.webp",
-          "alt": "Samarqandning ulug‘vor shahri va gumbazlari."
+          "text": "Bir kuni mashq paytida Temur egardan tushib qoldi. U bir oz xafa bo‘ldi, ammo otasi uni koyimadi. «Yiqilish — bu oddiy narsa. Qayta turish esa muhim», dedi otasi. Temur oyoqqa turib, otga yana yaqinlashdi. O‘shandan boshlab u mashqni yanada ehtiyotkorlik bilan davom ettirdi.",
+          "image": "/art/amir-courage-v3.webp",
+          "alt": "Mashqda egardan tushgan Temurni otasi qo‘lidan tutib turg‘izmoqda."
+        },
+        {
+          "text": "Temur kattalar bilan muloqot qilishni ham yaxshi ko‘rardi. Ular adolat, mehr va mas’uliyat haqida gapirishardi. Temur ularni diqqat bilan tinglardi. «Kuchli odam o‘zini emas, boshqalarni ham himoya qila oladi», degan gap uning xotirasida qoldi.",
+          "image": "/art/amir-values-v3.webp",
+          "alt": "Temur daraxt tagida kattalar bilan adolat va mehr haqida suhbatlashmoqda."
+        },
+        {
+          "text": "Shahrisabzda Temurning bolaligi shu bilan tugadi. U maktabda o‘qishni, Qur’onni yodlashni, otga minishni va sabr bo‘lishni o‘rgandi. Kelajakda uni qanday sarguzashtlar kutayotganini hali hech kim bilmasdi. Bu esa Amir Temur haqidagi kitobning birinchi qismi edi.",
+          "image": "/art/amir-future-v3.webp",
+          "alt": "Temur kitobi bilan Shahrisabz vodiysiga qarab, kelajak orzusida turibdi."
         }
       ]
     },
@@ -389,7 +410,7 @@
       "title": "Kitty va Sehrli Bog‘",
       "subtitle": "Pushti mo‘jizalar olami",
       "description": "Oppoq mushukcha Kitty sehrli bog‘da pushti gullar, quyon do‘sti va yulduzli yo‘l bilan tanishadi.",
-      "cover": "/art/worlds/cover-kitty-bogi-v2.jpg",
+      "cover": "/art/worlds/cover-kitty-bogi-v3.webp",
       "age": [
         4,
         8
@@ -473,7 +494,7 @@
       "title": "Qaroqchilar Oroli Siri (1-qism)",
       "subtitle": "Dahshatli kemaning xazinasi",
       "description": "Jasur dengizchi tumanli dengizda qaroqchilar oroliga borib, arvoh qaroqchi bilan do‘stlashadi va xazinani topadi.",
-      "cover": "/art/worlds/cover-qaroqchi-siri-v2.jpg",
+      "cover": "/art/worlds/cover-qaroqchi-siri-v3.webp",
       "age": [
         7,
         11
@@ -563,7 +584,7 @@
       "title": "Tumanli Qoya Siri (2-qism)",
       "subtitle": "Qaroqchilar oroli · mis kalit",
       "description": "Xarita {ism}ni Tumanli Qoyaga yetaklaydi. U yerda eski mayoq, ko‘k nurli g‘or va uchta kalit teshigi bor sandiq kutadi.",
-      "cover": "/art/worlds/cover-tumanli-qoya-v2.jpg",
+      "cover": "/art/worlds/cover-tumanli-qoya-v2.webp",
       "age": [
         7,
         11
@@ -582,7 +603,7 @@
       "pages": [
         {
           "text": "Xazina xaritasi {ism}ning qo‘lida yaltirab turardi. Quyosh chiqishida kema Tumanli Qoya tomon suzib ketdi. Arvoh qaroqchi tunda kemaning oldida paydo bo‘ldi.",
-          "image": "/art/worlds/cover-tumanli-qoya-v2.jpg",
+          "image": "/art/worlds/cover-tumanli-qoya-v2.webp",
           "alt": "{ism} qo‘lida xazina xaritasi, quyosh chiqishida kema suzmoqda."
         },
         {
@@ -627,7 +648,7 @@
         },
         {
           "text": "«Qo‘rqma, men yordam beraman», dedi {ism}. To‘rni yechgach, toshbaqa xursand bo‘lib, marvariddek yumaloq toshni sovg‘a qildi.",
-          "image": "/art/pirate-hidden-cove-v2.jpg",
+          "image": "/art/pirate-hidden-cove-v2.webp",
           "alt": "{ism} qorong‘i qoyalar orasida toshbaqani topadi."
         },
         {
@@ -642,17 +663,17 @@
         },
         {
           "text": "Arvoh qo‘ng‘iroqni esladi: bu uning eski kemasining qo‘ng‘irog‘i edi. {ism} qo‘ng‘iroq ichidan kichkina mis kalitni topdi.",
-          "image": "/art/pirate-bell-key-v2.jpg",
+          "image": "/art/pirate-bell-key-v2.webp",
           "alt": "{ism} qo‘ng‘iroq ichidan mis kalitni topadi."
         },
         {
           "text": "Kalit birinchi teshikka tushdi. Sandiq ochilib, ichidan kumush kompas chiqdi. Kompas shimolni emas, «Yulduzli Ko‘rfaz»ni ko‘rsatdi.",
-          "image": "/art/pirate-compass-chest-v2.jpg",
+          "image": "/art/pirate-compass-chest-v2.webp",
           "alt": "Sandiqdan kumush kompas chiqadi."
         },
         {
           "text": "Ular kemaga qaytishdi. Tuman tarqaldi, osmonda yulduzlar porladi. {ism} kompasga qaradi: sarguzasht hali tugamagan edi.",
-          "image": "/art/pirate-starlight-sail-v2.jpg",
+          "image": "/art/pirate-starlight-sail-v2.webp",
           "alt": "Kema yulduzli osmon ostida suzib, kompas Yulduzli Ko‘rfazni ko‘rsatadi."
         }
       ],
@@ -720,7 +741,7 @@
       "title": "Xazinaning Yuragi (3-qism)",
       "subtitle": "Qaroqchilar oroli · yulduzli kompas",
       "description": "Uch kalit, yulduz shaklidagi ko‘rfaz va kapitanning unutilgan ismi. {ism} oxirgi sirni ochishga tayyor.",
-      "cover": "/art/worlds/cover-xazina-yuraqi-v2.jpg",
+      "cover": "/art/worlds/cover-xazina-yuraqi-v2.webp",
       "age": [
         7,
         11
@@ -739,7 +760,7 @@
       "pages": [
         {
           "text": "Kompas ignasi yaltirab, Yulduzli Ko‘rfaz tomon burildi. {ism} va arvoh qaroqchi tungi dengizda suzib ketishdi. Osmonda son-sanoqsiz yulduzlar porlardi.",
-          "image": "/art/worlds/cover-xazina-yuraqi-v2.jpg",
+          "image": "/art/worlds/cover-xazina-yuraqi-v2.webp",
           "alt": "Kompas Yulduzli Ko‘rfaz tomon burilgan, tungi dengiz."
         },
         {
@@ -794,7 +815,7 @@
         },
         {
           "text": "Ertalab qishloq bolalari kemaga kelishdi. {ism} ularga kitoblarni ko‘rsatdi. Kema endi suzuvchi kutubxonaga aylandi.",
-          "image": "/art/pirate-library-children-v2.jpg",
+          "image": "/art/pirate-library-children-v2.webp",
           "alt": "Qishloq bolalari suzuvchi kutubxonada kitob o‘qimoqda."
         },
         {
@@ -804,12 +825,12 @@
         },
         {
           "text": "Kechqurun kemada chiroqlar yondi. Arvoh qaroqchi bir zumda ko‘rinib, {ism}ga qo‘l silkidi. Hamma bir ovozdan qo‘shiq kuyladi.",
-          "image": "/art/pirate-lantern-farewell-v2.jpg",
+          "image": "/art/pirate-lantern-farewell-v2.webp",
           "alt": "Kemada chiroqlar yonib, arvoh qaroqchi bilan xayrlashuv."
         },
         {
           "text": "Uyga qaytish vaqti keldi. Kompas endi yangi sarguzasht tomon burildi. {ism} kulib: «Keyingi safar yana uchrashamiz», dedi.",
-          "image": "/art/pirate-friendship-v2.jpg",
+          "image": "/art/pirate-friendship-v2.webp",
           "alt": "Kompas yangi sarguzasht tomon burilgan, do‘stlar kulmoqda."
         }
       ],

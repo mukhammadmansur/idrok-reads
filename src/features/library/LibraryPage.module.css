@@ -381,8 +381,19 @@
     0 1px 3px rgba(32, 54, 45, 0.03);
 }
 
-.seriesLink {
-  display: block;
+.seriesCard {
+  overflow: visible;
+}
+
+.seriesCard .coverFrame {
+  border-radius: 18px 18px 0 0;
+}
+
+.seriesLink,
+.storyLink {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   color: inherit;
   text-decoration: none;
 }
@@ -407,6 +418,11 @@
   padding: 0.8rem 0.85rem 0.9rem;
   border-top: 1px solid var(--line);
   background: color-mix(in srgb, var(--surface-soft) 45%, var(--surface));
+}
+
+.seriesDisclosure {
+  position: relative;
+  grid-column: 1 / -1;
 }
 
 .seriesToggle {
@@ -449,9 +465,18 @@
 }
 
 .seriesParts {
+  position: absolute;
+  z-index: 30;
+  right: 0;
+  bottom: calc(100% + 0.5rem);
+  left: 0;
   display: grid;
   gap: 4px;
-  padding: 0.15rem 0 0;
+  padding: 0.4rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 14px 34px rgba(25, 38, 31, 0.18);
   animation: reveal-parts var(--motion-base) var(--ease);
 }
 

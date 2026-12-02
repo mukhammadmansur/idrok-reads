@@ -391,6 +391,57 @@
   font-size: 12px;
 }
 
+.activitySummary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.activityMetric {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-soft);
+}
+
+.activityIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.activityMetric > div {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+}
+
+.activityMetric strong {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.activityMetric small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .legend {
   color: var(--muted);
   font-size: 10px;
@@ -400,11 +451,21 @@
 .chart {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
+  gap: 10px;
   align-items: end;
-  min-height: 170px;
+  min-height: 190px;
   min-width: min-content;
-  padding-top: 6px;
+  padding: 16px 4px 0;
+  border-radius: 14px;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 42px,
+      color-mix(in srgb, var(--line) 55%, transparent) 43px,
+      transparent 44px
+    ),
+    var(--surface-soft);
 }
 
 .chartScroll {
@@ -667,45 +728,71 @@
 
 .day {
   display: grid;
-  grid-template-rows: auto 1fr auto auto;
-  gap: 4px;
-  height: 160px;
+  grid-template-rows: 16px 1fr auto auto;
+  gap: 5px;
+  height: 172px;
+  min-width: 0;
   text-align: center;
 }
 
 .dayValue {
-  color: var(--muted);
+  color: var(--ink-soft);
   font-size: 9px;
-  font-weight: 700;
+  font-weight: 800;
   white-space: nowrap;
 }
 
 .track {
+  position: relative;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  min-height: 70px;
-  border-radius: 8px;
-  background: var(--surface-soft);
+  min-height: 90px;
+  border-bottom: 1px solid var(--line-strong);
 }
 
 .track i {
   display: block;
-  width: 100%;
-  max-width: 22px;
-  border-radius: 6px;
-  background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 55%, var(--gold)));
+  width: min(58%, 30px);
+  min-height: 0;
+  border-radius: 9px 9px 3px 3px;
+  background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 62%, var(--gold)));
+  box-shadow: 0 5px 12px color-mix(in srgb, var(--accent) 20%, transparent);
+  transition: height 400ms var(--ease);
+}
+
+.dayZero .track::after {
+  position: absolute;
+  bottom: -3px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--line-strong);
+  content: "";
+  transform: translateX(-50%);
+}
+
+.dayBest .track i {
+  background: linear-gradient(180deg, var(--gold), color-mix(in srgb, var(--gold) 55%, var(--accent)));
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--gold) 32%, transparent);
+}
+
+.dayBest .dayValue,
+.dayBest .dayLabel {
+  color: var(--accent);
 }
 
 .dayLabel {
   color: var(--ink-soft);
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .day small {
   color: var(--muted);
   font-size: 9px;
+  font-weight: 600;
 }
 
 .note {
@@ -970,12 +1057,27 @@
     margin-left: 0;
   }
 
+  .activitySummary {
+    grid-template-columns: 1fr;
+  }
+
+  .activityMetric {
+    padding: 9px 10px;
+  }
+
   .chart {
-    min-height: 150px;
+    min-height: 170px;
+    gap: 7px;
+    padding-right: 2px;
+    padding-left: 2px;
   }
 
   .day {
-    height: 145px;
+    height: 152px;
+  }
+
+  .track i {
+    width: min(66%, 26px);
   }
 
   .bookRow {

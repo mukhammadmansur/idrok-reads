@@ -415,63 +415,65 @@ export function LibraryPage() {
                       </div>
                     </Link>
                     <div className={styles.seriesDetails}>
-                      <button
-                        type="button"
-                        className={styles.seriesToggle}
-                        aria-expanded={openSeries === entry.seriesId}
-                        aria-controls={`series-${entry.seriesId}`}
-                        onClick={() =>
-                          setOpenSeries((current) =>
-                            current === entry.seriesId ? null : entry.seriesId,
-                          )
-                        }
-                      >
-                        <ListVideo size={17} />
-                        <span>Qo‘shimcha qismlar</span>
-                        <small>{parts.length} ta kitob</small>
-                        <ChevronDown
-                          size={17}
-                          className={
-                            openSeries === entry.seriesId
-                              ? styles.seriesChevronOpen
-                              : ""
+                      <div className={styles.seriesDisclosure}>
+                        <button
+                          type="button"
+                          className={styles.seriesToggle}
+                          aria-expanded={openSeries === entry.seriesId}
+                          aria-controls={`series-${entry.seriesId}`}
+                          onClick={() =>
+                            setOpenSeries((current) =>
+                              current === entry.seriesId ? null : entry.seriesId,
+                            )
                           }
-                        />
-                      </button>
-                      {openSeries === entry.seriesId && (
-                        <div
-                          id={`series-${entry.seriesId}`}
-                          className={styles.seriesParts}
-                          aria-label={`${entry.name} qismlari`}
                         >
-                          {parts.map((part, partIndex) => {
-                            const partDone = !!progress.reading[part.id]
-                              ?.completedAt;
-                            return (
-                              <Link
-                                key={part.id}
-                                to={`/story/${part.slug}`}
-                                className={`${styles.seriesPart} ${
-                                  partDone ? styles.seriesPartDone : ""
-                                }`}
-                              >
-                                {partDone ? (
-                                  <Check size={13} />
-                                ) : (
-                                  <span className={styles.seriesPartNum}>
-                                    {partIndex + 1}
-                                  </span>
-                                )}
-                                <span>{part.title}</span>
-                                <ChevronDown
-                                  size={14}
-                                  className={styles.partArrow}
-                                />
-                              </Link>
-                            );
-                          })}
-                        </div>
-                      )}
+                          <ListVideo size={17} />
+                          <span>Qo‘shimcha qismlar</span>
+                          <small>{parts.length} ta kitob</small>
+                          <ChevronDown
+                            size={17}
+                            className={
+                              openSeries === entry.seriesId
+                                ? styles.seriesChevronOpen
+                                : ""
+                            }
+                          />
+                        </button>
+                        {openSeries === entry.seriesId && (
+                          <div
+                            id={`series-${entry.seriesId}`}
+                            className={styles.seriesParts}
+                            aria-label={`${entry.name} qismlari`}
+                          >
+                            {parts.map((part, partIndex) => {
+                              const partDone = !!progress.reading[part.id]
+                                ?.completedAt;
+                              return (
+                                <Link
+                                  key={part.id}
+                                  to={`/story/${part.slug}`}
+                                  className={`${styles.seriesPart} ${
+                                    partDone ? styles.seriesPartDone : ""
+                                  }`}
+                                >
+                                  {partDone ? (
+                                    <Check size={13} />
+                                  ) : (
+                                    <span className={styles.seriesPartNum}>
+                                      {partIndex + 1}
+                                    </span>
+                                  )}
+                                  <span>{part.title}</span>
+                                  <ChevronDown
+                                    size={14}
+                                    className={styles.partArrow}
+                                  />
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
                       {percent > 0 && (
                         <div className={styles.progressContainer}>
                           <ProgressBar
@@ -493,7 +495,7 @@ export function LibraryPage() {
                           }}
                         >
                           <Play size={16} fill="currentColor" />
-                          O‘qish
+                          Kitobni o‘qish
                         </Link>
                       </div>
                     </div>
@@ -528,84 +530,101 @@ export function LibraryPage() {
               const CategoryIcon = catMeta.icon;
 
               return (
-                <Link
+                <div
                   key={story.id}
-                  to={`/story/${story.slug}`}
                   style={{ "--i": index } as CSSProperties}
-                  onClick={(event) => {
-                    if (locked) {
-                      event.preventDefault();
-                      setLockOpen(true);
-                    }
-                  }}
                   className={`${styles.bookCard} ${styles[`card_${cardTheme}`]} ${
                     locked ? styles.bookLocked : ""
                   } ${isCompleted ? styles.cardCompleted : ""}`}
                 >
-                  {/* Cover Art Container */}
-                  <div className={styles.coverFrame}>
-                    <img
-                      src={story.cover}
-                      alt={`${story.title} muqovasi`}
-                      className={styles.coverImage}
-                      loading="lazy"
-                    />
+                  <Link
+                    to={`/story/${story.slug}`}
+                    className={styles.storyLink}
+                    aria-label={`${story.title} haqida batafsil`}
+                    onClick={(event) => {
+                      if (locked) {
+                        event.preventDefault();
+                        setLockOpen(true);
+                      }
+                    }}
+                  >
+                    <div className={styles.coverFrame}>
+                      <img
+                        src={story.cover}
+                        alt={`${story.title} muqovasi`}
+                        className={styles.coverImage}
+                        loading="lazy"
+                      />
 
-                    {/* Floating Top Badges */}
-                    <div className={styles.coverTopBadges}>
-                      {cardTheme === "premium" ? (
-                        <span className={styles.premiumChip}>
-                          <Gem size={13} /> Premium
-                        </span>
-                      ) : (
-                        <span className={styles.categoryBadge}>
-                          <CategoryIcon size={14} />
-                          <span>{story.category}</span>
-                        </span>
-                      )}
+                      <div className={styles.coverTopBadges}>
+                        {cardTheme === "premium" ? (
+                          <span className={styles.premiumChip}>
+                            <Gem size={13} /> Premium
+                          </span>
+                        ) : (
+                          <span className={styles.categoryBadge}>
+                            <CategoryIcon size={14} />
+                            <span>{story.category}</span>
+                          </span>
+                        )}
 
-                      {isCompleted ? (
-                        <span className={styles.ribbonCompleted}>
-                          <Sparkles size={13} /> O‘qib bo‘lindi
-                        </span>
-                      ) : percent > 0 ? (
-                        <span className={styles.ribbonReading}>
-                          {percent}% o‘qildi
-                        </span>
-                      ) : (
-                        <span className={styles.ribbonAge}>
-                          {story.age[0]}–{story.age[1]} yosh
-                        </span>
+                        {isCompleted ? (
+                          <span className={styles.ribbonCompleted}>
+                            <Sparkles size={13} /> O‘qib bo‘lindi
+                          </span>
+                        ) : percent > 0 ? (
+                          <span className={styles.ribbonReading}>
+                            {percent}% o‘qildi
+                          </span>
+                        ) : (
+                          <span className={styles.ribbonAge}>
+                            {story.age[0]}–{story.age[1]} yosh
+                          </span>
+                        )}
+                      </div>
+
+                      {percent > 0 && !isCompleted && (
+                        <div className={styles.coverBottomMeta}>
+                          <span className={styles.pageBadge}>
+                            {currentStep} / {story.pages.length} sahifa
+                          </span>
+                        </div>
                       )}
                     </div>
 
-                    {percent > 0 && !isCompleted && (
-                      <div className={styles.coverBottomMeta}>
-                        <span className={styles.pageBadge}>
-                          {currentStep} / {story.pages.length} sahifa
-                        </span>
-                      </div>
-                    )}
+                    <div className={styles.bookInfo}>
+                      <h2 className={styles.bookTitle}>{story.title}</h2>
+                      <p className={styles.bookSubtitle}>{story.subtitle}</p>
+
+                      {percent > 0 && (
+                        <div className={styles.progressContainer}>
+                          <ProgressBar
+                            value={percent}
+                            max={100}
+                            label={`${story.title} jarayoni`}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </Link>
+
+                  <div className={styles.actionWrap}>
+                    <Link
+                      to={`/read/${story.slug}`}
+                      className={styles.actionButton}
+                      aria-label={`${story.title} kitobini o‘qish`}
+                      onClick={(event) => {
+                        if (locked) {
+                          event.preventDefault();
+                          setLockOpen(true);
+                        }
+                      }}
+                    >
+                      <Play size={16} fill="currentColor" />
+                      Kitobni o‘qish
+                    </Link>
                   </div>
-
-                  {/* Book Details Container */}
-                  <div className={styles.bookInfo}>
-                    <h2 className={styles.bookTitle}>{story.title}</h2>
-                    <p className={styles.bookSubtitle}>{story.subtitle}</p>
-
-                    {/* Reading Progress Bar (if in progress) */}
-                    {percent > 0 && (
-                      <div className={styles.progressContainer}>
-                        <ProgressBar
-                          value={percent}
-                          max={100}
-                          label={`${story.title} jarayoni`}
-                        />
-                      </div>
-                    )}
-
-                  </div>
-                </Link>
+                </div>
               );
             })}
           </div>

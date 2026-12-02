@@ -1,8 +1,10 @@
 import {
   ArrowRight,
   BookOpen,
+  CalendarDays,
   CheckCircle2,
   Clock3,
+  Flame,
   LockKeyhole,
   Plus,
   RefreshCw,
@@ -261,6 +263,12 @@ export function ParentDashboard() {
   const chart = child ? buildChart(child, range) : [];
   const chartTotal = chart.reduce((sum, day) => sum + day.seconds, 0);
   const chartPeak = Math.max(60, ...chart.map((day) => day.seconds));
+  const activeDays = chart.filter((day) => day.seconds > 0).length;
+  const averageSeconds = activeDays ? Math.round(chartTotal / activeDays) : 0;
+  const bestDay = chart.reduce<{ date: string; seconds: number } | null>(
+    (best, day) => (!best || day.seconds > best.seconds ? day : best),
+    null,
+  );
 
   const saveTelegram = () => {
     const value = telegramInput.trim().replace(/^@/, "");
@@ -466,6 +474,45 @@ export function ParentDashboard() {
                   })}
                 </div>
               </div>
+
+              <div className={styles.activitySummary} aria-label="O‘qish xulosi">
+                <div className={styles.activityMetric}>
+                  <span className={styles.activityIcon}>
+                    <CalendarDays size={16} />
+                  </span>
+                  <div>
+                    <strong>{activeDays} kun</strong>
+                    <small>Faol o‘qish</small>
+                  </div>
+                </div>
+                <div className={styles.activityMetric}>
+                  <span className={styles.activityIcon}>
+                    <Clock3 size={16} />
+                  </span>
+                  <div>
+                    <strong>{duration(averageSeconds)}</strong>
+                    <small>Faol kunlar o‘rtacha</small>
+                  </div>
+                </div>
+                <div className={styles.activityMetric}>
+                  <span className={styles.activityIcon}>
+                    <Flame size={16} />
+                  </span>
+                  <div>
+                    <strong>
+                      {bestDay?.seconds
+                        ? `${dayName(bestDay.date)}, ${bestDay.date.slice(8)}.${bestDay.date.slice(5, 7)}`
+                        : "Hali yo‘q"}
+                    </strong>
+                    <small>
+                      {bestDay?.seconds
+                        ? `Eng faol kun · ${duration(bestDay.seconds)}`
+                        : "Birinchi o‘qish kutilmoqda"}
+                    </small>
+                  </div>
+                </div>
+              </div>
+
               {chartTotal === 0 || chart.length === 0 ? (
                 <div className={styles.chartEmpty}>
                   <BookOpen size={24} />
@@ -492,8 +539,15 @@ export function ParentDashboard() {
                       return (
                         <div
                           key={day.date}
-                          className={styles.day}
+                          className={`${styles.day} ${
+                            day.seconds ? styles.dayActive : styles.dayZero
+                          } ${
+                            bestDay?.date === day.date && day.seconds
+                              ? styles.dayBest
+                              : ""
+                          }`}
                           title={`${day.date}: ${duration(day.seconds)}`}
+                          aria-label={`${day.date}: ${duration(day.seconds)}`}
                         >
                           <span className={styles.dayValue}>
                             {chart.length <= 7 ? barValue(day.seconds) : ""}

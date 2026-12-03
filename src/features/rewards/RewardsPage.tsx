@@ -11,12 +11,15 @@ import {
   Trophy,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useState } from "react";
 import { buttonClass } from "../../design-system/Button";
 import { PageIntro } from "../../design-system/PageIntro";
 import { ProgressBar } from "../../design-system/ProgressBar";
 import { ShimmerImage } from "../../design-system/ShimmerImage";
 import { stories } from "../../content";
+import { isStoryLocked } from "../../content/premium";
 import { useProgress } from "../../lib/context";
+import { PremiumLockModal } from "../premium/PremiumLockModal";
 import styles from "./RewardsPage.module.css";
 
 const milestoneIcons = [Star, Sparkles, Crown];
@@ -43,7 +46,15 @@ function buildMilestones(total: number) {
 }
 
 export function RewardsPage() {
-  const { progress, children: profiles, selectedChildId } = useProgress();
+  const {
+    progress,
+    children: profiles,
+    selectedChildId,
+    premium,
+    vip,
+    ownedStories,
+  } = useProgress();
+  const [lockedTitle, setLockedTitle] = useState<string | null>(null);
   const child = profiles.find((profile) => profile.id === selectedChildId);
   const completed = stories.filter(
     (story) => progress.reading[story.id]?.completedAt,
@@ -165,6 +176,11 @@ export function RewardsPage() {
               : record
                 ? Math.round(((record.page + 1) / story.pages.length) * 100)
                 : 0;
+            const storyLocked = isStoryLocked(story, {
+              premium,
+              vip,
+              ownedStories,
+            });
             return (
               <article
                 key={story.id}
@@ -199,10 +215,24 @@ export function RewardsPage() {
                           : "Hali boshlanmagan"}
                     </span>
                     <Link
-                      to={unlocked ? `/story/${story.slug}` : `/read/${story.slug}`}
+                      to={
+                        unlocked || storyLocked
+                          ? `/story/${story.slug}`
+                          : `/read/${story.slug}`
+                      }
                       className={styles.badgeLink}
+                      onClick={(event) => {
+                        if (storyLocked) {
+                          event.preventDefault();
+                          setLockedTitle(story.title);
+                        }
+                      }}
                     >
-                      {unlocked ? "Qayta o‘qish" : "O‘qishni boshlash"}
+                      {unlocked
+                        ? "Qayta o‘qish"
+                        : storyLocked
+                          ? "Premium"
+                          : "O‘qishni boshlash"}
                       <ArrowRight size={15} />
                     </Link>
                   </div>
@@ -212,6 +242,13 @@ export function RewardsPage() {
           })}
         </div>
       </section>
+
+      <PremiumLockModal
+        open={lockedTitle !== null}
+        onClose={() => setLockedTitle(null)}
+        kind="story"
+        title={lockedTitle ?? undefined}
+      />
 
       <section className={styles.quiz}>
         <span className={styles.quizIcon}>

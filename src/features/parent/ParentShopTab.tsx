@@ -33,9 +33,9 @@ const perks = [
 
 const planFeatures: Record<string, string[]> = {
   oilaviy: [
-    "Barcha bepul hikoyalar",
-    "7 kunlik hisobot",
-    "Bepul — abonent to‘lovisiz",
+    "Barcha oddiy hikoyalar",
+    "30 kunlik o‘qish hisoboti",
+    "1 ta farzand profili",
   ],
   "premium-oila": [
     "Premium kitoblar va olamlar",

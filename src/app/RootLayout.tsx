@@ -6,6 +6,7 @@ import { api } from "../lib/api";
 import { useProgress } from "../lib/context";
 import { isDarkTheme } from "../content/themes";
 import { WorldStage } from "../features/theme/WorldStage";
+import { setParentSessionUnlocked } from "../features/parent/ParentalGateModal";
 import { LoadingScreen } from "./LoadingScreen";
 import styles from "./RootLayout.module.css";
 
@@ -28,7 +29,9 @@ export function RootLayout() {
   const childMode = !/^\/(?:parent|account)(?:\/|$)/.test(location.pathname);
 
   useEffect(() => {
-    if (!userId || !childMode) return;
+    if (!childMode) return;
+    setParentSessionUnlocked(false);
+    if (!userId) return;
     void api.parentLock().catch(() => undefined);
   }, [userId, childMode]);
 

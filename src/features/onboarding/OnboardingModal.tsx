@@ -2,7 +2,12 @@ import { useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, ShieldCheck, Sparkles } from "lucide-react";
 import { Avatar, STORYBOOK_AVATARS, type AvatarId } from "../../design-system/Avatar";
 import { useProgress } from "../../lib/context";
-import { createLocalChildProfile } from "../../lib/localProfiles";
+import {
+  createLocalChildProfile,
+  deleteLocalProfile,
+  getActiveLocalProfileId,
+} from "../../lib/localProfiles";
+import { setChildAge } from "../../lib/childPrefs";
 import { GoogleButton, useGoogleAvailable } from "../auth/GoogleButton";
 import styles from "./OnboardingModal.module.css";
 
@@ -11,7 +16,7 @@ interface OnboardingModalProps {
 }
 
 export function OnboardingModal({ onComplete }: OnboardingModalProps) {
-  const { googleLogin, login, register, createChild, user } = useProgress();
+  const { googleLogin, login, register, createChild } = useProgress();
   const googleAvailable = useGoogleAvailable();
   const [step, setStep] = useState<1 | 2>(1);
   const [name, setName] = useState("");
@@ -35,19 +40,27 @@ export function OnboardingModal({ onComplete }: OnboardingModalProps) {
 
   const finishWithoutParent = async () => {
     const trimmed = name.trim() || "Kitobxon";
-    await createChild(trimmed, avatar);
-    onComplete();
+    try {
+      await createChild(trimmed, avatar);
+      const activeId = getActiveLocalProfileId();
+      if (activeId && ageGroup) {
+        setChildAge(activeId, ageGroup);
+      }
+      onComplete();
+    } catch (cause) {
+      setAuthError(
+        cause instanceof Error ? cause.message : "Profil yaratilmadi.",
+      );
+    }
   };
 
   const handleParentAuthSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setAuthError("");
     setAuthBusy(true);
+    const trimmed = name.trim() || "Kitobxon";
+    const created = createLocalChildProfile(trimmed, avatar, ageGroup);
     try {
-      // Save local profile first so auto-merge can immediately bind it to the new account
-      const trimmed = name.trim() || "Kitobxon";
-      createLocalChildProfile(trimmed, avatar, ageGroup);
-
       if (authMode === "login") {
         await login(email.trim(), password);
       } else {
@@ -55,6 +68,7 @@ export function OnboardingModal({ onComplete }: OnboardingModalProps) {
       }
       onComplete();
     } catch (cause) {
+      deleteLocalProfile(created.id);
       setAuthError(
         cause instanceof Error ? cause.message : "Qayta urinib ko‘ring.",
       );
@@ -66,14 +80,13 @@ export function OnboardingModal({ onComplete }: OnboardingModalProps) {
   const handleGoogleCredential = async (credential: string) => {
     setAuthError("");
     setAuthBusy(true);
+    const trimmed = name.trim() || "Kitobxon";
+    const created = createLocalChildProfile(trimmed, avatar, ageGroup);
     try {
-      // Save local profile first so auto-merge can immediately bind it to the new account
-      const trimmed = name.trim() || "Kitobxon";
-      createLocalChildProfile(trimmed, avatar, ageGroup);
-
       await googleLogin(credential);
       onComplete();
     } catch (cause) {
+      deleteLocalProfile(created.id);
       setAuthError(
         cause instanceof Error ? cause.message : "Google orqali kirilmadi.",
       );

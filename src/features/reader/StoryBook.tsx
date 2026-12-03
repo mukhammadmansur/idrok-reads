@@ -349,8 +349,6 @@ export const StoryBook = forwardRef<
         const base = active ? active.target : pageRef.current;
         const queuedTarget = base + direction;
         if (queuedTarget < 0 || queuedTarget >= story.pages.length) {
-          if (queuedTarget >= story.pages.length)
-            onOverflowRef.current?.(direction);
           return false;
         }
         if (queue.current.length < 3) queue.current.push(direction);

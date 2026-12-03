@@ -6,7 +6,7 @@ import { PageIntro } from "../../design-system/PageIntro";
 import { ThemeGlyph } from "../theme/ThemeGlyph";
 import { ProfileSwitcherModal } from "./ProfileSwitcherModal";
 import { themes } from "../../content";
-import { isThemeLocked } from "../../content/premium";
+import { isThemeLocked, maxChildrenForPlan } from "../../content/premium";
 import { PremiumLockModal } from "../premium/PremiumLockModal";
 import { useProgress } from "../../lib/context";
 import styles from "./MyProfilePage.module.css";
@@ -25,7 +25,8 @@ export function MyProfilePage() {
     subscription,
   } = useProgress();
 
-  const childLimitReached = !subscription && profiles.length >= 1;
+  const maxProfiles = maxChildrenForPlan(subscription);
+  const childLimitReached = profiles.length >= maxProfiles && maxProfiles < 6;
 
   const child = profiles.find((profile) => profile.id === selectedChildId);
 
@@ -134,8 +135,10 @@ export function MyProfilePage() {
         </button>
         {childLimitReached && (
           <p className={styles.limitNote}>
-            Tekin tarifda bitta bola profili bo‘ladi. Yana profil qo‘shish
-            uchun{" "}
+            {subscription
+              ? `${subscription.planName} tarifida ${maxProfiles} ta bola profili bo‘ladi.`
+              : "Tekin tarifda bitta bola profili bo‘ladi."}{" "}
+            Yana profil qo‘shish uchun{" "}
             <a
               href="https://t.me/idrok_admin"
               target="_blank"

@@ -103,12 +103,22 @@ export function ParentSettingsTab() {
 
         {user ? (
           <div>
+            {authError && <p className={styles.error}>{authError}</p>}
             <button
               type="button"
               className={styles.logoutBtn}
               onClick={async () => {
-                await logout();
-                navigate("/");
+                setAuthError("");
+                try {
+                  await logout();
+                  navigate("/");
+                } catch (cause) {
+                  setAuthError(
+                    cause instanceof Error
+                      ? cause.message
+                      : "Akkauntdan chiqib bo‘lmadi.",
+                  );
+                }
               }}
             >
               <LogOut size={18} />

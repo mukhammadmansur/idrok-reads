@@ -15,6 +15,11 @@ export interface ParentAccess {
   pinSet: boolean;
   canUsePassword: boolean;
   googleLinked: boolean;
+  mathChallenge?: {
+    a: number;
+    b: number;
+    token: string;
+  };
 }
 export interface FamilyChild {
   profile: ChildProfile;
@@ -59,6 +64,7 @@ export interface SubscriptionInfo {
   plan: string;
   planName: string;
   provider: string;
+  maxChildren?: number | null;
   expiresAt: string;
 }
 export interface AccountSession {
@@ -171,7 +177,7 @@ export const api = {
   linkGoogle: (credential: string) =>
     request<{ linked: boolean }>("/auth/google", { credential, link: true }),
   parentStatus: () => request<ParentAccess>("/parent/status"),
-  parentUnlock: (method: "pin" | "password", secret: string) =>
+  parentUnlock: (method: "pin" | "password" | "math", secret: string) =>
     request<ParentAccess>("/parent/unlock", { method, secret }),
   parentLock: () => request<ParentAccess>("/parent/lock", {}),
   setParentPin: (pin: string) => request<ParentAccess>("/parent/pin", { pin }),

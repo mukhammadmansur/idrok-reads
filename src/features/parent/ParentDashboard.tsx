@@ -97,11 +97,11 @@ function writeTelegram(userId: string | undefined | null, value: string | null) 
 }
 
 function localToFamilyOverview(locals: ReturnType<typeof getLocalProfiles>): FamilyOverview {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDayKey(new Date());
   const weekDates = Array.from({ length: 7 }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() - (6 - i));
-    return d.toISOString().slice(0, 10);
+    return localDayKey(d);
   });
 
   return {
@@ -111,8 +111,11 @@ function localToFamilyOverview(locals: ReturnType<typeof getLocalProfiles>): Fam
         (r) => !!r.completedAt,
       ).length;
       const started = Object.keys(local.progress.reading).length;
-      const quizAttempts = Object.keys(local.progress.quizzes).length;
       const quizEntries = Object.values(local.progress.quizzes);
+      const quizAttempts = quizEntries.reduce(
+        (sum, q) => sum + (q.attempts || 1),
+        0,
+      );
       let totalScore = 0;
       let totalQuestions = 0;
       for (const q of quizEntries) {

@@ -705,7 +705,7 @@
           "prompt": "G‘orda kim yordamga muhtoj edi?",
           "options": [
             "Ajdaho",
-            "Parrot",
+            "To‘ti",
             "Toshbaqa"
           ],
           "answer": 2,
@@ -852,7 +852,7 @@
           "options": [
             "Arvoh qaroqchi",
             "Toshbaqa",
-            "Parrot"
+            "To‘ti"
           ],
           "answer": 1,
           "explanation": "Tanish toshbaqa {ism}ga chig‘anoq kalitni sovg‘a qildi."

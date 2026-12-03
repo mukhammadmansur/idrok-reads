@@ -145,6 +145,13 @@ class StoryAdmin(admin.ModelAdmin):
         except RuntimeError:
             pass
 
+    def delete_queryset(self, request, queryset):
+        super().delete_queryset(request, queryset)
+        try:
+            content.export_library()
+        except RuntimeError:
+            pass
+
 
 @admin.register(NewsItem)
 class NewsItemAdmin(admin.ModelAdmin):
@@ -179,3 +186,21 @@ class QuestionAdmin(admin.ModelAdmin):
     list_display = ("prompt", "story", "is_general", "order")
     list_filter = ("is_general",)
     search_fields = ("prompt", "qid")
+
+    def _export(self, request):
+        try:
+            content.export_library()
+        except RuntimeError as error:
+            self.message_user(request, str(error), level="ERROR")
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        self._export(request)
+
+    def delete_model(self, request, obj):
+        super().delete_model(request, obj)
+        self._export(request)
+
+    def delete_queryset(self, request, queryset):
+        super().delete_queryset(request, queryset)
+        self._export(request)

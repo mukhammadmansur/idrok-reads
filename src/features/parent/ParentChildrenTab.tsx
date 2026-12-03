@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { Check, Pencil, Plus, Trash2, Users, X } from "lucide-react";
 import { Avatar, STORYBOOK_AVATARS, type AvatarId } from "../../design-system/Avatar";
+import { maxChildrenForPlan } from "../../content/premium";
 import { useProgress } from "../../lib/context";
 import {
   getChildAge,
@@ -32,7 +33,8 @@ export function ParentChildrenTab() {
     updateChild,
     subscription,
   } = useProgress();
-  const childLimitReached = !subscription && profiles.length >= 1;
+  const maxProfiles = maxChildrenForPlan(subscription);
+  const childLimitReached = profiles.length >= maxProfiles && maxProfiles < 6;
 
   const [name, setName] = useState("");
   const [avatar, setAvatar] = useState<AvatarId>("lion");
@@ -335,7 +337,10 @@ export function ParentChildrenTab() {
 
       {childLimitReached && (
         <p className={styles.limitNote}>
-          Tekin tarifda bitta bola profili bo‘ladi. Qo‘shimcha profillar uchun{" "}
+          {subscription
+            ? `${subscription.planName} tarifida ${maxProfiles} ta bola profili bo‘ladi.`
+            : "Tekin tarifda bitta bola profili bo‘ladi."}{" "}
+          Qo‘shimcha profillar uchun{" "}
           <Link to="/parent/shop">obunani rasmiylashtiring</Link>.
         </p>
       )}

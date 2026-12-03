@@ -168,18 +168,30 @@ class Store:
             **self.owned_items(user),
         }
 
-    def active_subscription(self, user):
-        row = (
+    def _active_subscription_row(self, user):
+        return (
             Subscription.objects.select_related("plan")
             .filter(user=user, expires_at__gt=self.clock())
             .first()
         )
+
+    def max_children_for(self, user):
+        row = self._active_subscription_row(user)
+        if not row:
+            return 1
+        if row.plan.max_children is None:
+            return 6
+        return max(1, min(6, row.plan.max_children))
+
+    def active_subscription(self, user):
+        row = self._active_subscription_row(user)
         if not row:
             return None
         return {
             "plan": row.plan.slug,
             "planName": row.plan.name,
             "provider": row.provider,
+            "maxChildren": row.plan.max_children,
             "expiresAt": iso(
                 datetime.fromtimestamp(row.expires_at / 1000, tz=timezone.utc)
             ),
@@ -408,14 +420,17 @@ class Store:
         if user.pin_hash:
             self.family.require_parent(token)
         with transaction.atomic():
-            if not self.active_subscription(user) and user.children.count() >= 1:
-                raise ApiError(
-                    403,
-                    "Tekin tarifda bitta bola profili bo‘ladi. Yana profil qo‘shish uchun obunani rasmiylashtiring.",
-                    "child_limit",
+            limit = self.max_children_for(user)
+            count = user.children.count()
+            if count >= limit and limit < 6:
+                message = (
+                    "Tarifingizdagi farzand profillari limiti to‘ldi. Yana profil qo‘shish uchun obunani yangilang."
+                    if self.active_subscription(user)
+                    else "Tekin tarifda bitta bola profili bo‘ladi. Yana profil qo‘shish uchun obunani rasmiylashtiring."
                 )
+                raise ApiError(403, message, "child_limit")
             require_value(
-                user.children.count() < 6,
+                count < 6,
                 "Bitta akkauntga ko‘pi bilan 6 profil qo‘shiladi.",
             )
             child = Child.objects.create(

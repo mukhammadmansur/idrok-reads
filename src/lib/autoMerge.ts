@@ -1,4 +1,4 @@
-import type { AccountSession, api, ChildProfile, ProgressEvent } from "./api";
+import { ApiError, type AccountSession, type api, type ChildProfile, type ProgressEvent } from "./api";
 import {
   getActiveLocalProfileId,
   getLocalProfiles,
@@ -114,6 +114,7 @@ export async function executeBackgroundAutoMerge(
 
   let serverChildren: ChildProfile[] = [...session.children];
   let mergedCount = 0;
+  let skippedByLimit = 0;
   const mergedNames: string[] = [];
   const mergedLocalIds = new Set<string>();
   const activeLocalId = getActiveLocalProfileId();
@@ -136,7 +137,7 @@ export async function executeBackgroundAutoMerge(
         const placeholder = serverChildren[0];
         const updatedSession = await apiClient.updateChild(placeholder.id, {
           name: local.name,
-          avatar: local.avatarId as any,
+          avatar: local.avatarId as ChildProfile["avatar"],
         });
         serverChildren = updatedSession.children;
         targetServerChild = serverChildren.find((c) => c.id === placeholder.id);
@@ -157,14 +158,16 @@ export async function executeBackgroundAutoMerge(
       try {
         const createdSession = await apiClient.createChild(
           local.name,
-          local.avatarId as any,
+          local.avatarId as ChildProfile["avatar"],
         );
         serverChildren = createdSession.children;
         targetServerChild = serverChildren.find(
           (c) => normalizeName(c.name) === normLocal,
         );
-      } catch {
-        // Continue if creation fails
+      } catch (cause) {
+        if (cause instanceof ApiError && cause.code === "child_limit") {
+          skippedByLimit++;
+        }
       }
     }
 
@@ -218,6 +221,9 @@ export async function executeBackgroundAutoMerge(
     toastMessage = `${mergedNames[0]}ning natijalari oilangiz hisobiga saqlandi ✓`;
   } else if (mergedCount > 1) {
     toastMessage = "Oilangiz profillari saqlandi ✓";
+  } else if (skippedByLimit > 0) {
+    toastMessage =
+      "Tarifingizdagi profil limiti sababli qo‘shimcha mahalliy profil ko‘chirilmadi.";
   }
 
   return {

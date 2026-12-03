@@ -40,3 +40,13 @@ export function isThemeLocked(
   if (!isPremiumTheme(id)) return false;
   return !access.premium && !access.ownedThemes.includes(id);
 }
+
+export function maxChildrenForPlan(
+  subscription?: { maxChildren?: number | null } | null,
+): number {
+  if (!subscription) return 1;
+  if (subscription.maxChildren === null || subscription.maxChildren === undefined) {
+    return 6;
+  }
+  return Math.max(1, Math.min(6, subscription.maxChildren));
+}

@@ -45,6 +45,7 @@ import {
   type StorybookAvatarId,
 } from "./localProfiles";
 import { executeBackgroundAutoMerge } from "./autoMerge";
+import { setParentSessionUnlocked } from "../features/parent/ParentalGateModal";
 
 export type SyncState =
   | "local"
@@ -146,6 +147,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState(initial);
   const generation = useRef(0);
   const flushing = useRef(false);
+  const singleStep = useRef(false);
   const flushRef = useRef<() => Promise<void>>(async () => {});
   const volatile = useRef(new Map<string, ProgressEvent[]>());
 
@@ -246,16 +248,20 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       value.profileError
     )
       return;
-    const batch = pending(key).slice(0, 50);
-    if (!batch.length) return;
+    const batch = pending(key).slice(0, singleStep.current ? 1 : 50);
+    if (!batch.length) {
+      singleStep.current = false;
+      return;
+    }
     flushing.current = true;
-    let success = false;
+    let shouldContinue = false;
     try {
       const result = await api.events(value.selectedChildId, batch);
-      success = true;
+      singleStep.current = false;
       const ids = new Set(batch.map((event) => event.id));
       const remaining = pending(key).filter((event) => !ids.has(event.id));
       const storageError = persist(key, remaining);
+      shouldContinue = remaining.length > 0;
       if (stamp === generation.current) {
         const current = live.current;
         const newer = result.revision >= current.revision;
@@ -272,8 +278,32 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       }
     } catch (error) {
       if (stamp === generation.current) {
-        if (error instanceof ApiError && error.status === 401) expire();
-        else
+        if (error instanceof ApiError && error.status === 401) {
+          singleStep.current = false;
+          expire();
+        } else if (
+          error instanceof ApiError &&
+          (error.status === 400 || error.status === 402 || error.status === 409)
+        ) {
+          if (batch.length > 1) {
+            singleStep.current = true;
+            shouldContinue = true;
+          } else {
+            singleStep.current = false;
+            const badId = batch[0].id;
+            const remaining = pending(key).filter((event) => event.id !== badId);
+            const storageError = persist(key, remaining);
+            const current = live.current;
+            shouldContinue = remaining.length > 0;
+            publish({
+              ...current,
+              progress: applyPending(current.remote, remaining),
+              sync: remaining.length ? "saving" : "error",
+              syncError: error.message,
+              storageError,
+            });
+          }
+        } else {
           publish({
             ...live.current,
             sync:
@@ -283,10 +313,11 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
             syncError:
               error instanceof Error ? error.message : "Natijalar saqlanmadi.",
           });
+        }
       }
     } finally {
       flushing.current = false;
-      if (success || stamp !== generation.current)
+      if (shouldContinue || stamp !== generation.current)
         queueMicrotask(() => void flushRef.current());
     }
   }, [pending, persist, publish, expire]);
@@ -321,13 +352,18 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       // Execute background auto-merge if there are unsynced local profiles
       try {
         const mergeResult = await executeBackgroundAutoMerge(view, api);
+        if (stamp !== generation.current) return;
         if (mergeResult.mergedProfilesCount > 0) {
           view = await api.session();
+          if (stamp !== generation.current) return;
           if (mergeResult.toastMessage) {
             setToastMessage(mergeResult.toastMessage);
           }
+        } else if (mergeResult.toastMessage) {
+          setToastMessage(mergeResult.toastMessage);
         }
       } catch {
+        if (stamp !== generation.current) return;
         // Continue even if auto-merge hits a temporary error
       }
 
@@ -505,11 +541,10 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(async () => {
-    try {
-      await api.logout();
-    } catch {
-      // ignore
-    }
+    await api.logout();
+    generation.current++;
+    singleStep.current = false;
+    setParentSessionUnlocked(false);
     const locals = getLocalProfiles();
     const active = getActiveLocalProfile();
     publish({
@@ -518,7 +553,11 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       children: localToChildProfiles(locals),
       selectedChildId: active?.id ?? null,
       progress: active?.progress ?? emptyProgress(),
+      remote: emptyProgress(),
+      revision: 0,
       accountLoading: false,
+      profileError: "",
+      sessionError: "",
       sync: "local",
       syncError: "",
       toastMessage: null,

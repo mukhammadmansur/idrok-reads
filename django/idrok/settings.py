@@ -12,12 +12,48 @@ from pathlib import Path
 # django/ directory.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Development only; replace in production.
-SECRET_KEY = "django-insecure-idrokreads-dev-only-key"
+# Production flag: Render sets RENDER=true automatically.
+_IS_RENDER = os.environ.get("RENDER", "").lower() in ("1", "true")
 
-DEBUG = True
+DEBUG = os.environ.get(
+    "DJANGO_DEBUG", "0" if _IS_RENDER else "1"
+).lower() in ("1", "true", "yes")
 
-ALLOWED_HOSTS = ["*"]
+# In production set DJANGO_SECRET_KEY in environment variables.
+SECRET_KEY = (
+    os.environ.get("DJANGO_SECRET_KEY")
+    or os.environ.get("SECRET_KEY")
+    or "django-insecure-idrokreads-dev-only-key"
+)
+
+# Public hostnames allowed as browser Origin when a proxy (Vercel rewrite)
+# fronts the backend, whose own Host header is the onrender domain.
+WBOOKS_ALLOWED_REQUEST_HOSTS = [
+    host.strip()
+    for host in os.environ.get(
+        "WBOOKS_ALLOWED_HOSTS",
+        "idrok-reads.vercel.app,idrok-reads.onrender.com",
+    ).split(",")
+    if host.strip()
+]
+
+_raw_allowed_hosts = os.environ.get("DJANGO_ALLOWED_HOSTS", "")
+ALLOWED_HOSTS = (
+    [host.strip() for host in _raw_allowed_hosts.split(",") if host.strip()]
+    if _raw_allowed_hosts.strip()
+    else (
+        ["*"]
+        if DEBUG
+        else [
+            "127.0.0.1",
+            "localhost",
+            "testserver",
+            "[::1]",
+            ".onrender.com",
+            *WBOOKS_ALLOWED_REQUEST_HOSTS,
+        ]
+    )
+)
 
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
@@ -100,17 +136,6 @@ GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
 
 # Optional test hook: callable returning Google JWKS ({"keys": [...]}).
 GOOGLE_FETCH_KEYS = None
-
-# Public hostnames allowed as browser Origin when a proxy (Vercel rewrite)
-# fronts the backend, whose own Host header is the onrender domain.
-WBOOKS_ALLOWED_REQUEST_HOSTS = [
-    host.strip()
-    for host in os.environ.get(
-        "WBOOKS_ALLOWED_HOSTS",
-        "idrok-reads.vercel.app,idrok-reads.onrender.com",
-    ).split(",")
-    if host.strip()
-]
 
 # Render terminates TLS at its edge, so cookies there are always Secure.
 WBOOKS_COOKIE_SECURE = (

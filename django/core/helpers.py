@@ -40,7 +40,7 @@ DUMMY_HASH = "00000000000000000000000000000000:" + "00" * 64
 
 CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f-\x9f]")  # Node \p{Cc}
 EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
-PIN_RE = re.compile(r"^\d{4,6}$")
+PIN_RE = re.compile(r"^(?:\d{4}|\d{6})$")
 EVENT_ID_RE = re.compile(r"^[a-zA-Z0-9_-]{16,80}$")
 STREAM_ID_RE = re.compile(r"^[a-f0-9]{32}$")
 CHILD_ID_RE = re.compile(r"^[a-f0-9-]{36}$")

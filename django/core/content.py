@@ -10,7 +10,7 @@ Both are idempotent and safe to run repeatedly.
 import json
 from pathlib import Path
 
-from .catalog import LIBRARY_PATH
+from .catalog import LIBRARY_PATH, reload_catalog
 from .models import Question, Story, StoryPage
 
 
@@ -95,7 +95,7 @@ def import_library() -> dict:
     return {"stories": stories, "pages": pages, "questions": questions}
 
 
-def _story_to_json(story: Story) -> dict:
+def _story_to_json(story: Story, preserved_series: dict | None = None) -> dict:
     entry = {
         "id": story.story_id,
         "slug": story.slug,
@@ -133,22 +133,28 @@ def _story_to_json(story: Story) -> dict:
     ]
     if story.price:
         entry["price"] = story.price
+    if preserved_series and story.story_id in preserved_series:
+        entry["series"] = preserved_series[story.story_id]
     return entry
 
 
 def export_library() -> Path:
     """Write the database back to library.json. Refuses to empty an existing file."""
+    existing = _read_json() if LIBRARY_PATH.exists() else {}
     stories = list(Story.objects.all())
-    if not stories and LIBRARY_PATH.exists():
-        existing = _read_json()
-        if existing.get("stories"):
-            raise RuntimeError(
-                "Refusing to export: the Story table is empty but library.json "
-                "has stories. Run `manage.py import_library` first."
-            )
+    if not stories and existing.get("stories"):
+        raise RuntimeError(
+            "Refusing to export: the Story table is empty but library.json "
+            "has stories. Run `manage.py import_library` first."
+        )
+    preserved_series = {
+        item["id"]: item["series"]
+        for item in existing.get("stories", [])
+        if isinstance(item, dict) and item.get("id") and item.get("series")
+    }
     general = list(Question.objects.filter(is_general=True).order_by("order", "qid"))
     payload = {
-        "stories": [_story_to_json(story) for story in stories],
+        "stories": [_story_to_json(story, preserved_series) for story in stories],
         "generalQuiz": [
             {
                 "id": q.qid,
@@ -164,4 +170,5 @@ def export_library() -> Path:
     with open(LIBRARY_PATH, "w", encoding="utf-8") as handle:
         json.dump(payload, handle, ensure_ascii=False, indent=2)
         handle.write("\n")
+    reload_catalog()
     return LIBRARY_PATH

@@ -567,9 +567,9 @@ async function seedTheme(page: Page, theme: string) {
     localStorage.setItem("iqro.progress.v1", JSON.stringify(progress));
     const profiles = JSON.parse(
       localStorage.getItem("iqro.local_profiles.v1") || "[]",
-    );
+    ) as Array<{ id: string } & Record<string, unknown>>;
     const next = profiles.length
-      ? profiles.map((profile: any) => ({ ...profile, progress }))
+      ? profiles.map((profile) => ({ ...profile, progress }))
       : [
           {
             id: "themes-guest",
@@ -597,9 +597,9 @@ async function seedReader(page: Page, position = 0) {
     localStorage.setItem("iqro.progress.v1", JSON.stringify(progress));
     const profiles = JSON.parse(
       localStorage.getItem("iqro.local_profiles.v1") || "[]",
-    );
+    ) as Array<{ id: string } & Record<string, unknown>>;
     const next = profiles.length
-      ? profiles.map((profile: any) => ({ ...profile, progress }))
+      ? profiles.map((profile) => ({ ...profile, progress }))
       : [
           {
             id: "themes-guest",

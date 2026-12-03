@@ -17,22 +17,33 @@ def grading(quiz):
     }
 
 
-with open(LIBRARY_PATH, encoding="utf-8") as library_file:
-    library = json.load(library_file)
+def build_catalog():
+    with open(LIBRARY_PATH, encoding="utf-8") as library_file:
+        library = json.load(library_file)
+    return {
+        "stories": {
+            story["id"]: {
+                "pages": len(story["pages"]),
+                "premium": str(story.get("category", "")).strip().lower() == "premium",
+                "price": int(story.get("price") or 0),
+                **grading(story["quiz"]),
+            }
+            for story in library["stories"]
+            if story["status"] == "published"
+        },
+        "general": grading(library["generalQuiz"]),
+    }
 
-catalog = {
-    "stories": {
-        story["id"]: {
-            "pages": len(story["pages"]),
-            "premium": str(story.get("category", "")).strip().lower() == "premium",
-            "price": int(story.get("price") or 0),
-            **grading(story["quiz"]),
-        }
-        for story in library["stories"]
-        if story["status"] == "published"
-    },
-    "general": grading(library["generalQuiz"]),
-}
+
+catalog = build_catalog()
+
+
+def reload_catalog():
+    """Refresh the in-memory grading catalog after admin/content updates."""
+    fresh = build_catalog()
+    catalog.clear()
+    catalog.update(fresh)
+    return catalog
 
 
 def story_by_id(value):

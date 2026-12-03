@@ -436,8 +436,8 @@ test("the parent PIN is required after returning to child mode and protects the 
   await register(page, address(), "Azizbek");
   await unlock(page);
   await page.goto("/parent/settings");
-  await page.getByLabel("Yangi 4 xonali PIN-kod").fill("4826");
-  await page.getByLabel("PIN-kodni tasdiqlang").fill("4826");
+  await page.getByLabel("Yangi PIN").fill("4826");
+  await page.getByLabel("Tasdiqlang").fill("4826");
   await page
     .getByRole("button", { name: "PIN-kodni saqlash", exact: true })
     .click();
@@ -528,13 +528,12 @@ test("four named children have clear separate monitoring and accessible mobile d
     )
     .toBe(false);
   await page.goto("/parent");
-  // The tab session still remembers the parent unlock, so the dashboard
-  // renders, but the server refuses to hand over the family data.
+  // Returning from child mode re-engages the parent gate.
   await expect(
     page.getByRole("heading", { name: "Farzandlarim", exact: true }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Qayta urinish", exact: true }),
+    page.getByRole("dialog", { name: "Ota-onalar paneli" }),
   ).toBeVisible();
   await axe(page);
   await noOverflow(page);

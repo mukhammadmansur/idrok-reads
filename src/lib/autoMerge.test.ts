@@ -7,7 +7,22 @@ import {
   updateActiveProfileProgress,
 } from "./localProfiles";
 import { executeBackgroundAutoMerge } from "./autoMerge";
-import type { AccountSession, ChildProfile, ProgressEvent, ServerProgress } from "./api";
+import { ApiError, type AccountSession } from "./api";
+
+type MergeApiClient = Parameters<typeof executeBackgroundAutoMerge>[1];
+
+function createMockApiClient(
+  overrides: Partial<Record<keyof MergeApiClient, unknown>> = {},
+): MergeApiClient {
+  return {
+    updateChild: vi.fn(),
+    createChild: vi.fn(),
+    selectChild: vi.fn(),
+    events: vi.fn(),
+    progress: vi.fn(),
+    ...overrides,
+  } as unknown as MergeApiClient;
+}
 
 describe("executeBackgroundAutoMerge - Background Auto-Merge Engine", () => {
   const store = new Map<string, string>();
@@ -48,13 +63,12 @@ describe("executeBackgroundAutoMerge - Background Auto-Merge Engine", () => {
     const mockCreateChild = vi.fn();
     const mockSelectChild = vi.fn();
 
-    const apiClient = {
+    const apiClient = createMockApiClient({
       updateChild: mockUpdateChild,
       createChild: mockCreateChild,
       selectChild: mockSelectChild,
       events: mockEvents,
-      progress: vi.fn(),
-    };
+    });
 
     const serverSession: AccountSession = {
       user: { id: "p1", email: "parent@test.com" },
@@ -64,7 +78,7 @@ describe("executeBackgroundAutoMerge - Background Auto-Merge Engine", () => {
       subscription: null,
     };
 
-    const result = await executeBackgroundAutoMerge(serverSession, apiClient as any);
+    const result = await executeBackgroundAutoMerge(serverSession, apiClient);
 
     expect(mockUpdateChild).toHaveBeenCalledWith("srv-1", { name: "Ali", avatar: "cat" });
     expect(mockEvents).toHaveBeenCalled();
@@ -91,13 +105,10 @@ describe("executeBackgroundAutoMerge - Background Auto-Merge Engine", () => {
     const mockEvents = vi.fn().mockResolvedValue({ revision: 1, progress: {} });
     const mockCreateChild = vi.fn();
 
-    const apiClient = {
-      updateChild: vi.fn(),
+    const apiClient = createMockApiClient({
       createChild: mockCreateChild,
-      selectChild: vi.fn(),
       events: mockEvents,
-      progress: vi.fn(),
-    };
+    });
 
     const serverSession: AccountSession = {
       user: { id: "p1", email: "parent@test.com" },
@@ -107,7 +118,7 @@ describe("executeBackgroundAutoMerge - Background Auto-Merge Engine", () => {
       subscription: null,
     };
 
-    const result = await executeBackgroundAutoMerge(serverSession, apiClient as any);
+    const result = await executeBackgroundAutoMerge(serverSession, apiClient);
 
     expect(mockCreateChild).not.toHaveBeenCalled();
     expect(mockEvents).toHaveBeenCalledWith("srv-ali", expect.any(Array));
@@ -129,13 +140,10 @@ describe("executeBackgroundAutoMerge - Background Auto-Merge Engine", () => {
     });
     const mockEvents = vi.fn().mockResolvedValue({ revision: 1, progress: {} });
 
-    const apiClient = {
-      updateChild: vi.fn(),
+    const apiClient = createMockApiClient({
       createChild: mockCreateChild,
-      selectChild: vi.fn(),
       events: mockEvents,
-      progress: vi.fn(),
-    };
+    });
 
     const serverSession: AccountSession = {
       user: { id: "p1", email: "parent@test.com" },
@@ -145,7 +153,7 @@ describe("executeBackgroundAutoMerge - Background Auto-Merge Engine", () => {
       subscription: null,
     };
 
-    const result = await executeBackgroundAutoMerge(serverSession, apiClient as any);
+    const result = await executeBackgroundAutoMerge(serverSession, apiClient);
 
     expect(mockCreateChild).toHaveBeenCalledWith("Madina", "rabbit");
     expect(result.mergedProfilesCount).toBe(1);
@@ -159,13 +167,10 @@ describe("executeBackgroundAutoMerge - Background Auto-Merge Engine", () => {
     const mockCreateChild = vi.fn();
     const mockEvents = vi.fn();
 
-    const apiClient = {
-      updateChild: vi.fn(),
+    const apiClient = createMockApiClient({
       createChild: mockCreateChild,
-      selectChild: vi.fn(),
       events: mockEvents,
-      progress: vi.fn(),
-    };
+    });
 
     const serverSession: AccountSession = {
       user: { id: "p1", email: "parent@test.com" },
@@ -175,9 +180,31 @@ describe("executeBackgroundAutoMerge - Background Auto-Merge Engine", () => {
       subscription: null,
     };
 
-    const result = await executeBackgroundAutoMerge(serverSession, apiClient as any);
+    const result = await executeBackgroundAutoMerge(serverSession, apiClient);
     expect(result.mergedProfilesCount).toBe(0);
     expect(mockCreateChild).not.toHaveBeenCalled();
     expect(mockEvents).not.toHaveBeenCalled();
+  });
+
+  it("reports plan limit cleanly when createChild returns 403 child_limit", async () => {
+    createLocalChildProfile("Madina", "rabbit");
+
+    const apiClient = createMockApiClient({
+      createChild: vi.fn().mockRejectedValue(
+        new ApiError(403, "Tekin tarifda bitta bola profili bo‘ladi.", "child_limit"),
+      ),
+    });
+
+    const serverSession: AccountSession = {
+      user: { id: "p1", email: "parent@test.com" },
+      children: [{ id: "srv-ali", name: "Ali", avatar: "sun", createdAt: "" }],
+      selectedChildId: "srv-ali",
+      parent: null,
+      subscription: null,
+    };
+
+    const result = await executeBackgroundAutoMerge(serverSession, apiClient);
+    expect(result.mergedProfilesCount).toBe(0);
+    expect(result.toastMessage).toContain("profil limiti");
   });
 });

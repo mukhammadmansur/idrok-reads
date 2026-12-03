@@ -229,7 +229,7 @@ export function ChildLayout() {
           {navigation(24)}
           <Link
             to="/profile"
-            className={styles.navLink}
+            className={navClass({ isActive: location.pathname === "/profile" })}
             aria-current={
               location.pathname === "/profile" ? "page" : undefined
             }

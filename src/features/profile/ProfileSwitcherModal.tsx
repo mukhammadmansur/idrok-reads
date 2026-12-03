@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { Check, Pencil, Plus, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Avatar, STORYBOOK_AVATARS, type AvatarId } from "../../design-system/Avatar";
+import { maxChildrenForPlan } from "../../content/premium";
 import { useProgress } from "../../lib/context";
-import { ApiError } from "../../lib/api";
+import { api, ApiError, type ParentAccess } from "../../lib/api";
 import { ParentalGateModal } from "../parent/ParentalGateModal";
 import styles from "./ProfileSwitcherModal.module.css";
 
@@ -17,6 +18,7 @@ export function ProfileSwitcherModal({
   onClose,
 }: ProfileSwitcherModalProps) {
   const {
+    user,
     children: profiles,
     selectedChildId,
     selectChild,
@@ -25,7 +27,8 @@ export function ProfileSwitcherModal({
     subscription,
   } = useProgress();
 
-  const childLimitReached = !subscription && profiles.length >= 1;
+  const maxProfiles = maxChildrenForPlan(subscription);
+  const childLimitReached = profiles.length >= maxProfiles && maxProfiles < 6;
 
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
@@ -33,15 +36,33 @@ export function ProfileSwitcherModal({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [showGate, setShowGate] = useState(false);
+  const [parentStatus, setParentStatus] = useState<ParentAccess | null>(null);
+
+  const loadParentStatus = useCallback(async () => {
+    if (!user) {
+      setParentStatus(null);
+      return;
+    }
+    try {
+      setParentStatus(await api.parentStatus());
+    } catch {
+      setParentStatus(null);
+    }
+  }, [user]);
 
   if (!isOpen) return null;
 
   const handleSelect = async (id: string) => {
     if (busy) return;
     setBusy(true);
+    setError("");
     try {
       await selectChild(id);
       onClose();
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Profil almashtirilmadi.",
+      );
     } finally {
       setBusy(false);
     }
@@ -61,6 +82,7 @@ export function ProfileSwitcherModal({
       setToast(`${childName} profili muvaffaqiyatli qo‘shildi ✓`);
     } catch (cause) {
       if (cause instanceof ApiError && cause.code === "parent_locked") {
+        await loadParentStatus();
         setShowGate(true);
       } else {
         setError(cause instanceof Error ? cause.message : "Profil qo‘shilmadi.");
@@ -170,6 +192,8 @@ export function ProfileSwitcherModal({
             </p>
           )}
 
+          {error && <div className={styles.errorAlert}>{error}</div>}
+
           <Link
             to="/profile"
             className={styles.editLink}
@@ -243,6 +267,8 @@ export function ProfileSwitcherModal({
 
         <ParentalGateModal
           isOpen={showGate}
+          parentStatus={parentStatus}
+          onRefreshStatus={loadParentStatus}
           onClose={() => setShowGate(false)}
           onSuccess={() => void handleGateSuccess()}
         />

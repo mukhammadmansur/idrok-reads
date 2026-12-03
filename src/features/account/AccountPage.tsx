@@ -62,7 +62,6 @@ function AccountHome() {
   const [error, setError] = useState("");
   const [locked, setLocked] = useState(false);
   const [message, setMessage] = useState("");
-  const googleAvailable = useGoogleAvailable();
 
   const run = async (key: string, action: () => Promise<void>) => {
     setError("");

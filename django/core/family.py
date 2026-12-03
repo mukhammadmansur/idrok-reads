@@ -5,10 +5,13 @@ milliseconds (BigIntegerField) except created_at/attempted_at which are
 timezone-aware datetimes serialized back to the Node ISO format.
 """
 
+import hashlib
+import hmac
 import secrets
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import F
 
@@ -42,6 +45,42 @@ class Family:
     def __init__(self, store):
         self.store = store
 
+    def _math_sig(self, user_uid, a, b, exp_ms, nonce):
+        msg = f"{user_uid}:{a}:{b}:{exp_ms}:{nonce}".encode()
+        return hmac.new(settings.SECRET_KEY.encode(), msg, hashlib.sha256).hexdigest()
+
+    def math_challenge(self, user):
+        a = secrets.randbelow(5) + 4  # 4..8
+        b = secrets.randbelow(6) + 4  # 4..9
+        exp_ms = self.store.clock() + 10 * 60000
+        nonce = secrets.token_hex(8)
+        sig = self._math_sig(user.uid, a, b, exp_ms, nonce)
+        return {"a": a, "b": b, "token": f"{a}.{b}.{exp_ms}.{nonce}.{sig}"}
+
+    def verify_math_secret(self, user, secret):
+        parts = secret.split(":", 1)
+        if len(parts) != 2:
+            return False
+        challenge_token, answer_str = parts
+        fields = challenge_token.split(".")
+        answer_str = answer_str.strip()
+        if (
+            len(fields) != 5
+            or not all(part.isdigit() for part in fields[:3])
+            or not answer_str.isdigit()
+        ):
+            return False
+        a, b, exp_ms = int(fields[0]), int(fields[1]), int(fields[2])
+        nonce, sig = fields[3], fields[4]
+        expected = self._math_sig(user.uid, a, b, exp_ms, nonce)
+        return (
+            4 <= a <= 8
+            and 4 <= b <= 9
+            and exp_ms > self.store.clock()
+            and hmac.compare_digest(sig, expected)
+            and int(answer_str) == a * b
+        )
+
     def parent_state(self, token):
         current = self.store.authenticated(token)
         user = current.user
@@ -50,6 +89,7 @@ class Family:
             "pinSet": bool(user.pin_hash),
             "canUsePassword": user.password_enabled,
             "googleLinked": Identity.objects.filter(user=user, provider="google").exists(),
+            **({"mathChallenge": self.math_challenge(user)} if not user.pin_hash else {}),
         }
 
     def require_parent(self, token):
@@ -120,6 +160,12 @@ class Family:
                     "PIN-kod o‘rnatilgan. PIN-kodni kiriting.",
                     "pin_required",
                 )
+            if not self.verify_math_secret(user, body["secret"]):
+                raise ApiError(
+                    403,
+                    "Noto‘g‘ri javob, qayta hisoblab ko‘ring.",
+                    "invalid_parent_secret",
+                )
             self.store.clear_rate("parent-unlock", current.user.uid)
             return self.unlock_session(token)
         hash_value = (
@@ -168,7 +214,11 @@ class Family:
         plan = subscription["plan"] if subscription else None
         # Free accounts keep a week of history, Oilaviy a month, Premium/VIP
         # everything the server has recorded.
-        window = 30 if plan == "oilaviy" else (None if plan else 7)
+        window = (
+            30
+            if plan == "oilaviy"
+            else (None if plan in ("premium-oila", "vip") else 7)
+        )
         cutoff = day_key(clock - (window - 1) * 86400000) if window else None
         children = []
         for child in current.user.children.all():

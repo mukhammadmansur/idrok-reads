@@ -527,6 +527,31 @@ class ParentGateTests(ApiBase):
             )
             self.assertEqual(data["unlocked"], True)
 
+    def test_math_unlock_requires_valid_signed_challenge_and_blocks_arbitrary_secret(self):
+        parent = Client()
+        self.register(parent)
+        self.request(parent, "/api/parent/lock", "POST", {})
+        response, _ = self.request(
+            parent, "/api/parent/unlock", "POST",
+            {"method": "math", "secret": "ok"},
+        )
+        self.assertEqual(response.status_code, 403)
+        response, status = self.request(parent, "/api/parent/status")
+        challenge = status["mathChallenge"]
+        wrong = challenge["a"] * challenge["b"] + 1
+        response, _ = self.request(
+            parent, "/api/parent/unlock", "POST",
+            {"method": "math", "secret": f"{challenge['token']}:{wrong}"},
+        )
+        self.assertEqual(response.status_code, 403)
+        correct = challenge["a"] * challenge["b"]
+        response, unlocked = self.request(
+            parent, "/api/parent/unlock", "POST",
+            {"method": "math", "secret": f"{challenge['token']}:{correct}"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(unlocked["unlocked"], True)
+
     def test_parents_set_validated_youtube_videos_for_their_family_only(self):
         parent = Client()
         self.register(parent)
@@ -826,23 +851,35 @@ class PremiumGatingTests(ApiBase):
         super().setUp()
         from core.models import Story, SubscriptionPlan
 
-        SubscriptionPlan.objects.create(
-            slug="oilaviy", name="Oilaviy", price=33000, period="/oy", order=1
+        SubscriptionPlan.objects.update_or_create(
+            slug="oilaviy",
+            defaults={
+                "name": "Oilaviy",
+                "price": 33000,
+                "period": "/oy",
+                "max_children": 1,
+                "order": 1,
+            },
         )
-        SubscriptionPlan.objects.create(
+        SubscriptionPlan.objects.update_or_create(
             slug="premium-oila",
-            name="Premium oila",
-            price=119000,
-            period="/oy",
-            order=2,
+            defaults={
+                "name": "Premium oila",
+                "price": 119000,
+                "period": "/oy",
+                "max_children": None,
+                "order": 2,
+            },
         )
-        Story.objects.create(
+        Story.objects.update_or_create(
             story_id="kitty-bogi",
-            slug="kitty-bogi",
-            title="Kitty va Sehrli Bog‘",
-            category="Premium",
-            price=19000,
-            status="published",
+            defaults={
+                "slug": "kitty-bogi",
+                "title": "Kitty va Sehrli Bog‘",
+                "category": "Premium",
+                "price": 19000,
+                "status": "published",
+            },
         )
 
     def test_premium_story_and_theme_locked_without_subscription(self):
@@ -904,14 +941,21 @@ class PremiumGatingTests(ApiBase):
         )
         self.assertEqual(response.status_code, 200)
 
-    def test_oilaviy_keeps_premium_content_locked(self):
+    def test_oilaviy_keeps_premium_content_locked_and_enforces_child_limit(self):
         client = Client()
         self.register(client)
         child_id = self.child(client)
+        SubscriptionPlan.objects.filter(slug="oilaviy").update(max_children=1)
         self.grant_plan(client, "oilaviy")
         response, session = self.request(client, "/api/session")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(session["subscription"]["plan"], "oilaviy")
+        self.assertEqual(session["subscription"]["maxChildren"], 1)
+        response, second_child = self.request(
+            client, "/api/children", "POST", {"name": "Ikkinchi", "avatar": "cat"}
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(second_child["code"], "child_limit")
         response, payload = self.request(
             client,
             f"/api/children/{child_id}/events",

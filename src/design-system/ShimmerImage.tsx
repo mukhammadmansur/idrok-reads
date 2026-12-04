@@ -36,6 +36,7 @@ export function ShimmerImage({
         draggable={draggable}
         decoding="async"
         loading={eager ? "eager" : "lazy"}
+        fetchPriority={eager ? "high" : "auto"}
         className={`${imgClassName ?? ""} ${styles.image} ${
           loaded ? styles.loaded : ""
         }`}

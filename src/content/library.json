@@ -306,7 +306,7 @@
       "title": "Amir Temur",
       "subtitle": "1-qism · Bolalik davri",
       "description": "Amir Temur Shahrisabzda tug‘ilgan. Uning bolaligi maktab, Qur’onni yodlash, otga minish va sabr bilan oilaviy qadriyatlar bilan boshlangan.",
-      "cover": "/art/worlds/cover-amir-temur-v3.webp",
+      "cover": "/art/worlds/cover-amir-temur-v4.webp",
       "age": [
         6,
         10
@@ -364,42 +364,42 @@
       "pages": [
         {
           "text": "1336-yilda Kesh shahrida, ya’ni hozirgi Shahrisabzda, kichkina Temur dunyoga keldi. Otasi Taraghay edi. Shahrisabz yashil vodiya, bog‘lar va tog‘lar bilan o‘ralgan joyda edi. Temurning uyi oddiy, lekin iliq va mehribon oila uyida bo‘ldi.",
-          "image": "/art/amir-home-v3.webp",
+          "image": "/art/amir-home-v4.webp",
           "alt": "Kichkina Temur otasi Taraghay bilan Shahrisabzdagi uy oldida."
         },
         {
           "text": "Temur o‘smoqda, savollar bilan katta bo‘ldi. U qushlarni, otlarni va odamlarning ishlarini qiziqib kuzatardi. Maktabga borishni boshlagach, ustozidan alifbeni o‘qish va yozishni o‘rgandi. Har bir yangi so‘z uni yanada quvontirardi.",
-          "image": "/art/amir-school-v3.webp",
+          "image": "/art/amir-school-v4.webp",
           "alt": "Temur maktabda ustoz va do‘stlari bilan o‘qish va yozishni o‘rganmoqda."
         },
         {
           "text": "Temur Qur’onni yodlashni ham shu maktabda boshladi. Ba’zi oyatlar unga qiyin tuyulardi. U xafa bo‘lmas, oyatni yana va yana takrorlardi. «Sabr qilsang, qiyin narsa ham osonlashadi», deb o‘ylardi u. Vaqt o‘tib, yodlaganlari ko‘payib bordi.",
-          "image": "/art/amir-quran-v3.webp",
+          "image": "/art/amir-quran-v4.webp",
           "alt": "Temur xonada kitob ochib, Qur’onni sabr bilan yod olmoqda."
         },
         {
           "text": "Bo‘sh vaqtlari Temur otasi bilan ot yaqinida o‘tkazardi. Otasi unga otga qanday minishni va ehtiyot bo‘lishni ko‘rsatdi. Dastlab Temur egardan qo‘rqdi. Otasi sabr bilan yonida turdi. Bir ozdan keyin Temur otning bo‘yinini silab, sekin egarga chiqdi.",
-          "image": "/art/amir-riding-v3.webp",
+          "image": "/art/amir-riding-v4.webp",
           "alt": "Temur otasi yonida kichik otga minishni o‘rganmoqda."
         },
         {
           "text": "Temur otga faqat minib qo‘ymadi. Uning yemini almashtirish, yuvish va egarni tartibga solishga ham yordam berardi. Otga g‘amxo‘rlik qilish unga chavandozlikning birinchi qadami ekanini tushuntirdi. Temur bu ishlarni mamnuniyat bilan bajarardi.",
-          "image": "/art/amir-horse-care-v3.webp",
+          "image": "/art/amir-horse-care-v4.webp",
           "alt": "Temur otxonada otini tozalab, unga g‘amxo‘rlik qilmoqda."
         },
         {
           "text": "Bir kuni mashq paytida Temur egardan tushib qoldi. U bir oz xafa bo‘ldi, ammo otasi uni koyimadi. «Yiqilish — bu oddiy narsa. Qayta turish esa muhim», dedi otasi. Temur oyoqqa turib, otga yana yaqinlashdi. O‘shandan boshlab u mashqni yanada ehtiyotkorlik bilan davom ettirdi.",
-          "image": "/art/amir-courage-v3.webp",
+          "image": "/art/amir-courage-v4.webp",
           "alt": "Mashqda egardan tushgan Temurni otasi qo‘lidan tutib turg‘izmoqda."
         },
         {
           "text": "Temur kattalar bilan muloqot qilishni ham yaxshi ko‘rardi. Ular adolat, mehr va mas’uliyat haqida gapirishardi. Temur ularni diqqat bilan tinglardi. «Kuchli odam o‘zini emas, boshqalarni ham himoya qila oladi», degan gap uning xotirasida qoldi.",
-          "image": "/art/amir-values-v3.webp",
+          "image": "/art/amir-values-v4.webp",
           "alt": "Temur daraxt tagida kattalar bilan adolat va mehr haqida suhbatlashmoqda."
         },
         {
           "text": "Shahrisabzda Temurning bolaligi shu bilan tugadi. U maktabda o‘qishni, Qur’onni yodlashni, otga minishni va sabr bo‘lishni o‘rgandi. Kelajakda uni qanday sarguzashtlar kutayotganini hali hech kim bilmasdi. Bu esa Amir Temur haqidagi kitobning birinchi qismi edi.",
-          "image": "/art/amir-future-v3.webp",
+          "image": "/art/amir-future-v4.webp",
           "alt": "Temur kitobi bilan Shahrisabz vodiysiga qarab, kelajak orzusida turibdi."
         }
       ]

@@ -29,42 +29,57 @@
 }
 
 .bookShell {
-  position: relative;
-  width: min(100%, 370px);
+  --book-back: #4b3020;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: min(100%, 372px);
   margin-inline: auto;
-  padding: 4px 18px 22px 4px;
-  perspective: 1200px;
+}
+
+/* The book block itself: cover plus the page/board edges it casts to the right. */
+.bookBody {
+  position: relative;
+  width: 100%;
+  padding: 0 20px 8px 0;
+}
+
+/* Back board: the layer that peeks past the page block on the right/bottom. */
+.bookBody::before {
+  position: absolute;
+  z-index: 0;
+  top: 12px;
+  right: 0;
+  bottom: 3px;
+  left: 12px;
+  border-radius: 3px 8px 8px 3px;
+  background: var(--book-back);
+  box-shadow: 0 16px 26px -14px rgba(33, 24, 16, 0.58);
+  pointer-events: none;
+  content: "";
 }
 
 .coverWrap {
-  --book-back: #4b3020;
   position: relative;
-  z-index: 1;
-  border-radius: 4px 8px 8px 4px;
-  box-shadow:
-    2px 3px 0 var(--book-back),
-    6px 7px 0 -1px #eadcbc,
-    9px 10px 0 -1px var(--book-back),
-    20px 26px 28px -14px rgba(33, 24, 16, 0.58);
-  transform: rotateY(-6deg);
-  transform-origin: left center;
-  transform-style: preserve-3d;
+  z-index: 2;
+  border-radius: 3px 8px 8px 3px;
+  box-shadow: 0 8px 16px -12px rgba(20, 14, 8, 0.45);
 }
 
+/* Front board, hugging the spine on the left. */
 .coverWrap::before {
   position: absolute;
   z-index: 3;
   inset: 0 auto 0 0;
-  width: 28px;
-  border-radius: 4px 0 0 4px;
+  width: 22px;
+  border-radius: 3px 0 0 3px;
   background: linear-gradient(
     90deg,
-    rgba(8, 7, 5, 0.5),
-    rgba(255, 255, 255, 0.12) 24%,
-    transparent 50%,
-    rgba(8, 7, 5, 0.3) 76%,
-    rgba(255, 255, 255, 0.16) 88%,
-    rgba(8, 7, 5, 0.2)
+    rgba(10, 8, 6, 0.46),
+    rgba(255, 255, 255, 0.13) 26%,
+    transparent 58%,
+    rgba(10, 8, 6, 0.22) 82%,
+    rgba(10, 8, 6, 0.34)
   );
   pointer-events: none;
   content: "";
@@ -73,12 +88,12 @@
 .coverWrap::after {
   position: absolute;
   z-index: 3;
-  top: 3%;
-  bottom: 3%;
-  left: 25px;
+  top: 4%;
+  bottom: 4%;
+  left: 21px;
   width: 1px;
-  background: rgba(8, 7, 5, 0.38);
-  box-shadow: 2px 0 0 rgba(255, 255, 255, 0.14);
+  background: rgba(10, 8, 6, 0.34);
+  box-shadow: 1px 0 0 rgba(255, 255, 255, 0.13);
   pointer-events: none;
   content: "";
 }
@@ -87,9 +102,8 @@
   position: relative;
   z-index: 1;
   overflow: hidden;
-  border: 2px solid rgba(42, 27, 16, 0.72);
-  border-left-width: 4px;
-  border-radius: 4px 8px 8px 4px;
+  border: 1px solid rgba(18, 12, 7, 0.5);
+  border-radius: 3px 8px 8px 3px;
   background: #26352f;
 }
 
@@ -102,20 +116,19 @@
   transition: opacity 0.45s ease;
 }
 
+/* Page block: the cream edge of the text block, tucked between the two boards. */
 .bookPages {
   position: absolute;
   z-index: 0;
   top: 8px;
-  right: -12px;
-  bottom: 8px;
-  width: 17px;
-  border-radius: 0 3px 3px 0;
+  right: -15px;
+  bottom: -2px;
+  width: 15px;
+  border-radius: 0 5px 5px 0;
   background:
-    linear-gradient(90deg, rgba(64, 43, 20, 0.26), transparent 48%),
-    repeating-linear-gradient(180deg, #fff9e9 0 2px, #d9c9a5 2px 3px);
-  box-shadow:
-    inset -2px 0 2px rgba(77, 53, 25, 0.16),
-    2px 1px 0 var(--book-back);
+    linear-gradient(90deg, rgba(48, 32, 14, 0.34), #fffaf0 30%, #f1e5ca 78%, #d7c59e),
+    repeating-linear-gradient(180deg, rgba(120, 95, 55, 0.16) 0 1px, transparent 1px 4px);
+  box-shadow: inset 2px 0 3px rgba(30, 20, 8, 0.22);
   pointer-events: none;
 }
 
@@ -180,34 +193,26 @@
   text-transform: uppercase;
 }
 
+/* Printed series line on the board, not a sticker on top of it. */
 .ribbon {
   position: absolute;
   z-index: 4;
-  top: 16px;
-  left: 32px;
-  padding: 5px 11px;
-  border: 1px solid rgba(255, 250, 240, 0.38);
-  border-radius: 3px;
-  background: rgba(20, 24, 21, 0.68);
-  color: #fffaf0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
-  font-size: 11px;
+  top: 20px;
+  left: 34px;
+  color: #fff4dd;
+  font-size: 11.5px;
   font-weight: 800;
-  letter-spacing: 0.3px;
+  letter-spacing: 1.7px;
+  text-transform: uppercase;
+  text-shadow: 0 1px 7px rgba(0, 0, 0, 0.6);
 }
 
 .completed {
-  position: absolute;
-  z-index: 4;
-  top: 16px;
-  right: 14px;
-  padding: 7px 11px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  border-radius: 3px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-size: 12.5px;
   font-weight: 800;
 }
 
@@ -371,15 +376,15 @@
   font-weight: 700;
 }
 
-:global(:root[data-theme="magic"]) .coverWrap {
+:global(:root[data-theme="magic"]) .bookShell {
   --book-back: #351d59;
 }
 
-:global(:root[data-theme="pirate"]) .coverWrap {
+:global(:root[data-theme="pirate"]) .bookShell {
   --book-back: #633719;
 }
 
-:global(:root[data-theme="cyber"]) .coverWrap {
+:global(:root[data-theme="cyber"]) .bookShell {
   --book-back: #211b4d;
 }
 

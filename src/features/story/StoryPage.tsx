@@ -69,30 +69,35 @@ export function StoryPage() {
 
       <div className={styles.layout}>
         <div className={styles.bookShell}>
-          <div className={styles.coverWrap}>
-            <div className={styles.coverInset}>
-              <ShimmerImage
-                src={story.cover}
-                alt={`${story.title} muqovasi`}
-                imgClassName={styles.cover}
-                eager
-              />
-              <div className={styles.coverTitle}>
-                <h1>{story.title}</h1>
-                <p className={styles.coverSubtitle}>{story.subtitle}</p>
-                {story.series && (
-                  <span className={styles.coverSeries}>
-                    {story.series.name} · {story.series.part}-qism
-                  </span>
-                )}
+          <div className={styles.bookBody}>
+            <div className={styles.coverWrap}>
+              <div className={styles.coverInset}>
+                <ShimmerImage
+                  src={story.cover}
+                  alt={`${story.title} muqovasi`}
+                  imgClassName={styles.cover}
+                  eager
+                />
+                <div className={styles.coverTitle}>
+                  <h1>{story.title}</h1>
+                  <p className={styles.coverSubtitle}>{story.subtitle}</p>
+                  {story.series && (
+                    <span className={styles.coverSeries}>
+                      {story.series.name} · {story.series.part}-qism
+                    </span>
+                  )}
+                </div>
               </div>
+              <span className={styles.bookPages} aria-hidden="true" />
+              <span className={styles.ribbon}>{story.category}</span>
             </div>
-            <span className={styles.bookPages} aria-hidden="true" />
-            <span className={styles.ribbon}>{story.category}</span>
-            {completed && (
-              <span className={styles.completed}>O‘qib tugatilgan</span>
-            )}
           </div>
+          {completed && (
+            <p className={styles.completed}>
+              <Check size={14} />
+              O‘qib tugatilgan
+            </p>
+          )}
         </div>
 
         <div className={styles.detail}>

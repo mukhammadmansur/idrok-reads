@@ -500,6 +500,28 @@
   box-shadow: inset 0 0 0 1px #ffcf5c40;
 }
 
+/* Narrow Android phones: keep the header inside the viewport. */
+@media (max-width: 380px) {
+  .header {
+    gap: 8px;
+    padding: 0 12px;
+  }
+
+  .brand {
+    gap: 8px;
+    font-size: 20px;
+  }
+
+  .headerActions {
+    gap: 5px;
+  }
+
+  .themeButton {
+    gap: 5px;
+    padding: 0 10px;
+  }
+}
+
 @media (max-width: 350px) {
   .brand {
     font-size: 18px;

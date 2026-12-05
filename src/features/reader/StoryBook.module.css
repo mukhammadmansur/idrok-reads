@@ -550,11 +550,19 @@
   display: grid;
   height: 100%;
   min-height: 0;
-  grid-template-rows: minmax(0, 0.66fr) minmax(0, 1.34fr);
+  grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr);
 }
 
 .mobilePage .artwork {
-  padding: 3px 8px 14px;
+  padding: 3px 8px 10px;
+}
+
+/* The picture gets slightly more of the page than the narration: on a wide
+   phone the artwork is capped by the page width, while a short screen shrinks
+   it instead of crushing the text into two clipped lines. */
+.mobilePage .scene {
+  width: min(100cqw, calc(100cqh * var(--art-ratio)));
+  height: min(100cqh, calc(100cqw / var(--art-ratio)));
 }
 
 .mobilePage .imprint {
@@ -1131,6 +1139,14 @@
   }
   .mobilePage {
     grid-template-rows: 65mm auto;
+  }
+  .mobilePage .artwork {
+    container-type: normal;
+  }
+  .mobilePage .scene {
+    width: 100%;
+    height: auto;
+    aspect-ratio: var(--art-ratio);
   }
   .mobilePage .prose {
     padding: 12px 23px 42px;

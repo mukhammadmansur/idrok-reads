@@ -307,7 +307,9 @@
   margin-bottom: 36px;
   padding: clamp(32px, 3.3vw, 46px);
   padding-bottom: 16px;
-  overflow: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
   color: var(--book-ink);
 }
 
@@ -316,10 +318,13 @@
    scrollbar and the top of the text always reachable (safe centering
    aligns to start when the content overflows). */
 .proseScroll {
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--book-accent) transparent;
+}
+
+.prose::-webkit-scrollbar {
+  width: 0;
+  height: 0;
 }
 
 .narration {
@@ -547,22 +552,39 @@
 }
 
 .mobilePage {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   height: 100%;
   min-height: 0;
-  grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+}
+
+.mobilePage::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+/* A long page scrolls as one sheet — picture, then text — so the narration
+   keeps its reading size everywhere. The soft edge below marks the rest. */
+.pageMore {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 30px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 30px), transparent);
 }
 
 .mobilePage .artwork {
+  flex: none;
+  height: auto;
+  overflow: visible;
+  container-type: inline-size;
   padding: 3px 8px 10px;
 }
 
-/* The picture gets slightly more of the page than the narration: on a wide
-   phone the artwork is capped by the page width, while a short screen shrinks
-   it instead of crushing the text into two clipped lines. */
 .mobilePage .scene {
-  width: min(100cqw, calc(100cqh * var(--art-ratio)));
-  height: min(100cqh, calc(100cqw / var(--art-ratio)));
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--art-ratio);
 }
 
 .mobilePage .imprint {
@@ -572,24 +594,16 @@
 }
 
 .mobilePage .prose {
+  flex: none;
   margin-bottom: 32px;
   padding: 6px 23px 12px;
+  overflow: visible;
   scrollbar-width: none;
-}
-
-.mobilePage .prose.proseScroll {
-  scrollbar-width: thin;
-  scrollbar-color: var(--book-accent) transparent;
 }
 
 .mobilePage .prose::-webkit-scrollbar {
   width: 0;
   height: 0;
-}
-
-.mobilePage .prose.proseScroll::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
 }
 
 .mobilePage .narration {
@@ -1138,7 +1152,9 @@
     height: auto;
   }
   .mobilePage {
-    grid-template-rows: 65mm auto;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
   .mobilePage .artwork {
     container-type: normal;

@@ -89,7 +89,9 @@ function Artwork({ page, storyId }: { page: StoryPage; storyId: string }) {
   );
 }
 
-const FIT_FLOOR = 0.5;
+// Never shrink the narration below this scale: below ~80 % the text stops
+// being comfortable to read and scrolling is the kinder fallback.
+const FIT_FLOOR = 0.8;
 
 function Prose({
   story,
@@ -103,6 +105,7 @@ function Prose({
   const boxRef = useRef<HTMLElement | null>(null);
   const [fit, setFit] = useState(1);
   const [scrolls, setScrolls] = useState(false);
+  const fitRef = useRef(1);
 
   // Fit the narration into the fixed page height so text never clips: the
   // font scales down as far as comfortable, and only truly tiny viewports
@@ -112,43 +115,44 @@ function Prose({
     if (!box) return;
     const narration = box.firstElementChild as HTMLElement | null;
     if (!narration) return;
-    let frame = 0;
-    let passes = 0;
     let cancelled = false;
     const measure = () => {
-      const available = box.clientHeight;
-      const needed = narration.scrollHeight;
-      if (needed <= 0 || available <= 0) return;
-      // Small safety margin so rounded line heights never clip the last line.
-      const raw = needed > available ? (available / needed) * 0.97 : 1;
-      const next = Math.min(1, raw);
-      if (next < FIT_FLOOR) {
-        setFit(FIT_FLOOR);
-        setScrolls(true);
-        return;
-      }
-      setScrolls(false);
-      setFit((current) =>
-        Math.abs(current - next) > 0.004 ? next : current,
-      );
+      const style = getComputedStyle(box);
+      const available =
+        box.clientHeight -
+        parseFloat(style.paddingTop) -
+        parseFloat(style.paddingBottom) -
+        2;
+      // The narration's height scales with --fit, so dividing by the applied
+      // scale gives its height at fit = 1. That height is stable, which keeps
+      // the calculation from chasing its own output and shaking the text.
+      const natural = narration.scrollHeight / (fitRef.current || 1);
+      if (available <= 0 || natural <= 0) return;
+      // A content-sized box (the phone sheet) always "fits": its available
+      // height follows the text, so only real overflow of a fixed page
+      // shrinks the font. A few pixels are rounding, not overflow.
+      const overlap = natural - available;
+      const next =
+        overlap <= 4
+          ? 1
+          : Math.max(FIT_FLOOR, (available / natural) * 0.97);
+      setScrolls(overlap > 4 && next === FIT_FLOOR);
+      if (Math.abs(next - fitRef.current) < 0.008) return;
+      fitRef.current = next;
+      setFit(next);
     };
-    const step = () => {
-      measure();
-      passes += 1;
-      if (passes < 3) frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-    // Re-fit when the box resizes (window changes) or the narration's own
-    // height changes (font-size switch, late font load, page edits).
-    const observer = new ResizeObserver(step);
+    measure();
+    // The narration is watched as well: a late font swap changes its height.
+    // Because the ratio above is normalised by the applied scale, our own
+    // scaling no longer feeds back into the next measurement.
+    const observer = new ResizeObserver(measure);
     observer.observe(box);
     observer.observe(narration);
     void document.fonts.ready.then(() => {
-      if (!cancelled) step();
+      if (!cancelled) measure();
     });
     return () => {
       cancelled = true;
-      cancelAnimationFrame(frame);
       observer.disconnect();
     };
   }, [page.text]);
@@ -205,8 +209,33 @@ function SpreadFace({
 
 function MobilePage({ story, index }: { story: Story; index: number }) {
   const page = story.pages[index];
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [more, setMore] = useState(false);
+  // The sheet scrolls when the narration runs long; a soft fade at the page
+  // edge says "there is more below" without an out-of-place scrollbar.
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const update = () =>
+      setMore(
+        element.scrollHeight - element.scrollTop - element.clientHeight > 6,
+      );
+    update();
+    element.addEventListener("scroll", update, { passive: true });
+    const observer = new ResizeObserver(update);
+    Array.from(element.children).forEach((child) => observer.observe(child));
+    return () => {
+      element.removeEventListener("scroll", update);
+      observer.disconnect();
+    };
+  }, [page]);
   return (
-    <div className={`${styles.faceContent} ${styles.mobilePage}`}>
+    <div
+      ref={ref}
+      className={`${styles.faceContent} ${styles.mobilePage} ${
+        more ? styles.pageMore : ""
+      }`}
+    >
       <span className={styles.pageTrim} aria-hidden="true" />
       <Artwork page={page} storyId={story.id} />
       <Prose story={story} page={page} index={index} />

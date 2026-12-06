@@ -270,9 +270,9 @@
   margin-top: 6px;
 }
 
-.moreBooks {
+.shelf {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   margin-top: 8px;
   padding: 16px;
   border: 1px solid var(--line);
@@ -280,7 +280,7 @@
   background: var(--surface-soft);
 }
 
-.moreBooksHeading {
+.shelfHeading {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -288,67 +288,114 @@
   color: var(--accent);
 }
 
-.moreBooksHeading h2 {
+.shelfHeading h2 {
   color: var(--ink);
   font-family: var(--font-display);
   font-size: 21px;
   font-weight: 600;
 }
 
-.moreBooksHeading > span {
+.shelfHeading > span {
   margin-left: auto;
   color: var(--ink-soft);
   font-size: 12px;
   font-weight: 700;
 }
 
-.moreBooksList {
-  display: grid;
-  gap: 6px;
-}
-
-.moreBook {
+/* Qismlar javonchasi: har biri kichkina haqiqiy kitob. */
+.shelfRow {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 8px 10px;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  background: var(--surface);
-  color: var(--ink-soft);
-  font-size: 14px;
-  font-weight: 700;
-  transition: border-color var(--motion-fast), transform var(--motion-fast);
+  flex-wrap: wrap;
+  gap: 16px;
 }
 
-.moreBook:hover {
-  border-color: var(--line-strong);
-  transform: translateX(2px);
+.shelfBook {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  width: clamp(86px, 19vw, 106px);
+  color: inherit;
+  text-decoration: none;
+  transition: transform var(--motion-fast);
 }
 
-.moreBook > svg {
-  flex: none;
-  margin-left: auto;
+.shelfBook:hover {
+  transform: translateY(-4px);
 }
 
-.moreBookActive {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
+.shelfCover {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid rgba(18, 12, 7, 0.45);
+  border-radius: 3px 7px 7px 3px;
+  box-shadow:
+    3px 4px 0 -1px #fffaf0,
+    4px 5px 0 -1px #d7c59e,
+    5px 9px 14px -6px rgba(33, 24, 16, 0.5);
 }
 
-.moreBookNumber {
+/* Kichkina muqova umurtqasi. */
+.shelfCover::before {
+  position: absolute;
+  z-index: 2;
+  inset: 0 auto 0 0;
+  width: 10px;
+  background: linear-gradient(
+    90deg,
+    rgba(10, 8, 6, 0.42),
+    rgba(255, 255, 255, 0.12) 40%,
+    transparent 70%
+  );
+  pointer-events: none;
+  content: "";
+}
+
+.shelfCover img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+}
+
+.shelfNum {
+  position: absolute;
+  z-index: 2;
+  top: 6px;
+  right: 6px;
   display: grid;
   place-items: center;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 9px;
-  background: var(--surface-soft);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(255, 250, 240, 0.92);
   color: var(--accent);
-  font-size: 13px;
+  font-size: 11.5px;
   font-weight: 900;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.shelfTitle {
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.shelfBookActive .shelfTitle {
+  color: var(--accent);
+}
+
+.shelfBookActive .shelfCover {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
 .about {
@@ -389,17 +436,17 @@
 }
 
 @media (max-width: 520px) {
-  .moreBooks {
+  .shelf {
     padding: 12px;
   }
 
-  .moreBooksHeading > span {
+  .shelfHeading > span {
     width: 100%;
     margin-left: 27px;
   }
 
-  .moreBook {
-    font-size: 13px;
+  .shelfRow {
+    gap: 12px;
   }
 }
 

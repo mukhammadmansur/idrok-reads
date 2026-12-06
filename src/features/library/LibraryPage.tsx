@@ -16,7 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
-import { stories } from "../../content";
+import { personalize, stories } from "../../content";
 import type { Story } from "../../content/types";
 import { isStoryLocked } from "../../content/premium";
 import { useProgress } from "../../lib/context";
@@ -359,68 +359,116 @@ export function LibraryPage() {
                   <div
                     key={`series-${entry.seriesId}`}
                     style={{ "--i": index } as CSSProperties}
-                    className={`${styles.bookCard} ${styles.seriesCard} ${
+                    className={`${styles.bookCard} ${
                       styles[`card_${seriesCatMeta.theme}`]
                     } ${locked ? styles.bookLocked : ""} ${
                       allDone ? styles.cardCompleted : ""
                     }`}
                   >
-                    <Link
-                      to={`/story/${nextPart.slug}`}
-                      className={styles.seriesLink}
-                      onClick={(event) => {
-                        if (locked) {
-                          event.preventDefault();
-                          setLockOpen(true);
-                        }
-                      }}
-                    >
-                      <div className={styles.coverFrame}>
-                        <ShimmerImage
-                          src={nextPart.cover}
-                          alt={`${entry.name} muqovasi`}
-                          imgClassName={styles.coverImage}
-                          frameClassName={styles.coverShimmer}
-                        />
-                        <div className={styles.coverTopBadges}>
-                          {seriesCatMeta.theme === "premium" ? (
-                            <span className={styles.premiumChip}>
-                              <Gem size={13} /> Premium
-                            </span>
-                          ) : (
-                            <span className={styles.categoryBadge}>
-                              <SeriesIcon size={14} />
-                              <span>{nextPart.category}</span>
-                            </span>
-                          )}
-                          <span className={styles.seriesChip}>
-                            <ListVideo size={13} /> {parts.length} qismli seriya
+                    <div className={styles.bookStage}>
+                      <div className={styles.leaf}>
+                        <span className={styles.leafKicker}>Qismlar</span>
+                        <ul className={styles.leafParts}>
+                          {parts.map((part, partIndex) => {
+                            const partDone = !!progress.reading[part.id]
+                              ?.completedAt;
+                            return (
+                              <li key={part.id}>
+                                <Link
+                                  to={`/story/${part.slug}`}
+                                  className={`${styles.leafPart} ${
+                                    partDone ? styles.leafPartDone : ""
+                                  }`}
+                                  onClick={(event) => {
+                                    if (locked) {
+                                      event.preventDefault();
+                                      setLockOpen(true);
+                                    }
+                                  }}
+                                >
+                                  <span className={styles.leafPartNum}>
+                                    {partDone ? (
+                                      <Check size={12} />
+                                    ) : (
+                                      partIndex + 1
+                                    )}
+                                  </span>
+                                  <span>{part.title}</span>
+                                </Link>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                      <Link
+                        to={`/story/${nextPart.slug}`}
+                        className={styles.bookCover}
+                        aria-label={`${entry.name} haqida batafsil`}
+                        onClick={(event) => {
+                          if (locked) {
+                            event.preventDefault();
+                            setLockOpen(true);
+                          }
+                        }}
+                      >
+                        <span className={styles.bookPages} aria-hidden="true" />
+                        <span className={styles.coverFace}>
+                          <ShimmerImage
+                            src={nextPart.cover}
+                            alt={`${entry.name} muqovasi`}
+                            imgClassName={styles.coverImage}
+                            frameClassName={styles.coverShimmer}
+                          />
+                          <span className={styles.coverTopBadges}>
+                            {seriesCatMeta.theme === "premium" ? (
+                              <span className={styles.premiumChip}>
+                                <Gem size={13} /> Premium
+                              </span>
+                            ) : (
+                              <span className={styles.categoryBadge}>
+                                <SeriesIcon size={14} />
+                                <span>{nextPart.category}</span>
+                              </span>
+                            )}
+                            {allDone ? (
+                              <span className={styles.ribbonCompleted}>
+                                <Sparkles size={13} /> Seriya tugallandi
+                              </span>
+                            ) : doneCount > 0 ? (
+                              <span className={styles.ribbonReading}>
+                                {doneCount}/{parts.length} qism o‘qildi
+                              </span>
+                            ) : (
+                              <span className={styles.ribbonAge}>
+                                {nextPart.age[0]}–{nextPart.age[1]} yosh
+                              </span>
+                            )}
                           </span>
-                          {allDone ? (
-                            <span className={styles.ribbonCompleted}>
-                              <Sparkles size={13} /> Seriya tugallandi
+                          <span className={styles.coverPlate}>
+                            <span className={styles.coverPlateTitle}>
+                              {entry.name}
                             </span>
-                          ) : doneCount > 0 ? (
-                            <span className={styles.ribbonReading}>
-                              {doneCount}/{parts.length} qism o‘qildi
+                            <span className={styles.coverPlateNote}>
+                              {allDone
+                                ? "Barcha qismlar o‘qildi"
+                                : `Keyingi: ${nextPart.title}`}
                             </span>
-                          ) : (
-                            <span className={styles.ribbonAge}>
-                              {nextPart.age[0]}–{nextPart.age[1]} yosh
-                            </span>
-                          )}
+                          </span>
+                        </span>
+                        <span className={styles.coverBack} aria-hidden="true" />
+                      </Link>
+                    </div>
+
+                    <div className={styles.cardFoot}>
+                      {percent > 0 && (
+                        <div className={styles.progressContainer}>
+                          <ProgressBar
+                            value={percent}
+                            max={100}
+                            label={`${entry.name} jarayoni`}
+                          />
                         </div>
-                      </div>
-                      <div className={styles.bookInfo}>
-                        <h2 className={styles.bookTitle}>{entry.name}</h2>
-                        <p className={styles.bookSubtitle}>
-                          {allDone
-                            ? "Barcha qismlar o‘qildi — boshidan o‘qish mumkin"
-                            : `Keyingi: ${nextPart.title}`}
-                        </p>
-                      </div>
-                    </Link>
-                    <div className={styles.seriesDetails}>
+                      )}
                       <div className={styles.seriesDisclosure}>
                         <button
                           type="button"
@@ -434,7 +482,7 @@ export function LibraryPage() {
                           }
                         >
                           <ListVideo size={17} />
-                          <span>Qo‘shimcha qismlar</span>
+                          <span>Qismlar</span>
                           <small>{parts.length} ta kitob</small>
                           <ChevronDown
                             size={17}
@@ -480,30 +528,6 @@ export function LibraryPage() {
                           </div>
                         )}
                       </div>
-                      {percent > 0 && (
-                        <div className={styles.progressContainer}>
-                          <ProgressBar
-                            value={percent}
-                            max={100}
-                            label={`${entry.name} jarayoni`}
-                          />
-                        </div>
-                      )}
-                      <div className={styles.seriesReadAction}>
-                        <Link
-                          to={`/read/${nextPart.slug}`}
-                          className={styles.actionButton}
-                          onClick={(event) => {
-                            if (locked) {
-                              event.preventDefault();
-                              setLockOpen(true);
-                            }
-                          }}
-                        >
-                          <Play size={16} fill="currentColor" />
-                          Kitobni o‘qish
-                        </Link>
-                      </div>
                     </div>
                   </div>
                 );
@@ -520,7 +544,6 @@ export function LibraryPage() {
                       Math.round(((record.page + 1) / story.pages.length) * 100),
                     )
                   : 0;
-              const currentStep = record ? record.page + 1 : 0;
               const locked = isStoryLocked(story, {
                 premium,
                 vip,
@@ -543,78 +566,84 @@ export function LibraryPage() {
                     locked ? styles.bookLocked : ""
                   } ${isCompleted ? styles.cardCompleted : ""}`}
                 >
-                  <Link
-                    to={`/story/${story.slug}`}
-                    className={styles.storyLink}
-                    aria-label={`${story.title} haqida batafsil`}
-                    onClick={(event) => {
-                      if (locked) {
-                        event.preventDefault();
-                        setLockOpen(true);
-                      }
-                    }}
-                  >
-                    <div className={styles.coverFrame}>
-                      <ShimmerImage
-                        src={story.cover}
-                        alt={`${story.title} muqovasi`}
-                        imgClassName={styles.coverImage}
-                        frameClassName={styles.coverShimmer}
-                      />
+                  <div className={styles.bookStage}>
+                    <div className={styles.leaf}>
+                      <span className={styles.leafKicker}>Birinchi sahifa</span>
+                      <p className={styles.leafText}>
+                        {personalize(story.description, child?.name)}
+                      </p>
+                      <span className={styles.leafMeta}>
+                        {story.pages.length} sahifa · {story.age[0]}–
+                        {story.age[1]} yosh · «{story.reward}» nishoni
+                      </span>
+                    </div>
+                    <Link
+                      to={`/story/${story.slug}`}
+                      className={styles.bookCover}
+                      aria-label={`${story.title} haqida batafsil`}
+                      onClick={(event) => {
+                        if (locked) {
+                          event.preventDefault();
+                          setLockOpen(true);
+                        }
+                      }}
+                    >
+                      <span className={styles.bookPages} aria-hidden="true" />
+                      <span className={styles.coverFace}>
+                        <ShimmerImage
+                          src={story.cover}
+                          alt={`${story.title} muqovasi`}
+                          imgClassName={styles.coverImage}
+                          frameClassName={styles.coverShimmer}
+                        />
+                        <span className={styles.coverTopBadges}>
+                          {cardTheme === "premium" ? (
+                            <span className={styles.premiumChip}>
+                              <Gem size={13} /> Premium
+                            </span>
+                          ) : (
+                            <span className={styles.categoryBadge}>
+                              <CategoryIcon size={14} />
+                              <span>{story.category}</span>
+                            </span>
+                          )}
+                          {isCompleted ? (
+                            <span className={styles.ribbonCompleted}>
+                              <Sparkles size={13} /> O‘qib bo‘lindi
+                            </span>
+                          ) : percent > 0 ? (
+                            <span className={styles.ribbonReading}>
+                              {percent}% o‘qildi
+                            </span>
+                          ) : (
+                            <span className={styles.ribbonAge}>
+                              {story.age[0]}–{story.age[1]} yosh
+                            </span>
+                          )}
+                        </span>
+                        <span className={styles.coverPlate}>
+                          <span className={styles.coverPlateTitle}>
+                            {story.title}
+                          </span>
+                          <span className={styles.coverPlateNote}>
+                            {story.subtitle}
+                          </span>
+                        </span>
+                      </span>
+                      <span className={styles.coverBack} aria-hidden="true" />
+                    </Link>
+                  </div>
 
-                      <div className={styles.coverTopBadges}>
-                        {cardTheme === "premium" ? (
-                          <span className={styles.premiumChip}>
-                            <Gem size={13} /> Premium
-                          </span>
-                        ) : (
-                          <span className={styles.categoryBadge}>
-                            <CategoryIcon size={14} />
-                            <span>{story.category}</span>
-                          </span>
-                        )}
-
-                        {isCompleted ? (
-                          <span className={styles.ribbonCompleted}>
-                            <Sparkles size={13} /> O‘qib bo‘lindi
-                          </span>
-                        ) : percent > 0 ? (
-                          <span className={styles.ribbonReading}>
-                            {percent}% o‘qildi
-                          </span>
-                        ) : (
-                          <span className={styles.ribbonAge}>
-                            {story.age[0]}–{story.age[1]} yosh
-                          </span>
-                        )}
+                  <div className={styles.cardFoot}>
+                    {percent > 0 && (
+                      <div className={styles.progressContainer}>
+                        <ProgressBar
+                          value={percent}
+                          max={100}
+                          label={`${story.title} jarayoni`}
+                        />
                       </div>
-
-                      {percent > 0 && !isCompleted && (
-                        <div className={styles.coverBottomMeta}>
-                          <span className={styles.pageBadge}>
-                            {currentStep} / {story.pages.length} sahifa
-                          </span>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className={styles.bookInfo}>
-                      <h2 className={styles.bookTitle}>{story.title}</h2>
-                      <p className={styles.bookSubtitle}>{story.subtitle}</p>
-
-                      {percent > 0 && (
-                        <div className={styles.progressContainer}>
-                          <ProgressBar
-                            value={percent}
-                            max={100}
-                            label={`${story.title} jarayoni`}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  </Link>
-
-                  <div className={styles.actionWrap}>
+                    )}
                     <Link
                       to={`/read/${story.slug}`}
                       className={styles.actionButton}

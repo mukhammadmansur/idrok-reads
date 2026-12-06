@@ -2,7 +2,6 @@ import {
   ArrowLeft,
   BookOpen,
   Check,
-  ChevronRight,
   MessageCircleQuestion,
   Play,
   RotateCcw,
@@ -157,34 +156,37 @@ export function StoryPage() {
           </div>
 
           {seriesParts.length > 1 && (
-            <section
-              className={styles.moreBooks}
-              aria-labelledby="more-books-title"
-            >
-              <div className={styles.moreBooksHeading}>
+            <section className={styles.shelf} aria-labelledby="more-books-title">
+              <div className={styles.shelfHeading}>
                 <BookOpen size={19} />
-                <h2 id="more-books-title">Qo‘shimcha kitoblar</h2>
+                <h2 id="more-books-title">Qo‘shimcha qismlar</h2>
                 <span>{story.series?.name}</span>
               </div>
-              <div className={styles.moreBooksList}>
+              <div className={styles.shelfRow}>
                 {seriesParts.map((part) => (
                   <Link
                     key={part.id}
                     to={`/story/${part.slug}`}
-                    className={`${styles.moreBook} ${
-                      part.id === story.id ? styles.moreBookActive : ""
+                    className={`${styles.shelfBook} ${
+                      part.id === story.id ? styles.shelfBookActive : ""
                     }`}
                     aria-current={part.id === story.id ? "page" : undefined}
                   >
-                    <span className={styles.moreBookNumber}>
-                      {progress.reading[part.id]?.completedAt ? (
-                        <Check size={15} />
-                      ) : (
-                        part.series?.part
-                      )}
+                    <span className={styles.shelfCover}>
+                      <img
+                        src={part.cover}
+                        alt={`${part.title} muqovasi`}
+                        loading="lazy"
+                      />
+                      <span className={styles.shelfNum}>
+                        {progress.reading[part.id]?.completedAt ? (
+                          <Check size={13} />
+                        ) : (
+                          part.series?.part
+                        )}
+                      </span>
                     </span>
-                    <span>{part.title}</span>
-                    <ChevronRight size={17} />
+                    <span className={styles.shelfTitle}>{part.title}</span>
                   </Link>
                 ))}
               </div>

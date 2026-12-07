@@ -123,21 +123,29 @@ function Prose({
         parseFloat(style.paddingTop) -
         parseFloat(style.paddingBottom) -
         2;
-      // The narration's height scales with --fit, so dividing by the applied
-      // scale gives its height at fit = 1. That height is stable, which keeps
-      // the calculation from chasing its own output and shaking the text.
-      const natural = narration.scrollHeight / (fitRef.current || 1);
+      // Read the narration's height with the scale forced back to 1, then
+      // restore it. Both writes are synchronous, so nothing paints in
+      // between; the number we divide by is never one we just applied, which
+      // is what kept the old estimate drifting and re-wrapping the text.
+      const applied = box.style.getPropertyValue("--fit");
+      box.style.setProperty("--fit", "1");
+      const natural = narration.scrollHeight;
+      if (applied) box.style.setProperty("--fit", applied);
+      else box.style.removeProperty("--fit");
       if (available <= 0 || natural <= 0) return;
       // A content-sized box (the phone sheet) always "fits": its available
       // height follows the text, so only real overflow of a fixed page
       // shrinks the font. A few pixels are rounding, not overflow.
       const overlap = natural - available;
       const next =
-        overlap <= 4
+        overlap <= 6
           ? 1
           : Math.max(FIT_FLOOR, (available / natural) * 0.97);
-      setScrolls(overlap > 4 && next === FIT_FLOOR);
-      if (Math.abs(next - fitRef.current) < 0.008) return;
+      setScrolls(overlap > 6 && next === FIT_FLOOR);
+      // Growing the text back is the jarring direction, so it needs a wider
+      // margin than shrinking does.
+      if (Math.abs(next - fitRef.current) < (next > fitRef.current ? 0.05 : 0.02))
+        return;
       fitRef.current = next;
       setFit(next);
     };

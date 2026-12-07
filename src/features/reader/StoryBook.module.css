@@ -160,6 +160,9 @@
   height: 100%;
   object-fit: contain;
   mask: url("/art/iqro-scene-mask-v1.svg") center / 100% 100% no-repeat;
+  /* Composited: without this the masked artwork is re-rasterised every frame
+     and its edges read as a shimmer. */
+  will-change: transform;
   animation: scene-drift 16s ease-in-out infinite alternate;
   pointer-events: none;
   transition: opacity 0.5s ease;
@@ -186,6 +189,7 @@
   );
   opacity: 0.8;
   filter: blur(10px);
+  will-change: transform, opacity;
   animation: scene-breath 12s ease-in-out infinite alternate;
   pointer-events: none;
 }
@@ -309,6 +313,9 @@
   padding-bottom: 16px;
   overflow-y: auto;
   overscroll-behavior-y: contain;
+  /* The gutter is reserved even while hidden, so the fallback scrollbar can
+     never narrow the column and re-wrap the line breaks underneath us. */
+  scrollbar-gutter: stable;
   scrollbar-width: none;
   color: var(--book-ink);
 }
@@ -1054,33 +1061,35 @@
   }
 }
 
+/* Motion is deliberately small and never rotates the masked artwork: a
+   rotating mask is re-rasterised every frame and reads as edge flicker. */
 @keyframes scene-drift {
   from {
-    transform: translateY(1%) rotate(-0.3deg);
+    transform: translateY(0.5%);
   }
   to {
-    transform: translateY(-1%) rotate(0.3deg);
+    transform: translateY(-0.5%);
   }
 }
 
 @keyframes scene-breath {
   from {
-    transform: scale(0.92);
+    transform: scale(0.97);
     opacity: 0.6;
   }
   to {
-    transform: scale(1.08);
+    transform: scale(1.04);
     opacity: 0.95;
   }
 }
 
 @keyframes light-sway {
   from {
-    transform: rotate(-8deg);
+    transform: rotate(-4deg);
     opacity: 0.5;
   }
   to {
-    transform: rotate(8deg);
+    transform: rotate(4deg);
     opacity: 0.9;
   }
 }

@@ -317,91 +317,92 @@
 .booksGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 1.25rem;
+  gap: 2.4rem 1.25rem;
 }
 
 .bookCard {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  background: var(--surface);
-  border: 2px solid var(--line);
-  border-radius: 20px;
-  overflow: visible;
   text-decoration: none;
   color: inherit;
+}
+
+/* Premium kitoblar oltin nur bilan, tugallanganlar yashil nur bilan porlaydi */
+.card_premium .coverFace {
+  border-color: #f5b301;
   box-shadow:
-    0 6px 18px rgba(32, 54, 45, 0.05),
-    0 1px 3px rgba(32, 54, 45, 0.03);
-  transition:
-    transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 0.26s cubic-bezier(0.2, 0.8, 0.2, 1),
-    border-color 0.26s ease;
+    0 10px 18px -12px rgba(20, 14, 8, 0.5),
+    0 0 16px rgba(245, 179, 1, 0.35);
 }
 
-.bookCard:hover {
-  transform: translateY(-4px);
+.cardCompleted .coverFace {
   box-shadow:
-    0 18px 36px rgba(32, 54, 45, 0.12),
-    0 4px 10px rgba(32, 54, 45, 0.04);
-}
-
-/* Category Theme Accents on Card Hover */
-.card_fairy:hover {
-  border-color: #8b5cf6;
-}
-
-.card_science:hover {
-  border-color: #0ea5e9;
-}
-
-.card_history:hover {
-  border-color: #f59e0b;
-}
-
-.card_premium:hover {
-  border-color: #ec4899;
-}
-
-/* Premium kitoblar har doim oltin hoshiya va nur bilan ajralib turadi */
-.card_premium {
-  border-color: color-mix(in srgb, #f5b301 65%, var(--line));
-  box-shadow:
-    0 6px 20px rgba(245, 179, 1, 0.18),
-    0 1px 3px rgba(32, 54, 45, 0.03);
-}
-
-/* O‘qib bo‘lingan hikoya: doimiy yashil hoshiya + yumshoq nur */
-.cardCompleted {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
-  box-shadow:
-    0 6px 18px color-mix(in srgb, var(--accent) 16%, transparent),
-    0 1px 3px rgba(32, 54, 45, 0.03);
+    0 10px 18px -12px rgba(20, 14, 8, 0.5),
+    0 0 14px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 /* --------------------------------------------------------------------------
-   Kitob ko‘rinishidagi card: muqova ochilib, birinchi sahifa ko‘rinadi
+   Tokchada turgan 3D kitob: hover/tap'da ikki sahifali yoyilma ochiladi
    -------------------------------------------------------------------------- */
-.bookStage {
+.stage {
   position: relative;
   aspect-ratio: 3 / 4;
-  perspective: 1100px;
-  overflow: hidden;
-  border-radius: 18px 18px 0 0;
-  background: #2c2016;
+  perspective: 1200px;
 }
 
-/* Orqa taxta — varaq bloki ostidan ko‘rinib turadigan qatlam. */
-.bookStage::before {
+/* Yog‘och tokcha — qator bo‘ylab uzluksiz ko‘rinadigan taxta. */
+.shelfBoard {
   position: absolute;
   z-index: 0;
-  top: 7px;
-  right: 0;
-  bottom: 3px;
-  left: 7px;
-  border-radius: 3px 8px 8px 3px;
-  background: #4b3020;
-  box-shadow: 0 14px 22px -14px rgba(33, 24, 16, 0.58);
+  right: -0.625rem;
+  bottom: 0;
+  left: -0.625rem;
+  height: 15px;
+  border-radius: 4px;
+  background:
+    linear-gradient(180deg, rgba(255, 231, 190, 0.45), rgba(255, 231, 190, 0) 32%),
+    repeating-linear-gradient(90deg, rgba(70, 40, 14, 0.14) 0 2px, rgba(70, 40, 14, 0) 2px 11px),
+    linear-gradient(180deg, #b07a44, #8a5a2e 55%, #6f4522);
+  box-shadow:
+    0 8px 16px -6px rgba(52, 30, 10, 0.5),
+    inset 0 -3px 0 rgba(58, 33, 12, 0.55),
+    inset 0 1px 0 rgba(255, 235, 200, 0.4);
+}
+
+/* Tik turgan kitob — yengil 3D burilish bilan. */
+.standing {
+  position: absolute;
+  z-index: 2;
+  inset: 0 6% 13px 6%;
+  transform-origin: 50% 100%;
+  transform: rotateX(6deg) rotateY(var(--tilt, 0deg));
+  transform-style: preserve-3d;
+  transition:
+    transform 0.5s cubic-bezier(0.3, 0.8, 0.25, 1),
+    opacity 0.32s ease;
+}
+
+.bookCard:nth-child(odd) .standing {
+  --tilt: -8deg;
+}
+
+.bookCard:nth-child(even) .standing {
+  --tilt: 7deg;
+}
+
+.bookCard:nth-child(3n) .standing {
+  --tilt: -3deg;
+}
+
+/* Kitobning tokchadagi soyasi. */
+.standing::after {
+  position: absolute;
+  z-index: -1;
+  right: 3%;
+  bottom: -10px;
+  left: 3%;
+  height: 12px;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(40, 24, 8, 0.42), transparent 72%);
+  filter: blur(2px);
   content: "";
 }
 
@@ -420,25 +421,170 @@
   pointer-events: none;
 }
 
-/* Ochiq birinchi sahifa — muqova ostidagi varaq. */
-.leaf {
+/* Ochiq kitob — ikki sahifali yoyilma. */
+.spread {
   position: absolute;
-  z-index: 1;
-  inset: 6px 13px 3px 6px;
+  z-index: 3;
+  inset: 2% -4% 13px -4%;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 16px 15px 14px 20px;
-  overflow: hidden;
-  border-radius: 2px 7px 7px 2px;
-  background:
-    radial-gradient(circle at 100% 0%, rgba(120, 90, 40, 0.09), transparent 55%),
-    linear-gradient(90deg, rgba(90, 66, 34, 0.17), transparent 24px),
-    #fdf6e6;
-  box-shadow: inset 7px 0 10px -8px rgba(40, 28, 12, 0.5);
+  opacity: 0;
+  pointer-events: none;
+  transform: rotateX(14deg) scale(0.86);
+  transform-origin: 50% 100%;
+  transition:
+    transform 0.5s cubic-bezier(0.3, 0.8, 0.25, 1),
+    opacity 0.34s ease;
+  filter: drop-shadow(0 16px 20px rgba(40, 24, 8, 0.32));
 }
 
-.leafKicker {
+.bookOpen .spread {
+  opacity: 1;
+  pointer-events: auto;
+  transform: rotateX(5deg) scale(1);
+}
+
+.bookOpen .standing {
+  opacity: 0;
+  pointer-events: none;
+  transform: rotateX(6deg) rotateY(calc(var(--tilt, 0deg) - 26deg)) scale(0.9);
+}
+
+@media (hover: hover) {
+  .bookCard:hover .spread,
+  .bookCard:focus-within .spread {
+    opacity: 1;
+    pointer-events: auto;
+    transform: rotateX(5deg) scale(1);
+  }
+
+  .bookCard:hover .standing,
+  .bookCard:focus-within .standing {
+    opacity: 0;
+    pointer-events: none;
+    transform: rotateX(6deg) rotateY(calc(var(--tilt, 0deg) - 26deg)) scale(0.9);
+  }
+}
+
+.pageLeft,
+.pageRight {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 14px 12px 12px;
+  overflow: hidden;
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(120, 90, 40, 0.07), transparent 60%),
+    linear-gradient(180deg, #fdf8ea, #f6ecd6);
+}
+
+.pageLeft {
+  border: 1px solid rgba(120, 92, 48, 0.32);
+  border-right: none;
+  border-radius: 8px 2px 2px 8px;
+  box-shadow: inset -10px 0 14px -12px rgba(40, 28, 12, 0.55);
+  color: inherit;
+  text-decoration: none;
+}
+
+.pageRight {
+  border: 1px solid rgba(120, 92, 48, 0.32);
+  border-left: none;
+  border-radius: 2px 8px 8px 2px;
+  box-shadow: inset 10px 0 14px -12px rgba(40, 28, 12, 0.55);
+}
+
+/* Ikkala sahifa orasidagi buklam. */
+.gutter {
+  flex: none;
+  width: 10px;
+  background: linear-gradient(
+    90deg,
+    rgba(90, 66, 34, 0.32),
+    rgba(90, 66, 34, 0.08) 45%,
+    rgba(90, 66, 34, 0.08) 55%,
+    rgba(90, 66, 34, 0.32)
+  );
+}
+
+.pageTitle {
+  margin: 0;
+  color: #4c3a22;
+  font-family: var(--font-display, serif);
+  font-size: clamp(14px, 1.35vw, 18px);
+  font-weight: 700;
+  line-height: 1.15;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.pageArt {
+  width: 72%;
+  overflow: hidden;
+  border: 1px solid rgba(120, 92, 48, 0.35);
+  border-radius: 8px;
+  box-shadow: 0 4px 10px -4px rgba(40, 24, 8, 0.4);
+}
+
+.pageArt img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.pageText {
+  margin: 0;
+  color: #6b573b;
+  font-size: 11.5px;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+  overflow: hidden;
+}
+
+.pageSquiggle {
+  margin-top: auto;
+  width: 46px;
+  height: 6px;
+  background: radial-gradient(circle at 3px 3px, rgba(120, 92, 48, 0.55) 1.4px, transparent 1.6px)
+    0 0 / 8px 6px repeat-x;
+}
+
+.medal {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffe9a8, #f5b301 68%, #d98f00);
+  color: #6b4a00;
+  box-shadow: 0 3px 8px rgba(217, 143, 0, 0.4);
+}
+
+.pageMeta {
+  color: #8a6b3d;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.pageReward {
+  margin-top: auto;
+  color: #8a6b3d;
+  font-size: 10.5px;
+  font-style: italic;
+}
+
+.partsKicker {
   color: #8a6b3d;
   font-size: 10px;
   font-weight: 900;
@@ -446,26 +592,30 @@
   text-transform: uppercase;
 }
 
-.leafText {
-  margin: 0;
-  color: #5c4a32;
-  font-size: 12.5px;
-  line-height: 1.5;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 9;
-  line-clamp: 9;
-  overflow: hidden;
+.pageRight .leafParts {
+  width: 100%;
 }
 
-.leafMeta {
-  margin-top: auto;
-  padding-top: 8px;
-  border-top: 1px dashed rgba(120, 92, 48, 0.35);
-  color: #8a6b3d;
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 1.4;
+.spreadClose {
+  position: absolute;
+  z-index: 4;
+  top: 6px;
+  right: 7px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(90, 66, 34, 0.14);
+  color: #6b573b;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .spreadClose {
+    display: none;
+  }
 }
 
 .leafParts {
@@ -524,16 +674,19 @@
   font-weight: 900;
 }
 
-/* Muqova — chap qirradan ochiladi. */
+/* Muqova — tik kitobning yuzi. */
 .bookCover {
   position: absolute;
-  z-index: 2;
-  inset: 6px 13px 3px 6px;
-  transform-origin: left center;
-  transform-style: preserve-3d;
-  transition: transform 0.55s cubic-bezier(0.3, 0.8, 0.25, 1);
+  inset: 0;
+  display: block;
   color: inherit;
   text-decoration: none;
+}
+
+.bookCover:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 6px;
 }
 
 .coverFace {
@@ -564,26 +717,6 @@
   );
   pointer-events: none;
   content: "";
-}
-
-/* Muqovaning ichki tomoni — varaqning orqa yuzi. */
-.coverBack {
-  position: absolute;
-  inset: 0;
-  border-radius: 3px 8px 8px 3px;
-  background:
-    linear-gradient(90deg, rgba(10, 8, 6, 0.3), rgba(255, 255, 255, 0.12) 34%, transparent 62%),
-    #f3e9d2;
-  transform: rotateY(180deg);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-}
-
-@media (hover: hover) {
-  .bookCard:hover .bookCover,
-  .bookCard:focus-within .bookCover {
-    transform: rotateY(-162deg);
-  }
 }
 
 /* Muqova ustidagi sarlavha — bosma plitka. */
@@ -630,127 +763,6 @@
   -webkit-line-clamp: 1;
   line-clamp: 1;
   overflow: hidden;
-}
-
-/* Card pastki qismi: jarayon + tugma yoki qismlar ro‘yxati. */
-.cardFoot {
-  display: grid;
-  gap: 0.6rem;
-  padding: 0.8rem 0.85rem 0.9rem;
-  border-top: 1px solid var(--line);
-  border-radius: 0 0 18px 18px;
-  background: color-mix(in srgb, var(--surface-soft) 45%, var(--surface));
-}
-
-.seriesDisclosure {
-  position: relative;
-  grid-column: 1 / -1;
-}
-
-.seriesToggle {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  width: 100%;
-  min-height: 44px;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 12px;
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 0.8rem;
-  font-weight: 800;
-  text-align: left;
-  transition: border-color var(--motion-fast), background var(--motion-fast);
-}
-
-.seriesToggle:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.seriesToggle small {
-  margin-left: auto;
-  color: var(--ink-soft);
-  font-size: 0.7rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.seriesToggle > svg:last-child {
-  flex: none;
-  transition: transform var(--motion-base) var(--ease);
-}
-
-.seriesChevronOpen {
-  transform: rotate(180deg);
-}
-
-.seriesParts {
-  position: absolute;
-  z-index: 30;
-  right: 0;
-  bottom: calc(100% + 0.5rem);
-  left: 0;
-  display: grid;
-  gap: 4px;
-  padding: 0.4rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: 0 14px 34px rgba(25, 38, 31, 0.18);
-  animation: reveal-parts var(--motion-base) var(--ease);
-}
-
-@keyframes reveal-parts {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.seriesPart {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 10px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--bg) 65%, var(--surface));
-  color: var(--ink-soft);
-  font-size: 12.5px;
-  font-weight: 700;
-  text-decoration: none;
-  transition:
-    background 0.2s ease,
-    color 0.2s ease,
-    transform 0.2s ease;
-}
-
-.partArrow {
-  margin-left: auto;
-  transform: rotate(-90deg);
-  opacity: 0.65;
-}
-
-.seriesPart:hover {
-  background: var(--accent-soft);
-  color: var(--accent);
-  transform: translateX(3px);
-}
-
-.seriesPartDone {
-  color: var(--accent);
-}
-
-.seriesPartNum {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--line);
-  color: var(--ink-soft);
-  font-size: 11px;
-  font-weight: 900;
 }
 
 /* Cover image */
@@ -946,27 +958,11 @@
 /* --------------------------------------------------------------------------
    5. THEME OVERRIDES (Magic, Pirate, Cyber)
    -------------------------------------------------------------------------- */
-:global(:root[data-theme="magic"]) .bookCard {
-  border: 2px solid #c9a24a;
-  background: linear-gradient(180deg, #2b1858, #1c0f3d);
-  box-shadow:
-    0 0 0 3px #4c2d8a55,
-    0 14px 30px #12082480;
-}
-
-:global(:root[data-theme="magic"]) .bookCard:hover {
-  border-color: #ffe7a2;
-  box-shadow:
-    0 0 0 3px #7a4cff66,
-    0 18px 38px #12082499,
-    0 0 26px #c084fc33;
-}
-
-:global(:root[data-theme="magic"]) .leaf {
+:global(:root[data-theme="magic"]) .shelfBoard {
   background:
-    url("/art/iqro-stars-v1.svg") right bottom / 52px auto no-repeat,
-    radial-gradient(circle at 100% 100%, #6d3cff26, transparent 55%),
-    #fdf6e6;
+    linear-gradient(180deg, rgba(255, 231, 190, 0.4), rgba(255, 231, 190, 0) 32%),
+    repeating-linear-gradient(90deg, rgba(30, 12, 60, 0.28) 0 2px, rgba(30, 12, 60, 0) 2px 11px),
+    linear-gradient(180deg, #6d4bb0, #4c2d8a 55%, #37206b);
 }
 
 :global(:root[data-theme="magic"]) .theme_all.worldTileActive {
@@ -979,44 +975,18 @@
   color: #fff6ea;
 }
 
-:global(:root[data-theme="pirate"]) .bookCard {
-  border: 2px solid #b07a3a;
-  background: #fff3d8;
-  box-shadow:
-    0 7px 0 -2px #8a4b24,
-    0 14px 28px #3b241218;
-}
-
-:global(:root[data-theme="pirate"]) .bookCard:hover {
-  border-color: #e2a322;
-  box-shadow:
-    0 7px 0 -2px #6b3a1c,
-    0 18px 34px #3b241228;
-}
-
-:global(:root[data-theme="pirate"]) .leaf {
+:global(:root[data-theme="pirate"]) .shelfBoard {
   background:
-    url("/art/iqro-ropes-v1.svg") right bottom / 56px auto no-repeat,
-    radial-gradient(circle at 100% 100%, #f0c98733, transparent 60%),
-    #fdf6e6;
+    linear-gradient(180deg, rgba(255, 231, 190, 0.4), rgba(255, 231, 190, 0) 32%),
+    repeating-linear-gradient(90deg, rgba(58, 33, 12, 0.3) 0 2px, rgba(58, 33, 12, 0) 2px 11px),
+    linear-gradient(180deg, #9a6a34, #7a4c22 55%, #5d3816);
 }
 
-:global(:root[data-theme="cyber"]) .bookCard {
-  border: 1px solid #a898ff55;
-  background: linear-gradient(160deg, #2a2266cc, #141033e6);
-  backdrop-filter: blur(12px);
-  box-shadow:
-    inset 0 1px 0 #ffe6a833,
-    0 14px 30px #000a,
-    0 0 24px #ffcf5c12;
-}
-
-:global(:root[data-theme="cyber"]) .bookCard:hover {
-  border-color: #ffcf5c;
-  box-shadow:
-    inset 0 1px 0 #fff0c055,
-    0 18px 36px #000b,
-    0 0 30px #ffcf5c33;
+:global(:root[data-theme="cyber"]) .shelfBoard {
+  background:
+    linear-gradient(180deg, rgba(255, 207, 92, 0.25), rgba(255, 207, 92, 0) 32%),
+    repeating-linear-gradient(90deg, rgba(20, 16, 51, 0.5) 0 2px, rgba(20, 16, 51, 0) 2px 11px),
+    linear-gradient(180deg, #3a2f7a, #241d5c 55%, #171243);
 }
 
 :global(:root[data-theme="cyber"]) .theme_all.worldTileActive {
@@ -1152,50 +1122,55 @@
 
   .booksGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.85rem;
+    gap: 1.7rem 0.85rem;
   }
 
-  .bookCard {
-    border-radius: 18px;
+  .shelfBoard {
+    right: -0.425rem;
+    left: -0.425rem;
+    height: 12px;
   }
 
-  .bookStage {
-    border-radius: 16px 16px 0 0;
+  .standing {
+    inset: 0 5% 11px 5%;
   }
 
-  .cardFoot {
-    border-radius: 0 0 16px 16px;
+  .bookOpen {
+    grid-column: 1 / -1;
   }
 
-  .leaf {
-    inset: 5px 11px 3px 5px;
+  .spread {
+    inset: 4% -1% 11px -1%;
+  }
+
+  .pageLeft,
+  .pageRight {
     gap: 6px;
-    padding: 12px 11px 10px 15px;
+    padding: 10px 9px 9px;
   }
 
-  .leafKicker {
-    font-size: 9px;
-    letter-spacing: 1.2px;
+  .pageTitle {
+    font-size: 13.5px;
   }
 
-  .leafText {
-    font-size: 11px;
-    line-height: 1.45;
-    -webkit-line-clamp: 8;
-    line-clamp: 8;
+  .pageArt {
+    width: 58%;
   }
 
-  .leafMeta {
-    font-size: 10px;
+  .pageText {
+    font-size: 10.5px;
+    -webkit-line-clamp: 6;
+    line-clamp: 6;
+  }
+
+  .medal {
+    width: 34px;
+    height: 34px;
   }
 
   .leafPart {
     padding: 6px 8px;
     font-size: 11px;
-  }
-
-  .bookCover {
-    inset: 5px 11px 3px 5px;
   }
 
   .bookPages {

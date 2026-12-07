@@ -387,6 +387,10 @@ export function LibraryPage() {
                             openOnTouch(entry.seriesId)(event);
                           }}
                         >
+                          <span className={styles.faceBack} aria-hidden="true" />
+                          <span className={styles.faceSpine} aria-hidden="true" />
+                          <span className={styles.faceTop} aria-hidden="true" />
+                          <span className={styles.faceBottom} aria-hidden="true" />
                           <span className={styles.bookPages} aria-hidden="true" />
                           <span className={styles.coverFace}>
                             <ShimmerImage
@@ -553,7 +557,11 @@ export function LibraryPage() {
                           openOnTouch(story.id)(event);
                         }}
                       >
-                        <span className={styles.bookPages} aria-hidden="true" />
+                        <span className={styles.faceBack} aria-hidden="true" />
+                          <span className={styles.faceSpine} aria-hidden="true" />
+                          <span className={styles.faceTop} aria-hidden="true" />
+                          <span className={styles.faceBottom} aria-hidden="true" />
+                          <span className={styles.bookPages} aria-hidden="true" />
                         <span className={styles.coverFace}>
                           <ShimmerImage
                             src={story.cover}
@@ -631,7 +639,7 @@ export function LibraryPage() {
                         </span>
                         <Link
                           to={`/read/${story.slug}`}
-                          className={styles.actionButton}
+                          className={styles.pageCta}
                           aria-label={`${story.title} kitobini o‘qish`}
                           onClick={(event) => {
                             if (locked) {

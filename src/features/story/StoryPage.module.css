@@ -423,8 +423,8 @@
   font-weight: 700;
 }
 
-:global(:root[data-theme="magic"]) .bookShell {
-  --book-back: #351d59;
+:global(:root[data-theme="forest"]) .bookShell {
+  --book-back: #3d5a2a;
 }
 
 :global(:root[data-theme="pirate"]) .bookShell {

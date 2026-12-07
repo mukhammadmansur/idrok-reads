@@ -198,7 +198,7 @@ export function LibraryPage() {
               <span className={styles.titleIcon}>
                 <BookOpen size={28} />
               </span>
-              <span>{world ? "Sehrli kitoblar javoni" : "Kitoblar javoni"}</span>
+              <span>Kitoblar javoni</span>
             </h1>
             <p className={styles.pageSubtitle}>
               {world
@@ -386,7 +386,7 @@ export function LibraryPage() {
                           className={styles.pageDetails}
                           aria-label={`${entry.name} haqida batafsil`}
                         >
-                          <h3 className={styles.pageTitle}>{entry.name}</h3>
+                          <h3 className={styles.pageBookTitle}>{entry.name}</h3>
                           <span className={styles.pageArt}>
                             <img src={nextPart.cover} alt="" loading="lazy" />
                           </span>
@@ -540,7 +540,7 @@ export function LibraryPage() {
                         className={styles.pageDetails}
                         aria-label={`${story.title} haqida batafsil`}
                       >
-                        <h3 className={styles.pageTitle}>{story.title}</h3>
+                        <h3 className={styles.pageBookTitle}>{story.title}</h3>
                         <span className={styles.pageArt}>
                           <img src={story.cover} alt="" loading="lazy" />
                         </span>

@@ -2,7 +2,7 @@ import type { Theme, ThemeId } from "./types";
 
 export const themeIds = [
   "classic",
-  "magic",
+  "forest",
   "cyber",
   "pirate",
   "kitty",
@@ -10,7 +10,7 @@ export const themeIds = [
 ] as const;
 
 const legacyThemes: Record<string, ThemeId> = {
-  forest: "magic",
+  magic: "forest",
   ice: "pirate",
   holo: "cyber",
 };
@@ -22,7 +22,7 @@ export function normalizeTheme(value: unknown): ThemeId | null {
 }
 
 export const isDarkTheme = (theme: ThemeId) =>
-  theme === "magic" || theme === "cyber" || theme === "ghost";
+  theme === "cyber" || theme === "ghost";
 
 export const themes: Theme[] = [
   {
@@ -32,10 +32,10 @@ export const themes: Theme[] = [
     description: "Iliq qog‘oz, sokin ranglar va tabiiy yorug‘lik.",
   },
   {
-    id: "magic",
-    name: "Sehrgar olami",
-    short: "Sehr",
-    description: "O‘rmon chiroqlari, shovqinli yulduzlar va sokin sehr.",
+    id: "forest",
+    name: "O‘rmon olami",
+    short: "O‘rmon",
+    description: "Yashil daraxtlar, iliq quyosh nurlari va sokin o‘rmon.",
   },
   {
     id: "cyber",

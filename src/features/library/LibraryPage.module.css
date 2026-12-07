@@ -315,18 +315,18 @@
 }
 
 .booksGrid {
-  --bw: 220px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 2.4rem 1.2rem;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  gap: 3rem 1.5rem;
 }
 
 /* Har bir kitob qattiq o‘lchamda — hover'da kengaymaydi, qo‘shnilar surilmaydi. */
 .bookCard {
   position: relative;
-  flex: 0 0 var(--bw);
-  width: var(--bw);
+  width: 100%;
+  max-width: 260px;
+  justify-self: center;
   text-decoration: none;
   color: inherit;
 }
@@ -350,40 +350,55 @@
    -------------------------------------------------------------------------- */
 .stage {
   position: relative;
-  width: var(--bw);
-  height: calc(var(--bw) * 1.409 + 14px);
+  width: 100%;
+  aspect-ratio: 3 / 4.1;
   perspective: 1200px;
 }
 
-/* Yog‘och tokcha — qator bo‘ylab uzluksiz ko‘rinadigan taxta. */
+/* Qalin yog‘och tokcha: ustki tekislik, oldingi qalin qirra va yumshoq soya. */
 .shelfBoard {
   position: absolute;
   z-index: 0;
-  right: -0.625rem;
+  right: -0.75rem;
   bottom: 0;
-  left: -0.625rem;
-  height: 15px;
-  border-radius: 4px;
+  left: -0.75rem;
+  height: 22px;
+  border-radius: 3px;
   background:
-    linear-gradient(180deg, rgba(255, 231, 190, 0.45), rgba(255, 231, 190, 0) 32%),
-    repeating-linear-gradient(90deg, rgba(70, 40, 14, 0.14) 0 2px, rgba(70, 40, 14, 0) 2px 11px),
-    linear-gradient(180deg, #b07a44, #8a5a2e 55%, #6f4522);
+    repeating-linear-gradient(90deg, rgba(70, 40, 14, 0.12) 0 2px, rgba(70, 40, 14, 0) 2px 13px),
+    linear-gradient(180deg, #b07a44, #8a5a2e 48%, #6f4522);
   box-shadow:
-    0 8px 16px -6px rgba(52, 30, 10, 0.5),
-    inset 0 -3px 0 rgba(58, 33, 12, 0.55),
+    0 20px 28px -10px rgba(52, 30, 10, 0.55),
+    inset 0 -4px 0 rgba(58, 33, 12, 0.48),
     inset 0 1px 0 rgba(255, 235, 200, 0.4);
+}
+
+.shelfBoard::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  right: 2px;
+  left: 2px;
+  height: 12px;
+  border-radius: 3px 3px 0 0;
+  background:
+    repeating-linear-gradient(90deg, rgba(70, 40, 14, 0.09) 0 1px, rgba(70, 40, 14, 0) 1px 15px),
+    linear-gradient(180deg, #dfb77f, #b07a44);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 210, 0.55);
+  transform: perspective(90px) rotateX(38deg);
+  transform-origin: bottom center;
 }
 
 /* Birinchi sahifa — pastki qatlam, harakatlanmaydi. */
 .firstPage {
   position: absolute;
   z-index: 0;
-  inset: 0 0 14px 0;
+  inset: 0 0 22px 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
-  padding: 14px 12px 12px;
+  gap: 8px;
+  padding: 16px 14px 16px 24px;
   overflow: hidden;
   text-align: center;
   border-radius: 3px 8px 8px 3px;
@@ -401,7 +416,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   width: 100%;
   min-height: 0;
   color: inherit;
@@ -422,11 +437,11 @@
   }
 }
 
-.pageTitle {
+.pageBookTitle {
   margin: 0;
-  color: #4c3a22;
+  color: #3f2f1b;
   font-family: var(--font-display, serif);
-  font-size: clamp(14px, 1.35vw, 18px);
+  font-size: 18px;
   font-weight: 700;
   line-height: 1.15;
   display: -webkit-box;
@@ -437,37 +452,39 @@
 }
 
 .pageArt {
-  width: 60%;
+  width: 100%;
+  height: 96px;
+  flex: none;
   overflow: hidden;
   border: 1px solid rgba(120, 92, 48, 0.35);
-  border-radius: 8px;
+  border-radius: 10px;
   box-shadow: 0 4px 10px -4px rgba(40, 24, 8, 0.4);
 }
 
 .pageArt img {
   display: block;
   width: 100%;
-  aspect-ratio: 4 / 3;
+  height: 100%;
   object-fit: cover;
 }
 
 .pageText {
   margin: 0;
-  color: #6b573b;
-  font-size: 11.5px;
-  line-height: 1.45;
+  color: #44403c;
+  font-size: 13px;
+  line-height: 1.35;
   text-align: left;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
   overflow: hidden;
 }
 
 .pageMeta {
   color: #8a6b3d;
-  font-size: 11px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .partsKicker {
@@ -564,7 +581,7 @@
 .bookCover {
   position: absolute;
   z-index: 10;
-  inset: 0 0 14px 0;
+  inset: 0 0 22px 0;
   display: block;
   color: inherit;
   text-decoration: none;
@@ -769,11 +786,11 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 8px 14px;
+  padding: 10px 18px;
   border-radius: 999px;
   background: linear-gradient(180deg, #e05a41, #c0392b 60%, #a93226);
   color: #fff6ec;
-  font-size: 11.5px;
+  font-size: 14px;
   font-weight: 800;
   letter-spacing: 0.2px;
   text-decoration: none;
@@ -856,37 +873,66 @@
 }
 
 /* --------------------------------------------------------------------------
-   5. THEME OVERRIDES (Magic, Pirate, Cyber)
+   5. THEME OVERRIDES (Forest, Pirate, Cyber)
    -------------------------------------------------------------------------- */
-:global(:root[data-theme="magic"]) .shelfBoard {
+:global(:root[data-theme="forest"]) .shelfBoard {
   background:
-    linear-gradient(180deg, rgba(255, 231, 190, 0.4), rgba(255, 231, 190, 0) 32%),
-    repeating-linear-gradient(90deg, rgba(30, 12, 60, 0.28) 0 2px, rgba(30, 12, 60, 0) 2px 11px),
-    linear-gradient(180deg, #6d4bb0, #4c2d8a 55%, #37206b);
+    repeating-linear-gradient(90deg, rgba(18, 35, 12, 0.2) 0 2px, rgba(18, 35, 12, 0) 2px 12px),
+    linear-gradient(180deg, #65452a, #49321e 48%, #302014);
+  box-shadow:
+    0 20px 28px -10px rgba(24, 38, 15, 0.6),
+    inset 0 -4px 0 rgba(20, 28, 12, 0.55),
+    inset 0 1px 0 rgba(247, 236, 201, 0.25);
 }
 
-:global(:root[data-theme="magic"]) .theme_all.worldTileActive {
-  background: linear-gradient(135deg, #3a2270, #241145);
-  border-color: #ffd56a;
-  box-shadow: 0 6px 18px #12082466;
+:global(:root[data-theme="forest"]) .shelfBoard::before {
+  background:
+    repeating-linear-gradient(90deg, rgba(18, 35, 12, 0.16) 0 1px, rgba(18, 35, 12, 0) 1px 14px),
+    linear-gradient(180deg, #8a6a3d, #65452a);
 }
 
-:global(:root[data-theme="magic"]) .theme_all.worldTileActive .worldLabel {
-  color: #fff6ea;
+:global(:root[data-theme="forest"]) .theme_all.worldTileActive {
+  background: linear-gradient(135deg, #f2f5df, #dcebcf);
+  border-color: #3f7a3a;
+  box-shadow: 0 6px 18px #2c3a1f26;
+}
+
+:global(:root[data-theme="forest"]) .theme_all.worldTileActive .worldLabel {
+  color: #2f5f2c;
 }
 
 :global(:root[data-theme="pirate"]) .shelfBoard {
   background:
-    linear-gradient(180deg, rgba(255, 231, 190, 0.4), rgba(255, 231, 190, 0) 32%),
-    repeating-linear-gradient(90deg, rgba(58, 33, 12, 0.3) 0 2px, rgba(58, 33, 12, 0) 2px 11px),
-    linear-gradient(180deg, #9a6a34, #7a4c22 55%, #5d3816);
+    repeating-linear-gradient(90deg, rgba(45, 38, 28, 0.2) 0 2px, rgba(45, 38, 28, 0) 2px 14px),
+    linear-gradient(180deg, #8c795c, #6b5b43 48%, #4d4030);
+  box-shadow:
+    0 20px 28px -10px rgba(45, 38, 28, 0.55),
+    inset 0 -4px 0 rgba(45, 38, 28, 0.48),
+    inset 0 1px 0 rgba(255, 243, 216, 0.35);
+}
+
+:global(:root[data-theme="pirate"]) .shelfBoard::before {
+  background:
+    repeating-linear-gradient(90deg, rgba(45, 38, 28, 0.14) 0 1px, rgba(45, 38, 28, 0) 1px 16px),
+    linear-gradient(180deg, #b7a583, #8c795c);
 }
 
 :global(:root[data-theme="cyber"]) .shelfBoard {
+  border: 1px solid rgba(120, 235, 255, 0.35);
   background:
-    linear-gradient(180deg, rgba(255, 207, 92, 0.25), rgba(255, 207, 92, 0) 32%),
-    repeating-linear-gradient(90deg, rgba(20, 16, 51, 0.5) 0 2px, rgba(20, 16, 51, 0) 2px 11px),
-    linear-gradient(180deg, #3a2f7a, #241d5c 55%, #171243);
+    repeating-linear-gradient(90deg, rgba(120, 235, 255, 0.1) 0 1px, rgba(120, 235, 255, 0) 1px 16px),
+    linear-gradient(180deg, rgba(54, 68, 96, 0.9), rgba(18, 25, 46, 0.96) 55%, #0d1328);
+  box-shadow:
+    0 20px 30px -10px rgba(0, 0, 0, 0.7),
+    0 0 18px rgba(80, 225, 255, 0.22),
+    inset 0 -3px 0 rgba(5, 10, 24, 0.8),
+    inset 0 1px 0 rgba(160, 245, 255, 0.45);
+}
+
+:global(:root[data-theme="cyber"]) .shelfBoard::before {
+  border: 1px solid rgba(120, 235, 255, 0.25);
+  background: linear-gradient(180deg, rgba(165, 230, 240, 0.35), rgba(54, 68, 96, 0.65));
+  box-shadow: inset 0 1px 0 rgba(200, 250, 255, 0.45);
 }
 
 :global(:root[data-theme="cyber"]) .theme_all.worldTileActive {
@@ -912,6 +958,18 @@
 /* --------------------------------------------------------------------------
    6. RESPONSIVE BREAKPOINTS
    -------------------------------------------------------------------------- */
+@media (max-width: 1100px) {
+  .booksGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .booksGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 960px) {
   .worldList {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1021,33 +1079,47 @@
   }
 
   .booksGrid {
-    --bw: 160px;
-    gap: 1.7rem 0.85rem;
+    gap: 2.2rem 0.9rem;
   }
 
   .shelfBoard {
-    right: -0.425rem;
-    left: -0.425rem;
-    height: 12px;
+    right: -0.5rem;
+    left: -0.5rem;
+    height: 20px;
   }
 
   .firstPage {
+    inset: 0 0 20px 0;
     gap: 6px;
-    padding: 10px 9px 9px;
+    padding: 10px 10px 10px 16px;
   }
 
-  .pageTitle {
-    font-size: 13.5px;
+  .bookCover {
+    inset: 0 0 20px 0;
+  }
+
+  .pageBookTitle {
+    font-size: 15px;
   }
 
   .pageArt {
-    width: 58%;
+    width: 100%;
+    height: 64px;
   }
 
   .pageText {
-    font-size: 10.5px;
+    font-size: 12px;
     -webkit-line-clamp: 2;
     line-clamp: 2;
+  }
+
+  .pageMeta {
+    font-size: 11px;
+  }
+
+  .pageCta {
+    padding: 8px 12px;
+    font-size: 12px;
   }
 
   .leafPart {
@@ -1114,7 +1186,7 @@
   }
 
   .bookCard {
-    max-width: 340px;
+    max-width: 280px;
     margin: 0 auto;
   }
 }

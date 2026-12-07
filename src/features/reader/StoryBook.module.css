@@ -637,48 +637,44 @@
   bottom: 11px;
 }
 
-:global(:root[data-theme="magic"]) .wrap {
-  --paper: #fff6ea;
-  --paper-deep: #f3e2c4;
-  --book-ink: #2c1848;
-  --book-muted: #6a5088;
-  --book-line: #e4c8f4;
-  --book-accent: #7a3ec8;
-  --book-detail: #8a62b0;
-  --page-growth: url("/art/iqro-stars-v1.svg");
+:global(:root[data-theme="forest"]) .wrap {
+  --paper: #fffaf0;
+  --paper-deep: #eee8ce;
+  --book-ink: #2c3a1f;
+  --book-muted: #6c7a52;
+  --book-line: #d8dfba;
+  --book-accent: #3f7a3a;
+  --book-detail: #7d9158;
+  --page-growth: url("/art/iqro-vines-v1.svg");
 }
 
-:global(:root[data-theme="magic"]) .shell {
+:global(:root[data-theme="forest"]) .shell {
   --cover-radius: 30px;
   --cover-inset: min(
     clamp(12px, 1.8vw, 22px),
     calc(var(--cover-radius) - var(--cover-border) - 8px)
   );
   --cover-border: 4px;
-  border: var(--cover-border) solid #ffd56a;
+  border: var(--cover-border) solid #c9a24e;
   background:
-    radial-gradient(circle at 18% 20%, #ffd56a66, transparent 20%),
-    radial-gradient(circle at 80% 78%, #ff8bd244, transparent 24%),
-    radial-gradient(circle at 62% 26%, #ffe7a8cc 0 1.4px, transparent 2.4px) 0 0 /
-      52px 52px,
-    radial-gradient(circle at 30% 72%, #ffffff8c 0 1.1px, transparent 2px) 0 0 /
-      74px 74px,
-    radial-gradient(circle at 50% 0%, #c084fc, #4c1d95 62%);
+    radial-gradient(circle at 18% 20%, #f7ecc966, transparent 22%),
+    radial-gradient(circle at 80% 78%, #a0bf5b55, transparent 26%),
+    radial-gradient(circle at 50% 0%, #6d9650, #36552c 68%);
   box-shadow:
-    0 34px 64px -24px #12081f,
-    0 0 30px #c084fc55,
-    inset 0 0 26px #1b0b33aa,
-    inset 0 2px 0 #ffe7a8;
+    0 34px 64px -24px #233318,
+    0 0 30px #a0bf5b33,
+    inset 0 0 26px #23331866,
+    inset 0 2px 0 #f7ecc9;
 }
 
-:global(:root[data-theme="magic"]) .shell::before {
+:global(:root[data-theme="forest"]) .shell::before {
   inset: 7px;
-  border: 2px solid #d2b76c88;
+  border: 2px solid #d8dfba88;
   border-radius: calc(var(--cover-radius) - 7px);
-  box-shadow: inset 0 0 0 4px #2a145855;
+  box-shadow: inset 0 0 0 4px #36552c44;
 }
 
-:global(:root[data-theme="magic"]) .shell::after {
+:global(:root[data-theme="forest"]) .shell::after {
   right: 16px;
   bottom: -7px;
   left: 16px;
@@ -690,22 +686,22 @@
     #f4e6c4 0 1px,
     #dcc79b 1px 3px
   );
-  box-shadow: 0 7px 14px #12081f66;
+  box-shadow: 0 7px 14px #23331855;
 }
 
-:global(:root[data-theme="magic"]) .faceContent {
+:global(:root[data-theme="forest"]) .faceContent {
   background:
-    radial-gradient(ellipse at 0% 0%, #e9d5ff66, transparent 40%),
-    radial-gradient(ellipse at 100% 100%, #ffd56a33, transparent 46%),
+    radial-gradient(ellipse at 0% 0%, #e2efcf66, transparent 40%),
+    radial-gradient(ellipse at 100% 100%, #f7ecc955, transparent 46%),
     var(--paper);
 }
 
-:global(:root[data-theme="magic"]) .scene {
-  --scene-glow: #c084fc;
-  --scene-spark: #ffd56a;
+:global(:root[data-theme="forest"]) .scene {
+  --scene-glow: #a0bf5b;
+  --scene-spark: #d9a531;
 }
 
-:global(:root[data-theme="magic"]) .sceneHalo {
+:global(:root[data-theme="forest"]) .sceneHalo {
   background:
     radial-gradient(ellipse at 30% 35%, #f6d27960, transparent 55%),
     radial-gradient(ellipse at 70% 70%, #a0bf5b70, transparent 65%);
@@ -807,9 +803,9 @@
   background: linear-gradient(135deg, transparent 47%, #e8cf9e70 49%);
 }
 
-:global(:root[data-theme="magic"]) .pageTrim::before,
+:global(:root[data-theme="forest"]) .pageTrim::before,
 :global(:root[data-theme="pirate"]) .pageTrim::before,
-:global(:root[data-theme="magic"]) .pageTrim::after,
+:global(:root[data-theme="forest"]) .pageTrim::after,
 :global(:root[data-theme="pirate"]) .pageTrim::after {
   position: absolute;
   width: clamp(50px, 8vw, 105px);
@@ -829,9 +825,9 @@
   transform: rotate(180deg);
 }
 
-:global(:root[data-theme="magic"]) .faceContent:has(.prose) .pageTrim::before,
+:global(:root[data-theme="forest"]) .faceContent:has(.prose) .pageTrim::before,
 :global(:root[data-theme="pirate"]) .faceContent:has(.prose) .pageTrim::before,
-:global(:root[data-theme="magic"]) .faceContent:has(.prose) .pageTrim::after,
+:global(:root[data-theme="forest"]) .faceContent:has(.prose) .pageTrim::after,
 :global(:root[data-theme="pirate"]) .faceContent:has(.prose) .pageTrim::after {
   width: 34px;
 }
@@ -1001,7 +997,7 @@
   }
 
   .shell,
-  :global(:root[data-theme="magic"]) .shell,
+  :global(:root[data-theme="forest"]) .shell,
   :global(:root[data-theme="pirate"]) .shell,
   :global(:root[data-theme="cyber"]) .shell {
     --cover-radius: 24px;
@@ -1108,9 +1104,9 @@
 }
 
 @media (max-width: 719px) {
-  :global(:root[data-theme="magic"]) .faceContent.mobilePage .pageTrim::before,
+  :global(:root[data-theme="forest"]) .faceContent.mobilePage .pageTrim::before,
   :global(:root[data-theme="pirate"]) .faceContent.mobilePage .pageTrim::before,
-  :global(:root[data-theme="magic"]) .faceContent.mobilePage .pageTrim::after,
+  :global(:root[data-theme="forest"]) .faceContent.mobilePage .pageTrim::after,
   :global(:root[data-theme="pirate"]) .faceContent.mobilePage .pageTrim::after {
     width: 24px;
     height: 33%;

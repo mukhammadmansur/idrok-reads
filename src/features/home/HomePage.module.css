@@ -547,34 +547,34 @@
 /* --------------------------------------------------------------------------
    6. WORLD OVERRIDES — keep cards inside each magical world
    -------------------------------------------------------------------------- */
-:global(:root[data-theme="magic"]) .heroSpotlight {
-  background: linear-gradient(135deg, #2c1856, #1c0f3d);
-  border-color: #ffd56a55;
+:global(:root[data-theme="forest"]) .heroSpotlight {
+  background: linear-gradient(135deg, #fbf8ec, #edf2d9);
+  border-color: #a4ba80;
   box-shadow:
-    0 10px 30px #12082499,
-    0 0 26px #7a4cff22;
+    0 10px 30px #2c3a1f22,
+    0 0 26px #d9a5311f;
 }
 
-:global(:root[data-theme="magic"]) .heroArtWrap {
-  background: #221048;
+:global(:root[data-theme="forest"]) .heroArtWrap {
+  background: #e6edd2;
 }
 
-:global(:root[data-theme="magic"]) .heroTitle {
-  color: #fff6ea;
+:global(:root[data-theme="forest"]) .heroTitle {
+  color: #2c3a1f;
 }
 
-:global(:root[data-theme="magic"]) .heroSubtitle {
-  color: #e6d4b8;
+:global(:root[data-theme="forest"]) .heroSubtitle {
+  color: #4c5c37;
 }
 
-:global(:root[data-theme="magic"]) .heroMeta {
-  color: #ffd56a;
+:global(:root[data-theme="forest"]) .heroMeta {
+  color: #3f7a3a;
 }
 
-:global(:root[data-theme="magic"]) .heroBadge {
-  background: #2c1856d9;
-  border-color: #ffd56a66;
-  color: #ffe7a8;
+:global(:root[data-theme="forest"]) .heroBadge {
+  background: #fbf8ecd9;
+  border-color: #a4ba80;
+  color: #2f5f2c;
 }
 
 :global(:root[data-theme="cyber"]) .heroSpotlight {
@@ -612,7 +612,7 @@
   border-color: #e2a32288;
 }
 
-:global(:root[data-theme="magic"]) .heroCta,
+:global(:root[data-theme="forest"]) .heroCta,
 :global(:root[data-theme="cyber"]) .heroCta,
 :global(:root[data-theme="pirate"]) .heroCta {
   background: var(--accent);
@@ -620,13 +620,13 @@
   box-shadow: 0 6px 16px #0002;
 }
 
-:global(:root[data-theme="magic"]) .heroSpotlight:hover .heroCta,
+:global(:root[data-theme="forest"]) .heroSpotlight:hover .heroCta,
 :global(:root[data-theme="cyber"]) .heroSpotlight:hover .heroCta,
 :global(:root[data-theme="pirate"]) .heroSpotlight:hover .heroCta {
   background: var(--accent-hover);
 }
 
-:global(:root[data-theme="magic"]) .quizTeaser,
+:global(:root[data-theme="forest"]) .quizTeaser,
 :global(:root[data-theme="cyber"]) .quizTeaser,
 :global(:root[data-theme="pirate"]) .quizTeaser {
   background: var(--surface);
@@ -634,19 +634,19 @@
   color: var(--ink);
 }
 
-:global(:root[data-theme="magic"]) .quizTeaserText h2,
+:global(:root[data-theme="forest"]) .quizTeaserText h2,
 :global(:root[data-theme="cyber"]) .quizTeaserText h2,
 :global(:root[data-theme="pirate"]) .quizTeaserText h2 {
   color: var(--ink);
 }
 
-:global(:root[data-theme="magic"]) .quizTeaserText p,
+:global(:root[data-theme="forest"]) .quizTeaserText p,
 :global(:root[data-theme="cyber"]) .quizTeaserText p,
 :global(:root[data-theme="pirate"]) .quizTeaserText p {
   color: var(--ink-soft);
 }
 
-:global(:root[data-theme="magic"]) .quizIconBox,
+:global(:root[data-theme="forest"]) .quizIconBox,
 :global(:root[data-theme="cyber"]) .quizIconBox,
 :global(:root[data-theme="pirate"]) .quizIconBox {
   background: var(--accent);
@@ -654,7 +654,7 @@
   box-shadow: 0 4px 12px #0003;
 }
 
-:global(:root[data-theme="magic"]) .quizTeaserCta,
+:global(:root[data-theme="forest"]) .quizTeaserCta,
 :global(:root[data-theme="cyber"]) .quizTeaserCta,
 :global(:root[data-theme="pirate"]) .quizTeaserCta {
   background: var(--accent);
@@ -662,13 +662,17 @@
   box-shadow: 0 4px 12px #0002;
 }
 
-:global(:root[data-theme="magic"]) .quizTeaserCta:hover,
+:global(:root[data-theme="forest"]) .quizTeaserCta:hover,
 :global(:root[data-theme="cyber"]) .quizTeaserCta:hover,
 :global(:root[data-theme="pirate"]) .quizTeaserCta:hover {
   background: var(--accent-hover);
 }
 
-:global(:root[data-theme="magic"]) .videoBadge,
+:global(:root[data-theme="forest"]) .videoBadge {
+  background: #e2efcf;
+  color: #2f5f2c;
+}
+
 :global(:root[data-theme="cyber"]) .videoBadge {
   background: #34295f;
   color: #ffe7a8;

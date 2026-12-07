@@ -1,6 +1,6 @@
 export type ThemeId =
   | "classic"
-  | "magic"
+  | "forest"
   | "cyber"
   | "pirate"
   | "kitty"

@@ -48,18 +48,17 @@ body {
   transition: opacity 500ms ease;
 }
 
-:root[data-theme="magic"] .ambient-background,
 :root[data-theme="cyber"] .ambient-background,
 :root[data-theme="ghost"] .ambient-background {
   opacity: 0.58;
 }
 
-:root[data-theme="magic"] body {
-  background: #120a28;
+:root[data-theme="forest"] body {
+  background: #b8d2a0;
 }
 
-:root[data-theme="magic"] {
-  --ambient-image: url("/art/ambient-magic.webp");
+:root[data-theme="forest"] {
+  --ambient-image: url("/art/ambient-forest.webp");
 }
 
 :root[data-theme="pirate"] body {

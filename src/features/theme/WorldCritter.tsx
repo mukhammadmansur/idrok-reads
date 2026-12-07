@@ -14,7 +14,7 @@ interface WorldCritterProps {
 }
 
 export const WORLD_MASCOT: Record<CritterWorld, string> = {
-  magic: "/art/worlds/mascot-owl.jpg",
+  forest: "/art/worlds/mascot-owl.jpg",
   pirate: "/art/worlds/mascot-crow.jpg",
   cyber: "/art/worlds/mascot-cat.jpg",
   kitty: "/art/worlds/mascot-kitty.jpg",

@@ -447,7 +447,7 @@
   }
 }
 
-:global(:root[data-theme="magic"]) .shell,
+:global(:root[data-theme="forest"]) .shell,
 :global(:root[data-theme="pirate"]) .shell,
 :global(:root[data-theme="cyber"]) .shell,
 :global(:root[data-theme="kitty"]) .shell,
@@ -455,19 +455,9 @@
   background: transparent;
 }
 
-:global(:root[data-theme="magic"]) .sidebar {
-  background:
-    url("/art/iqro-stars-v1.svg") left top / 72px auto no-repeat,
-    #2a1458;
-  border-right-color: #ffd56a55;
-}
-
-/* Sehrgar olami: keep the sidebar's small labels clearly legible
-   (≥4.5:1) on the dark violet background. */
-:global(:root[data-theme="magic"]) .sideLabel,
-:global(:root[data-theme="magic"]) .parentAction,
-:global(:root[data-theme="magic"]) .sideProfileCopy small {
-  color: #efe3c8;
+:global(:root[data-theme="forest"]) .sidebar {
+  background: linear-gradient(170deg, #f7f4e4f2, #e7eed4f2);
+  border-right-color: #a4ba80;
 }
 
 :global(:root[data-theme="pirate"]) .sidebar {
@@ -483,21 +473,24 @@
   box-shadow: 1px 0 24px #f27fb21f;
 }
 
-:global(:root[data-theme="cyber"]) .brandMark,
-:global(:root[data-theme="magic"]) .brandMark {
+:global(:root[data-theme="cyber"]) .brandMark {
   border-color: #ffcf5c70;
   background: linear-gradient(145deg, #322a6e, #141033);
   box-shadow: 0 0 16px #ffcf5c22;
 }
 
-:global(:root[data-theme="magic"]) .brandMark {
-  border-color: #ffd56a88;
-  box-shadow: 0 0 16px #ffd56a33;
+:global(:root[data-theme="forest"]) .brandMark {
+  border-color: #a4ba80;
+  background: linear-gradient(145deg, #eef3dc, #dbe7c2);
+  box-shadow: 0 0 16px #3f7a3a22;
 }
 
-:global(:root[data-theme="cyber"]) .navLink.active,
-:global(:root[data-theme="magic"]) .navLink.active {
+:global(:root[data-theme="cyber"]) .navLink.active {
   box-shadow: inset 0 0 0 1px #ffcf5c40;
+}
+
+:global(:root[data-theme="forest"]) .navLink.active {
+  box-shadow: inset 0 0 0 1px #3f7a3a40;
 }
 
 /* Narrow Android phones: keep the header inside the viewport. */

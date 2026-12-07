@@ -11,8 +11,8 @@
   filter: drop-shadow(0 18px 16px #00000040);
 }
 
-.root[data-world="magic"] {
-  filter: drop-shadow(0 18px 18px #2a126055) drop-shadow(0 0 22px #7a4cff33);
+.root[data-world="forest"] {
+  filter: drop-shadow(0 18px 18px #2f4a1f45) drop-shadow(0 0 22px #d9a53133);
 }
 
 .root[data-world="pirate"] {

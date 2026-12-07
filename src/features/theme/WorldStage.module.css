@@ -18,7 +18,7 @@
   animation: drift 34s ease-in-out infinite alternate;
 }
 
-.stage[data-world="magic"] .backdrop {
+.stage[data-world="forest"] .backdrop {
   object-position: center 42%;
 }
 
@@ -43,15 +43,15 @@
   inset: 0;
 }
 
-.stage[data-world="magic"] .scrim {
+.stage[data-world="forest"] .scrim {
   background:
     radial-gradient(
       130% 100% at 50% 46%,
-      transparent 42%,
-      #12081f40 78%,
-      #12081fa8 100%
+      transparent 44%,
+      #2f4a1f26 78%,
+      #2f4a1f59 100%
     ),
-    linear-gradient(180deg, #12081f33 0%, transparent 22%);
+    linear-gradient(180deg, #f7ecc926 0%, transparent 24%);
 }
 
 .stage[data-world="pirate"] .scrim {
@@ -140,7 +140,7 @@
   animation: shooting 11s ease-in infinite;
 }
 
-.stage[data-world="magic"] .shooting {
+.stage[data-world="forest"] .shooting {
   opacity: 0;
 }
 

@@ -1,9 +1,9 @@
-import { Anchor, Cat, Ghost, Orbit, Sparkles, Sun } from "lucide-react";
+import { Anchor, Cat, Ghost, Orbit, Sparkles, Sun, TreePine } from "lucide-react";
 import type { ThemeId } from "../../content";
 
 const glyphs = {
   classic: Sun,
-  magic: Sparkles,
+  forest: TreePine,
   cyber: Orbit,
   pirate: Anchor,
   kitty: Cat,

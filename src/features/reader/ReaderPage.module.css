@@ -433,8 +433,8 @@
   color: var(--accent);
 }
 
-:global(:root[data-theme="magic"]) .reader,
-:global(:root[data-theme="magic"]) .done,
+:global(:root[data-theme="forest"]) .reader,
+:global(:root[data-theme="forest"]) .done,
 :global(:root[data-theme="pirate"]) .reader,
 :global(:root[data-theme="pirate"]) .done,
 :global(:root[data-theme="cyber"]) .reader,

@@ -4,7 +4,7 @@ import { useProgress } from "../../lib/context";
 import styles from "./WorldStage.module.css";
 
 const BACKDROPS: Record<Exclude<ThemeId, "classic">, string> = {
-  magic: "/art/worlds/magic-room.jpg",
+  forest: "/art/ambient-forest.webp",
   pirate: "/art/worlds/pirate-sea.jpg",
   cyber: "/art/worlds/space-nebula.jpg",
   kitty: "/art/worlds/kitty-garden.jpg",
@@ -21,7 +21,7 @@ export function WorldStage() {
     <div className={styles.stage} data-world={world} aria-hidden="true">
       <img className={styles.backdrop} src={BACKDROPS[world]} alt="" />
       <span className={styles.scrim} />
-      {(world === "magic" || world === "cyber" || world === "kitty") && (
+      {(world === "forest" || world === "cyber" || world === "kitty") && (
         <>
           <span className={`${styles.sparkle} ${styles.sparkleA}`} />
           <span className={`${styles.sparkle} ${styles.sparkleB}`} />

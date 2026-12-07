@@ -891,6 +891,107 @@
           "explanation": "Haqiqiy xazina — kitoblar, xaritalar va teleskop edi."
         }
       ]
+    },
+    {
+      "id": "soya-quyoncha",
+      "slug": "soya-quyoncha",
+      "title": "Soyasini yo‘qotgan quyoncha",
+      "subtitle": "Yorug‘lik va soyaning ajoyib siri",
+      "description": "Kichkina Momiq quyosh botganda o‘z soyasi g‘oyib bo‘lganini ko‘rib, uni «o‘g‘irlab ketishdi» deb o‘ylaydi. O‘rmon bo‘ylab sarguzashtga chiqqan quyoncha do‘stlari yordamida yorug‘lik va soyaning ajoyib sirini kashf etadi.",
+      "cover": "/art/worlds/cover-soya-quyoncha-v1.webp",
+      "age": [4, 7],
+      "minutes": 6,
+      "category": "Ertaklar",
+      "reward": "Ziyrak izquvar",
+      "status": "published",
+      "pages": [
+        {
+          "text": "Kichkina quyoncha Momiq har kuni o‘z soyasi bilan quvlashmachoq o‘ynardi. U qayerga yugursa — soyasi ham orqasidan chopar, qulog‘ini qimirlatsa — soyasi ham takrorlardi. Kechga yaqin, quyosh ufqqa bosh qo‘yganda, o‘tloqdagi uzun, cho‘zilgan soyasiga Momiq ajablanib, quvonch bilan qarab turardi.",
+          "image": "/art/picture-soya-shadow-play.webp",
+          "alt": "Momiq quyoncha kechqun o‘tloqda uzun soyasi bilan quvnoq o‘ynayapti."
+        },
+        {
+          "text": "Quyosh tog‘lar ortiga butunlay botib, osmon qorayishi bilan Momiq yerga qaradi — soyasi yo‘q edi! U chapga sakradi, o‘ngga aylandi, o‘tlar orasini titdi. «Voy-dod! Soyamni kimdir o‘g‘irlab ketibdi!» — deb xavotirga tushdi u.",
+          "image": "/art/picture-soya-shadow-gone.webp",
+          "alt": "Quyosh botgach Momiq yerda soyasi yo‘qolganini hayrat va xavotir bilan ko‘rayapti."
+        },
+        {
+          "text": "Momiq soyasini izlab o‘rmonga yugurdi va savatida olma ko‘tarib ketayotgan Tipratikanga duch keldi. «Tipratikan aka, mening uzun quloqli soyamni ko‘rmadingizmi?» — deb so‘radi u. Tipratikan oyoqlari ostiga qarab kulib qo‘ydi: «Iya, qara, mening soyam ham g‘oyib bo‘libdi-ku!»",
+          "image": "/art/picture-soya-hedgehog.webp",
+          "alt": "Momiq olma savatli Tipratikan bilan qorong‘u o‘rmon yo‘lida suhbatlashayapti."
+        },
+        {
+          "text": "Keyin u barg ustida skripka chalayotgan Chigirtkadan so‘radi. Chigirtka torlarini ohista chertib dedi: «Soyalar qorong‘ida yashirinib oladi, Momiqjon. Agar sirini bilmoqchi bo‘lsang, eng baland chinordagi dono Boyo‘g‘lidan so‘ra!»",
+          "image": "/art/picture-soya-grasshopper.webp",
+          "alt": "Yashil bargda skripka chalayotgan Chigirtka Momiqga yo‘l ko‘rsatayapti."
+        },
+        {
+          "text": "Momiq chinor tagiga borib, katta ko‘zli Boyo‘g‘liga dardini aytdi. Boyo‘g‘li muloyim jilmaydi: «Hech kim soyangni o‘g‘irlamagan, kichkintoy. Soya — yorug‘likning do‘sti. Quyosh dam olgani ketganda, soyalar ham dam oladi. Xohlasang, senga bir mo‘jiza ko‘rsataman!»",
+          "image": "/art/picture-soya-owl.webp",
+          "alt": "Katta chinor tagidagi dono Boyo‘g‘li Momiqga iliq jilmayib gapirayapti."
+        },
+        {
+          "text": "Boyo‘g‘li shoxdagi mitti sariq fonusni yoqib yubordi. Shu zahoti daraxt tanasida Momiqning ulkan, bir qulog‘i bukilgan soyasi paydo bo‘ldi! Momiq quvonchdan chapak chalib sakradi — soyasi ham u bilan birga raqsga tushdi.",
+          "image": "/art/picture-soya-lantern.webp",
+          "alt": "Yonigan fonus nurida daraxt tanasida Momiqning ulkan soyasi paydo bo‘lyapti."
+        },
+        {
+          "text": "Qalbi quvonchga to‘lgan Momiq o‘rmonning mayin maysalari ustiga, issiq iniga qaytdi. U ko‘zlarini yumarkan, endi bilardi: ertaga ertalab quyosh uyg‘onganda, uning eng yaqin, uzun quloqli do‘sti — soyasi ham albatta yoniga qaytib keladi. Momiq osuda va baxtli uxlardi.",
+          "image": "/art/picture-soya-sleep.webp",
+          "alt": "Momiq mayin o‘t va gullar orasidagi issiq inida baxtli uyquda."
+        },
+        {
+          "text": "Ertalab o‘rmon ufqidan zarrin quyosh mo‘raladi. Momiq ko‘zlarini ochib, tashqariga otilib chiqdi. Mo‘jizani qara! Uning mitti oyoqlari ostida o‘sha qadrdon, uzun quloqli soyamiz yana quvnoq sakrab turardi. Ular quchoqlashgandek bo‘ldilar va birgalikda yangi kun sari chopib ketishdi.",
+          "image": "/art/picture-soya-sunrise.webp",
+          "alt": "Ertalab quyosh nurida Momiq soyasi bilan quvonchli o‘ynab ketmoqda."
+        }
+      ],
+      "quiz": [
+        {
+          "id": "soya-1",
+          "prompt": "Momiq nima uchun xavotirga tushdi?",
+          "options": [
+            "Soyasi yo‘qolib qoldi",
+            "Qulog‘i og‘rib qoldi",
+            "Sevimli savati yo‘qoldi"
+          ],
+          "answer": 0,
+          "explanation": "Quyosh botgach Momiqning soyasi g‘oyib bo‘ldi va u uni izlashga otlandi."
+        },
+        {
+          "id": "soya-2",
+          "prompt": "Soyaning sirini kim tushuntirdi?",
+          "options": [
+            "Chigirtka",
+            "Dono Boyo‘g‘li",
+            "Tipratikan"
+          ],
+          "answer": 1,
+          "explanation": "Dono Boyo‘g‘li soya yorug‘likning do‘sti ekanligini aytdi."
+        },
+        {
+          "id": "soya-3",
+          "prompt": "Fonus yoqqanda nima paydo bo‘ldi?",
+          "options": [
+            "Momiqning soyasi",
+            "Katta yulduz",
+            "Yangi do‘st"
+          ],
+          "answer": 0,
+          "explanation": "Fonus nuri daraxt tanasida Momiqning ulkan soyasini ko‘rsatdi."
+        },
+        {
+          "id": "soya-4",
+          "prompt": "Momiqning soyasi qachon qaytib keldi?",
+          "options": [
+            "Tungi o‘yinda",
+            "Yomg‘ir yog‘ganda",
+            "Ertalab quyosh chiqqanda"
+          ],
+          "answer": 2,
+          "explanation": "Quyosh tongda qaytgach, Momiqning soyasi ham yana paydo bo‘ldi."
+        }
+      ]
     }
   ],
   "generalQuiz": [

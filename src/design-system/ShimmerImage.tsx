@@ -28,10 +28,11 @@ export function ShimmerImage({
   onLoad?: (size: { naturalWidth: number; naturalHeight: number }) => void;
 }) {
   const [loaded, setLoaded] = useState(false);
+  const [fallback, setFallback] = useState(false);
   return (
     <span className={`${styles.frame} ${frameClassName ?? ""}`}>
       <img
-        src={src}
+        src={fallback ? src.replace(/\.webp$/, ".jpg") : src}
         alt={alt}
         draggable={draggable}
         decoding="async"
@@ -47,6 +48,10 @@ export function ShimmerImage({
             naturalWidth: event.currentTarget.naturalWidth,
             naturalHeight: event.currentTarget.naturalHeight,
           });
+        }}
+        onError={() => {
+          if (!fallback && src.endsWith(".webp")) setFallback(true);
+          else setLoaded(true);
         }}
       />
     </span>

@@ -315,38 +315,20 @@
 }
 
 .booksGrid {
-  --bw: clamp(150px, 16.5vw, 225px);
+  --bw: 220px;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 2.6rem 1.15rem;
+  gap: 2.4rem 1.2rem;
 }
 
+/* Har bir kitob qattiq o‘lchamda — hover'da kengaymaydi, qo‘shnilar surilmaydi. */
 .bookCard {
   position: relative;
-  flex: 1 1 22%;
-  max-width: 320px;
-  min-width: 150px;
+  flex: 0 0 var(--bw);
+  width: var(--bw);
   text-decoration: none;
   color: inherit;
-  transition: flex-basis 0.55s cubic-bezier(0.3, 0.8, 0.25, 1);
-}
-
-.bookOpen {
-  flex-basis: 38%;
-  max-width: none;
-  flex-shrink: 0;
-  z-index: 6;
-}
-
-@media (hover: hover) {
-  .bookCard:hover,
-  .bookCard:focus-within {
-    flex-basis: 38%;
-    max-width: none;
-    flex-shrink: 0;
-    z-index: 6;
-  }
 }
 
 /* Premium kitoblar oltin nur bilan, tugallanganlar yashil nur bilan porlaydi */
@@ -368,8 +350,9 @@
    -------------------------------------------------------------------------- */
 .stage {
   position: relative;
-  height: calc(var(--bw) * 1.3333 + 16px);
-  perspective: 1400px;
+  width: var(--bw);
+  height: calc(var(--bw) * 1.409 + 14px);
+  perspective: 1200px;
 }
 
 /* Yog‘och tokcha — qator bo‘ylab uzluksiz ko‘rinadigan taxta. */
@@ -391,219 +374,52 @@
     inset 0 1px 0 rgba(255, 235, 200, 0.4);
 }
 
-/* Tik turgan kitob — yengil 3D burilish bilan. */
-.standing {
-  --d: 32px;
+/* Birinchi sahifa — pastki qatlam, harakatlanmaydi. */
+.firstPage {
   position: absolute;
-  z-index: 2;
-  bottom: 14px;
-  left: 50%;
-  width: min(var(--bw), 92%);
-  aspect-ratio: 3 / 4;
-  transform-origin: 50% 100%;
-  transform: translateX(-50%) rotateX(4deg) rotateY(var(--tilt, 0deg));
-  transform-style: preserve-3d;
-  transition:
-    transform 0.6s cubic-bezier(0.3, 0.8, 0.25, 1),
-    left 0.6s cubic-bezier(0.3, 0.8, 0.25, 1),
-    opacity 0.32s ease;
-}
-
-.bookCard:nth-child(odd) .standing {
-  --tilt: -8deg;
-}
-
-.bookCard:nth-child(even) .standing {
-  --tilt: 7deg;
-}
-
-.bookCard:nth-child(3n) .standing {
-  --tilt: -3deg;
-}
-
-/* Kitobning tokchadagi soyasi. */
-.standing::after {
-  position: absolute;
-  z-index: -1;
-  right: 3%;
-  bottom: -10px;
-  left: 3%;
-  height: 12px;
-  background: radial-gradient(50% 50% at 50% 50%, rgba(40, 24, 8, 0.42), transparent 72%);
-  filter: blur(2px);
-  content: "";
-}
-
-/* Varaqlar bloki — o‘ng qirra (fore-edge), 90° burilganda yuzlanadi. */
-.bookPages {
-  position: absolute;
-  top: 2px;
-  bottom: 2px;
-  right: calc(var(--d) / -2);
-  width: var(--d);
-  border-radius: 2px;
-  background:
-    linear-gradient(90deg, rgba(48, 32, 14, 0.34), #fffaf0 30%, #f1e5ca 78%, #d7c59e),
-    repeating-linear-gradient(90deg, rgba(120, 95, 55, 0.16) 0 1px, transparent 1px 3px);
-  transform: rotateY(90deg);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  pointer-events: none;
-}
-
-/* Kitob qutisining qolgan qirralari — haqiqiy qalinlik. */
-.faceSpine {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc(var(--d) / -2);
-  width: var(--d);
-  background:
-    repeating-linear-gradient(180deg, rgba(255, 235, 200, 0.12) 0 2px, transparent 2px 26px),
-    linear-gradient(90deg, #171310, #3d2c1c 45%, #241a10);
-  transform: rotateY(-90deg);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  pointer-events: none;
-}
-
-.faceTop {
-  position: absolute;
-  top: calc(var(--d) / -2);
-  right: 2px;
-  left: 2px;
-  height: var(--d);
-  background: repeating-linear-gradient(90deg, #fffaf0 0 2px, #e8dcc0 2px 3px);
-  transform: rotateX(90deg);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  pointer-events: none;
-}
-
-.faceBottom {
-  position: absolute;
-  right: 2px;
-  bottom: calc(var(--d) / -2);
-  left: 2px;
-  height: var(--d);
-  background: linear-gradient(90deg, #241a10, #3d2c1c 50%, #241a10);
-  transform: rotateX(-90deg);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  pointer-events: none;
-}
-
-.faceBack {
-  position: absolute;
-  inset: 0;
-  border-radius: 8px 3px 3px 8px;
-  background: linear-gradient(180deg, #232a2e, #161b1e);
-  transform: rotateY(180deg) translateZ(calc(var(--d) / 2));
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  pointer-events: none;
-}
-
-/* Ochiq kitob — burilgan kitob o‘ngidan varaqlar yoyilgandek ochiladi. */
-.spread {
-  position: absolute;
-  z-index: 3;
-  top: 5px;
-  right: 0;
-  bottom: 14px;
-  left: calc(min(var(--bw), 92%) * 0.55);
+  z-index: 0;
+  inset: 0 0 14px 0;
   display: flex;
-  opacity: 0;
-  pointer-events: none;
-  transform: rotateY(-84deg) scale(0.94);
-  transform-origin: left center;
-  transition:
-    transform 0.55s cubic-bezier(0.3, 0.8, 0.25, 1) 0.06s,
-    opacity 0.3s ease 0.06s;
-  filter: drop-shadow(0 16px 20px rgba(40, 24, 8, 0.32));
-}
-
-.bookOpen .spread {
-  opacity: 1;
-  pointer-events: auto;
-  transform: rotateY(-4deg) scale(1);
-}
-
-/* Kitob 90° ga chapga buriladi — qalinlik va varaqlar qatlami ko‘rinadi. */
-.bookOpen .standing {
-  left: 4%;
-  transform: translateX(0) rotateX(4deg) rotateY(-76deg);
-}
-
-/* Muqova qisman ochiladi — ichki sahifa ko‘rinib qoladi. */
-.bookOpen .coverFace {
-  transform: translateZ(calc(var(--d) / 2)) rotateY(-2deg);
-}
-
-@media (hover: hover) {
-  .bookCard:hover .spread,
-  .bookCard:focus-within .spread {
-    opacity: 1;
-    pointer-events: auto;
-    transform: rotateY(-4deg) scale(1);
-  }
-
-  .bookCard:hover .standing,
-  .bookCard:focus-within .standing {
-    left: 4%;
-    transform: translateX(0) rotateX(4deg) rotateY(-76deg);
-  }
-
-  .bookCard:hover .coverFace,
-  .bookCard:focus-within .coverFace {
-    transform: translateZ(calc(var(--d) / 2)) rotateY(-2deg);
-  }
-}
-
-.pageLeft,
-.pageRight {
-  display: flex;
-  flex: 1;
   flex-direction: column;
   align-items: center;
   gap: 7px;
-  min-width: 0;
   padding: 14px 12px 12px;
   overflow: hidden;
   text-align: center;
+  border-radius: 3px 8px 8px 3px;
   background:
-    radial-gradient(circle at 50% 0%, rgba(120, 90, 40, 0.07), transparent 60%),
-    linear-gradient(180deg, #fdf8ea, #f6ecd6);
+    radial-gradient(circle at 50% 0%, rgba(120, 90, 40, 0.06), transparent 60%),
+    linear-gradient(180deg, #fdf8ee, #f4ead3);
+  box-shadow:
+    inset 0 0 0 1px rgba(120, 92, 48, 0.2),
+    inset 12px 0 16px -12px rgba(40, 28, 12, 0.35),
+    0 10px 18px -10px rgba(40, 24, 8, 0.4);
 }
 
-.pageLeft {
-  border-radius: 6px 2px 2px 6px;
-  box-shadow:
-    inset -12px 0 16px -12px rgba(40, 28, 12, 0.5),
-    inset 0 0 0 1px rgba(120, 92, 48, 0.18);
+/* Sarlavha + rasm + matn — batafsil sahifaga olib boradi. */
+.pageDetails {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 0;
   color: inherit;
   text-decoration: none;
 }
 
-.pageRight {
-  border-radius: 2px 6px 6px 2px;
-  box-shadow:
-    inset 12px 0 16px -12px rgba(40, 28, 12, 0.5),
-    inset 0 0 0 1px rgba(120, 92, 48, 0.18);
-  justify-content: center;
+/* Muqova ochilishi — faqat yon qirra chap o‘q atrofida 90° ga buriladi. */
+.bookOpen .bookCover {
+  transform: rotateY(-82deg);
+  pointer-events: none;
 }
 
-/* Ikkala sahifa orasidagi buklam. */
-.gutter {
-  flex: none;
-  width: 10px;
-  background: linear-gradient(
-    90deg,
-    rgba(90, 66, 34, 0.32),
-    rgba(90, 66, 34, 0.08) 45%,
-    rgba(90, 66, 34, 0.08) 55%,
-    rgba(90, 66, 34, 0.32)
-  );
+@media (hover: hover) {
+  .bookCard:hover .bookCover,
+  .bookCard:focus-within .bookCover {
+    transform: rotateY(-82deg);
+    pointer-events: none;
+  }
 }
 
 .pageTitle {
@@ -621,7 +437,7 @@
 }
 
 .pageArt {
-  width: 72%;
+  width: 60%;
   overflow: hidden;
   border: 1px solid rgba(120, 92, 48, 0.35);
   border-radius: 8px;
@@ -643,42 +459,15 @@
   text-align: left;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 5;
-  line-clamp: 5;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-}
-
-.pageSquiggle {
-  margin-top: auto;
-  width: 46px;
-  height: 6px;
-  background: radial-gradient(circle at 3px 3px, rgba(120, 92, 48, 0.55) 1.4px, transparent 1.6px)
-    0 0 / 8px 6px repeat-x;
-}
-
-.medal {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #ffe9a8, #f5b301 68%, #d98f00);
-  color: #6b4a00;
-  box-shadow: 0 3px 8px rgba(217, 143, 0, 0.4);
 }
 
 .pageMeta {
   color: #8a6b3d;
   font-size: 11px;
   font-weight: 800;
-}
-
-.pageReward {
-  margin-top: auto;
-  color: #8a6b3d;
-  font-size: 10.5px;
-  font-style: italic;
 }
 
 .partsKicker {
@@ -689,16 +478,16 @@
   text-transform: uppercase;
 }
 
-.pageRight .leafParts {
+.firstPage .leafParts {
   width: 100%;
 }
 
 .spreadClose {
   position: absolute;
-  z-index: 4;
+  z-index: 20;
   top: 6px;
   right: 7px;
-  display: grid;
+  display: none;
   place-items: center;
   width: 24px;
   height: 24px;
@@ -709,9 +498,9 @@
   cursor: pointer;
 }
 
-@media (hover: hover) {
-  .spreadClose {
-    display: none;
+@media (hover: none) {
+  .bookOpen .spreadClose {
+    display: grid;
   }
 }
 
@@ -771,14 +560,17 @@
   font-weight: 900;
 }
 
-/* Muqova — tik kitobning yuzi. */
+/* Muqova — yopiq holatda sahifani yopadi; chap qirra atrofida ochiladi. */
 .bookCover {
   position: absolute;
-  inset: 0;
+  z-index: 10;
+  inset: 0 0 14px 0;
   display: block;
   color: inherit;
   text-decoration: none;
+  transform-origin: left center;
   transform-style: preserve-3d;
+  transition: transform 0.5s ease-out;
   cursor: pointer;
 }
 
@@ -793,12 +585,10 @@
   inset: 0;
   overflow: hidden;
   border: 1px solid rgba(18, 12, 7, 0.5);
+  border-right: 4px solid rgba(120, 66, 18, 0.2);
   border-radius: 3px 8px 8px 3px;
   background: #26352f;
-  box-shadow: 0 10px 18px -12px rgba(20, 14, 8, 0.5);
-  transform: translateZ(calc(var(--d) / 2));
-  transform-origin: left center;
-  transition: transform 0.6s cubic-bezier(0.3, 0.8, 0.25, 1);
+  box-shadow: 0 16px 28px -12px rgba(20, 14, 8, 0.55);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
@@ -1231,13 +1021,8 @@
   }
 
   .booksGrid {
-    --bw: 150px;
+    --bw: 160px;
     gap: 1.7rem 0.85rem;
-  }
-
-  .bookCard {
-    flex-basis: 46%;
-    min-width: 0;
   }
 
   .shelfBoard {
@@ -1246,29 +1031,7 @@
     height: 12px;
   }
 
-  .standing {
-    --d: 18px;
-    bottom: 12px;
-  }
-
-  .bookOpen {
-    flex-basis: 100%;
-  }
-
-  .bookOpen .standing {
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .spread {
-    top: 2px;
-    right: 0;
-    bottom: 12px;
-    left: 0;
-  }
-
-  .pageLeft,
-  .pageRight {
+  .firstPage {
     gap: 6px;
     padding: 10px 9px 9px;
   }
@@ -1283,13 +1046,8 @@
 
   .pageText {
     font-size: 10.5px;
-    -webkit-line-clamp: 6;
-    line-clamp: 6;
-  }
-
-  .medal {
-    width: 34px;
-    height: 34px;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
 
   .leafPart {

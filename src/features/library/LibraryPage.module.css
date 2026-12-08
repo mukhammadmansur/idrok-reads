@@ -1277,6 +1277,11 @@
   .booksGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  /* Tor kartada yorliq o'ng chetdan chiqib ketmasin — tugun tagida qolsin. */
+  .giftTagWrap {
+    transform: translate(-6%, 118%);
+  }
 }
 
 @media (max-width: 960px) {

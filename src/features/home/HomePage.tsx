@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -21,6 +21,7 @@ import { ShimmerImage } from "../../design-system/ShimmerImage";
 import { AhaMomentBanner } from "../onboarding/AhaMomentBanner";
 import { WorldCritter } from "../theme/WorldCritter";
 import { rememberBackOrigin } from "../../lib/backNav";
+import { shuffle } from "../../lib/shuffle";
 import styles from "./HomePage.module.css";
 
 export function HomePage() {
@@ -34,6 +35,10 @@ export function HomePage() {
   const childName = child?.name || "Kitobxon";
   const childAvatar = child?.avatar || "lion";
   const world = progress.theme === "classic" ? null : progress.theme;
+
+  // Tanlanish va javon har yangi ochilishda qayta taxlanadi; yosh va
+  // o‘qilmaganlik mezonlari ustunlik qilaveradi, tartib esa takrorlanmaydi.
+  const shelved = useMemo(() => shuffle(stories), []);
 
   // In-progress story
   const inProgressStory = stories
@@ -55,14 +60,14 @@ export function HomePage() {
 
   // Featured spotlight story (first non-completed story or first story)
   const featuredStory =
-    stories.find((s) => !progress.reading[s.id]?.completedAt) || stories[0];
+    shelved.find((s) => !progress.reading[s.id]?.completedAt) || shelved[0];
 
   // "For you" shelf: age-matched, unread stories first (3-4 covers).
   const ageGroup = getChildAge(child?.id);
   const ageRange = ageGroup ? ageGroup.split("-").map(Number) : null;
   const matchesAge = (story: Story) =>
     !ageRange || (story.age[0] <= ageRange[1] && story.age[1] >= ageRange[0]);
-  const shelfBooks = stories
+  const shelfBooks = shelved
     .filter((story) => story.id !== featuredStory?.id)
     .sort((a, b) => {
       const rank = (story: Story) =>

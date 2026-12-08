@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import {
   Atom,
   BookOpen,
@@ -23,6 +23,7 @@ import { ShimmerImage } from "../../design-system/ShimmerImage";
 import { AhaMomentBanner } from "../onboarding/AhaMomentBanner";
 import { WorldCritter } from "../theme/WorldCritter";
 import { rememberBackOrigin } from "../../lib/backNav";
+import { shuffle } from "../../lib/shuffle";
 import styles from "./LibraryPage.module.css";
 
 type CategoryTheme = "all" | "fairy" | "science" | "history" | "premium";
@@ -141,7 +142,11 @@ export function LibraryPage() {
       .replace(/[‘’ʻʼ`']/g, "")
       .trim();
 
-  const filtered = stories.filter((story) => {
+  // Har safar javon boshqacha taxlanadi, lekin bitta ochilish davomida
+  // o‘rinlar qotib turadi: filtr yoki izlash tugmasida kitoblar sakramaydi.
+  const shelved = useMemo(() => shuffle(stories), []);
+
+  const filtered = shelved.filter((story) => {
     const record = progress.reading[story.id];
     const matchesStatus =
       status === "all" ||

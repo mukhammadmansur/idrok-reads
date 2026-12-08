@@ -118,32 +118,46 @@ function GiftWrap({ locked }: { locked: boolean }) {
       <span className={styles.giftBandV} aria-hidden="true" />
       <span className={styles.giftBandH} aria-hidden="true" />
       {locked && <span className={styles.giftOverlay} aria-hidden="true" />}
-      <svg className={styles.giftBow} viewBox="0 0 120 96" aria-hidden="true">
+      <svg className={styles.giftBow} viewBox="0 0 140 112" aria-hidden="true">
         <defs>
           <linearGradient id={satin} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#a3202c" />
-            <stop offset=".45" stopColor="#c81e2b" />
+            <stop offset="0" stopColor="#b02430" />
+            <stop offset=".42" stopColor="#d3273a" />
+            <stop offset=".72" stopColor="#a3202c" />
             <stop offset="1" stopColor="#7f1d1d" />
           </linearGradient>
           <linearGradient id={fold} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#5c1116" />
-            <stop offset="1" stopColor="#881337" />
+            <stop offset="0" stopColor="#881337" />
+            <stop offset="1" stopColor="#4a0d12" />
           </linearGradient>
           <linearGradient id={knot} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#c81e2b" />
-            <stop offset="1" stopColor="#6d141c" />
+            <stop offset="0" stopColor="#d3273a" />
+            <stop offset=".55" stopColor="#a3202c" />
+            <stop offset="1" stopColor="#5c1116" />
           </linearGradient>
         </defs>
-        <path d="M56 44 C50 60 44 72 30 86 L40 84 L44 92 C54 78 58 62 60 48 Z" fill={`url(#${fold})`} />
-        <path d="M64 44 C70 60 76 72 90 86 L80 84 L76 92 C66 78 62 62 60 48 Z" fill={`url(#${fold})`} />
-        <path d="M58 40 C40 12 8 10 10 30 C11 44 34 48 58 40 Z" fill={`url(#${satin})`} stroke="#5c1116" strokeWidth="1" />
-        <path d="M62 40 C80 12 112 10 110 30 C109 44 86 48 62 40 Z" fill={`url(#${satin})`} stroke="#5c1116" strokeWidth="1" />
-        <path d="M56 38 C42 22 22 18 16 28 C22 24 40 28 56 38 Z" fill="#5c1116" opacity=".45" />
-        <path d="M64 38 C78 22 98 18 104 28 C98 24 80 28 64 38 Z" fill="#5c1116" opacity=".45" />
-        <path d="M52 33 C40 18 22 16 16 26" fill="none" stroke="#e8838b" strokeWidth="2" opacity=".4" strokeLinecap="round" />
-        <path d="M68 33 C80 18 98 16 104 26" fill="none" stroke="#e8838b" strokeWidth="2" opacity=".4" strokeLinecap="round" />
-        <path d="M52 32 C56 28 64 28 68 32 C70 38 70 44 68 48 C64 52 56 52 52 48 C50 44 50 38 52 32 Z" fill={`url(#${knot})`} stroke="#5c1116" strokeWidth="1" />
-        <ellipse cx="57" cy="36" rx="3.5" ry="2.5" fill="#e8838b" opacity=".5" />
+        {/* Dumlari — qaldirg‘och dumli uchlar, orqada turadi. */}
+        <path d="M66 50 C60 66 52 80 40 94 L48 91 L50 102 C60 88 66 72 70 56 Z" fill={`url(#${fold})`} stroke="#4a0d12" strokeWidth=".8" />
+        <path d="M74 50 C80 66 88 80 100 94 L92 91 L90 102 C80 88 74 72 70 56 Z" fill={`url(#${fold})`} stroke="#4a0d12" strokeWidth=".8" />
+        <path d="M64 56 C58 70 52 82 45 91" fill="none" stroke="#e8838b" strokeWidth="1.6" opacity=".35" strokeLinecap="round" />
+        <path d="M76 56 C82 70 88 82 95 91" fill="none" stroke="#e8838b" strokeWidth="1.6" opacity=".35" strokeLinecap="round" />
+        {/* Ilmoqlar — tashqi atlas + ichki bukilma soya. */}
+        <path d="M66 46 C50 12 12 6 8 30 C5 50 42 56 66 48 Z" fill={`url(#${satin})`} stroke="#5c1116" strokeWidth="1.1" />
+        <path d="M74 46 C90 12 128 6 132 30 C135 50 98 56 74 48 Z" fill={`url(#${satin})`} stroke="#5c1116" strokeWidth="1.1" />
+        <path d="M64 47 C46 44 24 40 12 31 C16 44 42 52 64 48 Z" fill="#4a0d12" opacity=".5" />
+        <path d="M76 47 C94 44 116 40 128 31 C124 44 98 52 76 48 Z" fill="#4a0d12" opacity=".5" />
+        <path d="M58 34 C44 16 24 12 14 24 C26 16 46 22 58 34 Z" fill="#ffd9dc" opacity=".22" />
+        <path d="M82 34 C96 16 116 12 126 24 C114 16 94 22 82 34 Z" fill="#ffd9dc" opacity=".22" />
+        <path d="M60 38 C46 18 22 12 12 26" fill="none" stroke="#f2a0a6" strokeWidth="2.2" opacity=".5" strokeLinecap="round" />
+        <path d="M80 38 C94 18 118 12 128 26" fill="none" stroke="#f2a0a6" strokeWidth="2.2" opacity=".5" strokeLinecap="round" />
+        <path d="M62 42 C48 22 22 16 13 29" fill="none" stroke="#f6d68a" strokeWidth=".9" opacity=".45" strokeDasharray="3 3" />
+        <path d="M78 42 C92 22 118 16 127 29" fill="none" stroke="#f6d68a" strokeWidth=".9" opacity=".45" strokeDasharray="3 3" />
+        {/* Tugun — o‘ralgan lenta bo‘lagi, bukilma chiziqlari bilan. */}
+        <ellipse cx="70" cy="56" rx="11" ry="3.2" fill="#2a070b" opacity=".35" />
+        <path d="M62 38 C66 34 74 34 78 38 C80 44 80 50 78 54 C74 58 66 58 62 54 C60 50 60 44 62 38 Z" fill={`url(#${knot})`} stroke="#4a0d12" strokeWidth="1" />
+        <path d="M65 39 C64 45 64 50 65 55" fill="none" stroke="#4a0d12" strokeWidth="1" opacity=".5" />
+        <path d="M75 39 C76 45 76 50 75 55" fill="none" stroke="#4a0d12" strokeWidth="1" opacity=".5" />
+        <ellipse cx="67" cy="40" rx="4" ry="2.4" fill="#f2a0a6" opacity=".55" />
       </svg>
       <span className={styles.giftTagWrap} aria-hidden="true">
         <span className={styles.giftTag}>Premium</span>
@@ -498,6 +512,7 @@ export function LibraryPage() {
                           })}
                         </ul>
                       </div>
+                      <span className={styles.pageBlock} aria-hidden="true" />
                       <Link
                         to={`/story/${nextPart.slug}`}
                         className={styles.bookCover}
@@ -640,6 +655,7 @@ export function LibraryPage() {
                         Kitobni o‘qish
                       </Link>
                     </div>
+                    <span className={styles.pageBlock} aria-hidden="true" />
                     <Link
                       to={`/story/${story.slug}`}
                       className={styles.bookCover}

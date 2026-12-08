@@ -470,7 +470,7 @@
   z-index: 5;
   left: 50%;
   top: 38%;
-  width: clamp(64px, 38%, 104px);
+  width: clamp(72px, 44%, 116px);
   transform: translate(-50%, -50%);
   transition: transform 0.3s ease-out;
   filter: drop-shadow(0 4px 6px rgba(24, 6, 10, 0.45))
@@ -718,6 +718,50 @@
     inset 0 0 0 1px rgba(120, 92, 48, 0.2),
     inset 12px 0 16px -12px rgba(40, 28, 12, 0.35),
     0 10px 18px -10px rgba(40, 24, 8, 0.4);
+}
+
+/* Sahifa bloki — kitob qalinligi: o‘ng qirrada varaqlar, pastda dum qirra.
+   Muqova ochilganda ham joyida qoladi, tokchaga tayanib turadi. */
+.pageBlock {
+  position: absolute;
+  z-index: 5;
+  inset: 2px -8px 19px 10px;
+  pointer-events: none;
+}
+
+.pageBlock::before {
+  content: "";
+  position: absolute;
+  top: 1px;
+  right: 0;
+  bottom: 3px;
+  width: 8px;
+  border-radius: 0 4px 4px 0;
+  background: repeating-linear-gradient(
+    90deg,
+    #fbf4e2 0 1px,
+    #e2d3b0 1px 2px,
+    #f3e9d0 2px 3px
+  );
+  box-shadow:
+    inset -2px 0 0 rgba(62, 40, 18, 0.55),
+    inset 0 2px 2px rgba(62, 40, 18, 0.25),
+    inset 0 -2px 2px rgba(62, 40, 18, 0.25),
+    3px 4px 6px -2px rgba(30, 18, 8, 0.4);
+}
+
+.pageBlock::after {
+  content: "";
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  left: 2px;
+  height: 4px;
+  border-radius: 0 0 3px 3px;
+  background: repeating-linear-gradient(180deg, #fbf4e2 0 1px, #e2d3b0 1px 2px);
+  box-shadow:
+    inset 0 -2px 0 rgba(62, 40, 18, 0.5),
+    2px 3px 5px -2px rgba(30, 18, 8, 0.35);
 }
 
 /* Sarlavha + rasm + matn — batafsil sahifaga olib boradi. */

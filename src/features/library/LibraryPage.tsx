@@ -101,6 +101,49 @@ const STATUS_OPTIONS: { id: string; label: string; icon: LucideIcon }[] = [
   { id: "completed", label: "Tugatilganlar", icon: Trophy },
 ];
 
+/**
+ * Premium kitob — sovg‘a bo‘lib o‘ralgan. Tilla-qizil lenta muqovaning tepa
+ * va yon qirralarining o‘rtasidan o‘tadi, markazda bantik bo‘lib tugilgan,
+ * bantikdan esa «Premium» yorlig‘i osilib turadi.
+ */
+function GiftWrap() {
+  return (
+    <span className={styles.giftWrap} aria-hidden="true">
+      <span className={styles.giftBandV} />
+      <span className={styles.giftBandH} />
+      <svg className={styles.giftBow} viewBox="0 0 100 64">
+        <path d="M50 34 C46 46 38 54 27 60 L41 60 C48 53 51 44 52 36 Z" fill="#9e1721" />
+        <path d="M50 34 C54 46 62 54 73 60 L59 60 C52 53 49 44 48 36 Z" fill="#bd222c" />
+        <path
+          d="M49 30 C31 4 3 9 11 26 C17 39 38 38 49 30 Z"
+          fill="#c1272d"
+          stroke="#f0c14b"
+          strokeWidth="1.6"
+        />
+        <path
+          d="M51 30 C69 4 97 9 89 26 C83 39 62 38 51 30 Z"
+          fill="#c1272d"
+          stroke="#f0c14b"
+          strokeWidth="1.6"
+        />
+        <path d="M46 27 C34 12 17 12 16 22 C20 18 33 18 46 27 Z" fill="#e0656e" opacity=".5" />
+        <path d="M54 27 C66 12 83 12 84 22 C80 18 67 18 54 27 Z" fill="#e0656e" opacity=".5" />
+        <ellipse
+          cx="50"
+          cy="31"
+          rx="8"
+          ry="6.5"
+          fill="#9e1721"
+          stroke="#f0c14b"
+          strokeWidth="1.6"
+        />
+        <ellipse cx="48" cy="29" rx="3" ry="2" fill="#e8838b" opacity=".6" />
+      </svg>
+      <span className={styles.giftTag}>Premium</span>
+    </span>
+  );
+}
+
 export function LibraryPage() {
   const {
     progress,
@@ -458,12 +501,9 @@ export function LibraryPage() {
                             frameClassName={styles.coverShimmer}
                             eager
                           />
+                          {seriesCatMeta.theme === "premium" && <GiftWrap />}
                           <span className={styles.coverTopBadges}>
-                            {seriesCatMeta.theme === "premium" ? (
-                              <span className={styles.premiumChip}>
-                                <Gem size={13} /> Premium
-                              </span>
-                            ) : (
+                            {seriesCatMeta.theme !== "premium" && (
                               <span className={styles.categoryBadge}>
                                 <SeriesIcon size={14} />
                                 <span>{nextPart.category}</span>
@@ -601,12 +641,9 @@ export function LibraryPage() {
                           frameClassName={styles.coverShimmer}
                           eager
                         />
+                        {cardTheme === "premium" && <GiftWrap />}
                         <span className={styles.coverTopBadges}>
-                          {cardTheme === "premium" ? (
-                            <span className={styles.premiumChip}>
-                              <Gem size={13} /> Premium
-                            </span>
-                          ) : (
+                          {cardTheme !== "premium" && (
                             <span className={styles.categoryBadge}>
                               <CategoryIcon size={14} />
                               <span>{story.category}</span>

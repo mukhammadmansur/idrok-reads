@@ -5,6 +5,7 @@ import {
   Check,
   Gem,
   Landmark,
+  Languages,
   Play,
   Search,
   Sparkles,
@@ -26,7 +27,13 @@ import { rememberBackOrigin } from "../../lib/backNav";
 import { shuffle } from "../../lib/shuffle";
 import styles from "./LibraryPage.module.css";
 
-type CategoryTheme = "all" | "fairy" | "science" | "history" | "premium";
+type CategoryTheme =
+  | "all"
+  | "fairy"
+  | "science"
+  | "history"
+  | "premium"
+  | "language";
 
 interface WorldTopic {
   id: string;
@@ -71,12 +78,12 @@ const WORLD_TOPICS: WorldTopic[] = [
     icon: Landmark,
   },
   {
-    id: "Premium",
-    category: "Premium",
-    label: "Premium",
-    sublabel: "Maxsus kitoblar",
-    theme: "premium",
-    icon: Gem,
+    id: "Chet tillari",
+    category: "Chet tillari",
+    label: "Chet tillari",
+    sublabel: "Inglizcha ertaklar",
+    theme: "language",
+    icon: Languages,
   },
 ];
 
@@ -85,6 +92,7 @@ const CATEGORY_META: Record<string, { theme: CategoryTheme; icon: LucideIcon }> 
   ilmiy: { theme: "science", icon: Atom },
   tarixiy: { theme: "history", icon: Landmark },
   premium: { theme: "premium", icon: Gem },
+  "chet tillari": { theme: "language", icon: Languages },
 };
 
 const STATUS_OPTIONS: { id: string; label: string; icon: LucideIcon }[] = [

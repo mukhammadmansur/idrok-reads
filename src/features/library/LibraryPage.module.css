@@ -270,6 +270,19 @@
   color: #be185d;
 }
 
+.theme_language.worldTileActive {
+  background: linear-gradient(135deg, #f0fdfa 0%, #ccfbf1 100%);
+  border-color: #0d9488;
+  box-shadow: 0 6px 18px rgba(13, 148, 136, 0.2);
+}
+.theme_language.worldTileActive .worldLabel {
+  color: #0f766e;
+}
+.theme_language.worldTileActive .worldIconWrap {
+  background: rgba(13, 148, 136, 0.14);
+  color: #0f766e;
+}
+
 /* Status Filter Pills */
 .statusGroup {
   display: flex;

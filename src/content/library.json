@@ -579,6 +579,172 @@
       }
     },
     {
+      "id": "kitty-magic-garden",
+      "slug": "kitty-and-the-magic-garden",
+      "title": "Kitty and the Magic Garden",
+      "subtitle": "A world of pink wonders",
+      "description": "A snow-white kitten called Kitty discovers pink flowers, a rabbit friend and a starry path in the magic garden.",
+      "cover": "/art/worlds/cover-kitty-bogi-v3.webp",
+      "age": [
+        4,
+        8
+      ],
+      "minutes": 5,
+      "category": "Chet tillari",
+      "reward": "Pink Star",
+      "quiz": [
+        {
+          "id": "kitty-en-1",
+          "prompt": "What colour was Kitty's little house?",
+          "options": [
+            "Pink",
+            "Blue",
+            "White"
+          ],
+          "answer": 0,
+          "explanation": "Kitty lived in a little pink house."
+        },
+        {
+          "id": "kitty-en-2",
+          "prompt": "Who did Kitty have tea with in the garden?",
+          "options": [
+            "A cat",
+            "A rabbit",
+            "A bird"
+          ],
+          "answer": 1,
+          "explanation": "Kitty had tea with her little rabbit friend."
+        },
+        {
+          "id": "kitty-en-3",
+          "prompt": "What did the magic garden become for Kitty?",
+          "options": [
+            "Her second home",
+            "A scary place",
+            "A far-off memory"
+          ],
+          "answer": 0,
+          "explanation": "The magic garden became Kitty's second home."
+        }
+      ],
+      "status": "published",
+      "pages": [
+        {
+          "text": "In a little pink house lived a snow-white kitten named Kitty. Every morning the sunshine came through the heart-shaped window, and Kitty woke up with a long, sweet stretch.",
+          "image": "/art/picture-kitty-wake.webp",
+          "alt": "Kitty waking up in her pink room."
+        },
+        {
+          "text": "Kitty pushed the garden gate open. Behind it waited the magic garden — a whole sea of pink flowers, with tiny sparks drifting in the air like little stars.",
+          "image": "/art/picture-kitty-gate.webp",
+          "alt": "Kitty stepping through the gate of the magic garden."
+        },
+        {
+          "text": "Kitty played with the butterflies. They were pink and white, and they settled from one blossom to the next. Kitty jumped for joy and ran after them.",
+          "image": "/art/picture-kitty-butterflies.webp",
+          "alt": "Kitty playing with pink and white butterflies."
+        },
+        {
+          "text": "In the middle of the garden, her little rabbit friend invited Kitty to tea. They shared a strawberry cake and drank tea from pink cups.",
+          "image": "/art/picture-kitty-tea.webp",
+          "alt": "Kitty drinking tea with her rabbit friend."
+        },
+        {
+          "text": "When evening came, a starry path began to glow in the garden. Kitty walked on in the moonlight, watching the fireflies drift by. Every star showed her the way.",
+          "image": "/art/picture-kitty-star.webp",
+          "alt": "Kitty walking along the starry path at night."
+        },
+        {
+          "text": "Kitty celebrated with all her friends. They sang songs and danced together, and the magic garden became her very own second home.",
+          "image": "/art/picture-kitty-party.webp",
+          "alt": "Kitty celebrating with her friends in the garden."
+        }
+      ]
+    },
+    {
+      "id": "pirate-island-secret",
+      "slug": "the-secret-of-pirate-island",
+      "title": "The Secret of Pirate Island",
+      "subtitle": "The treasure of the ghost ship",
+      "description": "A brave young sailor crosses the foggy sea to Pirate Island, makes friends with a ghost pirate and finds the treasure.",
+      "cover": "/art/worlds/cover-qaroqchi-siri-v3.webp",
+      "age": [
+        7,
+        11
+      ],
+      "minutes": 6,
+      "category": "Chet tillari",
+      "reward": "Treasure Map",
+      "quiz": [
+        {
+          "id": "pirate-en-1",
+          "prompt": "Where was {ism} sailing to?",
+          "options": [
+            "Pirate Island",
+            "The Moon",
+            "The desert"
+          ],
+          "answer": 0,
+          "explanation": "{ism} wanted to learn the secret of Pirate Island."
+        },
+        {
+          "id": "pirate-en-2",
+          "prompt": "Who appeared inside the cave?",
+          "options": [
+            "A pirate ghost",
+            "A big dragon",
+            "A sea turtle"
+          ],
+          "answer": 0,
+          "explanation": "A kind pirate ghost appeared in the cave."
+        },
+        {
+          "id": "pirate-en-3",
+          "prompt": "What made {ism} happiest in the end?",
+          "options": [
+            "The gold coins",
+            "A new friend",
+            "The map"
+          ],
+          "answer": 1,
+          "explanation": "{ism} was happier about the new friend than about the treasure."
+        }
+      ],
+      "status": "published",
+      "pages": [
+        {
+          "text": "A wooden ship sailed across the foggy sea. On board stood a brave young sailor named {ism}, who wanted to learn the secret of Pirate Island.",
+          "image": "/art/picture-pirate-fog.webp",
+          "alt": "A wooden ship sailing through a foggy sea."
+        },
+        {
+          "text": "The ship reached a rocky island shaped like a great skull. {ism} rowed a little boat to the shore while the moon peeked out from behind the clouds.",
+          "image": "/art/picture-pirate-island.webp",
+          "alt": "{ism} approaching the island of the pirates."
+        },
+        {
+          "text": "{ism} walked into the cave. Deep inside, an old wooden chest glowed with golden light. In it lay ancient treasure and a rolled-up map.",
+          "image": "/art/picture-pirate-cave.webp",
+          "alt": "A golden-lit treasure chest inside the cave."
+        },
+        {
+          "text": "Suddenly a see-through pirate ghost appeared in the cave. He was not frightening at all — he was kind. \"Solve my riddle and the chest will open,\" he said.",
+          "image": "/art/picture-pirate-ghost.webp",
+          "alt": "A kind pirate ghost meeting {ism} in the cave."
+        },
+        {
+          "text": "{ism} sat down with the pirate ghost and thought hard about the riddle. When the answer came, the ghost laughed with delight, and the two became friends.",
+          "image": "/art/picture-pirate-riddle.webp",
+          "alt": "{ism} and the pirate ghost solving a riddle."
+        },
+        {
+          "text": "The chest opened: gold coins and an old map inside. {ism} was happier about the new friend than about the treasure, and the ship sailed home.",
+          "image": "/art/picture-pirate-treasure.webp",
+          "alt": "{ism} and the pirate ghost happy over the treasure."
+        }
+      ]
+    },
+    {
       "id": "tumanli-qoya",
       "slug": "tumanli-qoya",
       "title": "Tumanli Qoya Siri (2-qism)",
@@ -901,7 +1067,7 @@
       "cover": "/art/worlds/cover-soya-quyoncha-v3.webp",
       "age": [4, 7],
       "minutes": 6,
-      "category": "Ertaklar",
+      "category": "Ertak",
       "reward": "Ziyrak izquvar",
       "status": "published",
       "pages": [

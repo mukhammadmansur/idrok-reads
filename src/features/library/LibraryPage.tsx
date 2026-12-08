@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useId, useMemo, useState, type CSSProperties } from "react";
 import {
   Atom,
   BookOpen,
   Check,
+  Crown,
   Gem,
   Landmark,
   Languages,
+  Lock,
   Play,
   Search,
   Sparkles,
@@ -102,44 +104,60 @@ const STATUS_OPTIONS: { id: string; label: string; icon: LucideIcon }[] = [
 ];
 
 /**
- * Premium kitob — sovg‘a bo‘lib o‘ralgan. Tilla-qizil lenta muqovaning tepa
- * va yon qirralarining o‘rtasidan o‘tadi, markazda bantik bo‘lib tugilgan,
- * bantikdan esa «Premium» yorlig‘i osilib turadi.
+ * Premium kitob — qalin atlas lenta bilan o‘ralgan sovg‘a. Qulflangan holatda
+ * hover’da shisha qatlam va «Obuna olish» taklifi ochiladi; ochilgan holatda
+ * lenta yechilib, varaq avvalgidek ochilaveradi.
  */
-function GiftWrap() {
+function GiftWrap({ locked }: { locked: boolean }) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const satin = `gs${uid}`;
+  const fold = `gf${uid}`;
+  const knot = `gk${uid}`;
   return (
-    <span className={styles.giftWrap} aria-hidden="true">
-      <span className={styles.giftBandV} />
-      <span className={styles.giftBandH} />
-      <svg className={styles.giftBow} viewBox="0 0 100 64">
-        <path d="M50 34 C46 46 38 54 27 60 L41 60 C48 53 51 44 52 36 Z" fill="#9e1721" />
-        <path d="M50 34 C54 46 62 54 73 60 L59 60 C52 53 49 44 48 36 Z" fill="#bd222c" />
-        <path
-          d="M49 30 C31 4 3 9 11 26 C17 39 38 38 49 30 Z"
-          fill="#c1272d"
-          stroke="#f0c14b"
-          strokeWidth="1.6"
-        />
-        <path
-          d="M51 30 C69 4 97 9 89 26 C83 39 62 38 51 30 Z"
-          fill="#c1272d"
-          stroke="#f0c14b"
-          strokeWidth="1.6"
-        />
-        <path d="M46 27 C34 12 17 12 16 22 C20 18 33 18 46 27 Z" fill="#e0656e" opacity=".5" />
-        <path d="M54 27 C66 12 83 12 84 22 C80 18 67 18 54 27 Z" fill="#e0656e" opacity=".5" />
-        <ellipse
-          cx="50"
-          cy="31"
-          rx="8"
-          ry="6.5"
-          fill="#9e1721"
-          stroke="#f0c14b"
-          strokeWidth="1.6"
-        />
-        <ellipse cx="48" cy="29" rx="3" ry="2" fill="#e8838b" opacity=".6" />
+    <span className={styles.giftWrap}>
+      <span className={styles.giftBandV} aria-hidden="true" />
+      <span className={styles.giftBandH} aria-hidden="true" />
+      {locked && <span className={styles.giftOverlay} aria-hidden="true" />}
+      <svg className={styles.giftBow} viewBox="0 0 120 96" aria-hidden="true">
+        <defs>
+          <linearGradient id={satin} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#a3202c" />
+            <stop offset=".45" stopColor="#c81e2b" />
+            <stop offset="1" stopColor="#7f1d1d" />
+          </linearGradient>
+          <linearGradient id={fold} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#5c1116" />
+            <stop offset="1" stopColor="#881337" />
+          </linearGradient>
+          <linearGradient id={knot} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#c81e2b" />
+            <stop offset="1" stopColor="#6d141c" />
+          </linearGradient>
+        </defs>
+        <path d="M56 44 C50 60 44 72 30 86 L40 84 L44 92 C54 78 58 62 60 48 Z" fill={`url(#${fold})`} />
+        <path d="M64 44 C70 60 76 72 90 86 L80 84 L76 92 C66 78 62 62 60 48 Z" fill={`url(#${fold})`} />
+        <path d="M58 40 C40 12 8 10 10 30 C11 44 34 48 58 40 Z" fill={`url(#${satin})`} stroke="#5c1116" strokeWidth="1" />
+        <path d="M62 40 C80 12 112 10 110 30 C109 44 86 48 62 40 Z" fill={`url(#${satin})`} stroke="#5c1116" strokeWidth="1" />
+        <path d="M56 38 C42 22 22 18 16 28 C22 24 40 28 56 38 Z" fill="#5c1116" opacity=".45" />
+        <path d="M64 38 C78 22 98 18 104 28 C98 24 80 28 64 38 Z" fill="#5c1116" opacity=".45" />
+        <path d="M52 33 C40 18 22 16 16 26" fill="none" stroke="#e8838b" strokeWidth="2" opacity=".4" strokeLinecap="round" />
+        <path d="M68 33 C80 18 98 16 104 26" fill="none" stroke="#e8838b" strokeWidth="2" opacity=".4" strokeLinecap="round" />
+        <path d="M52 32 C56 28 64 28 68 32 C70 38 70 44 68 48 C64 52 56 52 52 48 C50 44 50 38 52 32 Z" fill={`url(#${knot})`} stroke="#5c1116" strokeWidth="1" />
+        <ellipse cx="57" cy="36" rx="3.5" ry="2.5" fill="#e8838b" opacity=".5" />
       </svg>
-      <span className={styles.giftTag}>Premium</span>
+      <span className={styles.giftTagWrap} aria-hidden="true">
+        <span className={styles.giftTag}>Premium</span>
+      </span>
+      {locked && (
+        <span className={styles.giftCta}>
+          <span className={styles.giftCtaBadge}>
+            <Crown size={12} /> Premium kitob
+          </span>
+          <span className={styles.giftCtaBtn}>
+            <Lock size={13} /> Obuna olish
+          </span>
+        </span>
+      )}
     </span>
   );
 }
@@ -501,7 +519,9 @@ export function LibraryPage() {
                             frameClassName={styles.coverShimmer}
                             eager
                           />
-                          {seriesCatMeta.theme === "premium" && <GiftWrap />}
+                          {seriesCatMeta.theme === "premium" && (
+                            <GiftWrap locked={locked} />
+                          )}
                           <span className={styles.coverTopBadges}>
                             {seriesCatMeta.theme !== "premium" && (
                               <span className={styles.categoryBadge}>
@@ -641,7 +661,7 @@ export function LibraryPage() {
                           frameClassName={styles.coverShimmer}
                           eager
                         />
-                        {cardTheme === "premium" && <GiftWrap />}
+                        {cardTheme === "premium" && <GiftWrap locked={locked} />}
                         <span className={styles.coverTopBadges}>
                           {cardTheme !== "premium" && (
                             <span className={styles.categoryBadge}>

@@ -189,6 +189,9 @@ test("staff creates a plan, prices a world and a book, and the shop follows", as
   browser,
 }) => {
   const slug = `e2e-tarif-${Math.floor(1000 + Math.random() * 9000)}`;
+  // The plan is only deactivated at the end, so the name has to be unique or a
+  // second run against the same throwaway database finds two matching rows.
+  const planName = `E2E tarif ${slug.slice(-4)}`;
   await openControl(page, phoneNumber());
 
   // A brand-new plan appears in the shop list straight away.
@@ -197,12 +200,12 @@ test("staff creates a plan, prices a world and a book, and the shop follows", as
   await editor.getByRole("textbox", { name: "Slug", exact: true }).fill(slug);
   await editor
     .getByRole("textbox", { name: "Nom", exact: true })
-    .fill("E2E tarif");
+    .fill(planName);
   await editor.getByRole("spinbutton", { name: "Narx (so‘m)" }).fill("25000");
   await editor.getByRole("combobox", { name: "Davr" }).selectOption("/yil");
   await editor.getByRole("button", { name: "Saqlash" }).click();
   await check(page.getByRole("status")).toHaveText("Tarif yaratildi.");
-  await check(row(page, "E2E tarif")).toBeVisible();
+  await check(row(page, planName)).toBeVisible();
   const created = await (await page.request.get("/api/pricing")).json();
   expect(
     created.plans.find((plan: { slug: string }) => plan.slug === slug)?.price,

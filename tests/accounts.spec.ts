@@ -1,14 +1,76 @@
-import { test, expect, type Page } from "@playwright/test";
+import { execFileSync } from "node:child_process";
+import { resolve } from "node:path";
+import {
+  test,
+  expect,
+  type Page,
+  type APIRequestContext,
+} from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 // These scenarios run against the real API with the isolated in-memory
 // database configured in playwright.config.ts. Every test owns a fresh account.
 const password = "browser-fixture-only-long-passphrase";
 const address = () => `parent-${crypto.randomUUID()}@example.invalid`;
+const phoneNumber = () =>
+  `+9989${Math.floor(10000000 + Math.random() * 89999999)}`;
 const writeHeaders = {
   Origin: "http://127.0.0.1:5173",
   "X-WBooks-Client": "web",
 };
+
+const python = resolve(
+  process.platform === "win32"
+    ? "django/.venv/Scripts/python.exe"
+    : "django/.venv/bin/python",
+);
+
+/** Staff rights cannot be granted through any API, so they are set in the DB. */
+function promoteStaff(phone: string) {
+  execFileSync(
+    python,
+    [
+      "manage.py",
+      "shell",
+      "-c",
+      `from core.models import User; print(User.objects.filter(phone='${phone}').update(is_staff=True))`,
+    ],
+    {
+      cwd: resolve("django"),
+      env: {
+        ...process.env,
+        WBOOKS_DB_PATH: resolve("django/e2e-test.sqlite3"),
+      },
+    },
+  );
+}
+
+/**
+ * Lifts the free tier's single-child cap for one family.
+ *
+ * A free account owns exactly one child profile, so every multi-child scenario
+ * below has to describe a real subscriber. Nothing public buys a plan, so the
+ * grant goes through the same staff endpoint the /control panel uses, in its
+ * own cookie jar — the page keeps the parent's session untouched.
+ */
+async function grantUnlimitedChildren(
+  request: APIRequestContext,
+  familyUid: string,
+) {
+  const staffPhone = phoneNumber();
+  const registered = await request.post("/api/auth/register", {
+    headers: writeHeaders,
+    data: { phone: staffPhone, password },
+  });
+  expect(registered.status()).toBe(200);
+  promoteStaff(staffPhone);
+  const granted = await request.post(
+    `/api/control/users/${familyUid}/subscription`,
+    { headers: writeHeaders, data: { plan: "premium-oila", days: 30 } },
+  );
+  expect(granted.status()).toBe(200);
+  expect((await granted.json()).subscription.plan).toBe("premium-oila");
+}
 
 const childButton = (page: Page, name: string) =>
   page
@@ -30,11 +92,12 @@ async function noOverflow(page: Page) {
   ).toBe(true);
 }
 
-async function signUp(page: Page, email: string) {
+async function signUp(page: Page, phone: string, email?: string) {
   await page.goto("/account/register");
-  await page.getByLabel("Ota-onaning e-maili").fill(email);
+  await page.getByLabel("Telefon raqamingiz").fill(phone);
   await page.getByLabel("Parol", { exact: true }).fill(password);
   await page.getByLabel("Parolni qayta kiriting").fill(password);
+  if (email) await page.getByLabel(/E-mail/).fill(email);
   await page
     .getByRole("button", { name: "Akkaunt yaratish", exact: true })
     .click();
@@ -43,9 +106,9 @@ async function signUp(page: Page, email: string) {
   ).toBeVisible();
 }
 
-async function signIn(page: Page, email: string) {
+async function signIn(page: Page, identifier: string) {
   await page.goto("/account/login");
-  await page.getByLabel("Ota-onaning e-maili").fill(email);
+  await page.getByLabel("Telefon yoki e-mail").fill(identifier);
   await page.getByLabel("Parol", { exact: true }).fill(password);
   await page
     .getByRole("button", { name: "Akkauntga kirish", exact: true })
@@ -56,16 +119,31 @@ async function signIn(page: Page, email: string) {
 }
 
 /** Registers a parent and the first child. The app then enters child mode, which locks parent controls. */
-async function register(page: Page, email: string, name = "Kitobxon") {
-  await signUp(page, email);
-  await page.getByLabel("Farzandingizning ismi").fill(name);
+async function register(
+  page: Page,
+  phone: string,
+  name = "Kitobxon",
+  email?: string,
+) {
+  await signUp(page, phone, email);
   const locked = page.waitForResponse(
     (r) => r.url().endsWith("/api/parent/lock") && r.ok(),
   );
-  await page
-    .getByRole("button", { name: "Profilni yaratish", exact: true })
-    .click();
-  await expect(page).toHaveURL(/127\.0\.0\.1:5173\/$/);
+  // A background session refresh remounts this form and wipes the typed name,
+  // so keep filling until the click really lands and child mode starts.
+  await expect(async () => {
+    const field = page.getByLabel("Farzandingizning ismi");
+    if (await field.isVisible()) {
+      await field.fill(name);
+      const submit = page.getByRole("button", {
+        name: "Profilni yaratish",
+        exact: true,
+      });
+      await expect(submit).toBeEnabled();
+      await submit.click({ timeout: 5000 });
+    }
+    await expect(page).toHaveURL(/127\.0\.0\.1:5173\/$/);
+  }).toPass({ timeout: 30000 });
   await locked;
 }
 
@@ -81,12 +159,33 @@ async function unlock(page: Page) {
   await expect(gate).toBeVisible();
   const question = gate.locator('[class*="mathQuestion"]');
   await expect(question).toBeVisible();
-  const [a, b] = (await question.textContent())!.match(/\d+/g)!.map(Number);
-  for (const digit of String(a * b))
-    await gate.getByRole("button", { name: digit, exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "Farzandlarim", exact: true }),
-  ).toBeVisible();
+  const children = page.getByRole("heading", {
+    name: "Farzandlarim",
+    exact: true,
+  });
+  const wrong = gate.getByText("Noto‘g‘ri javob");
+  // The gate paints a locally generated product first and swaps in the signed
+  // server challenge as soon as the account status lands, so a number read a
+  // moment too early answers the old problem and the panel shakes — retrying
+  // is what a grown-up does next.
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const [a, b] = (await question.textContent())!.match(/\d+/g)!.map(Number);
+    for (const digit of String(a * b)) {
+      await gate.getByRole("button", { name: digit, exact: true }).click();
+    }
+    const opened = await Promise.race([
+      gate
+        .waitFor({ state: "hidden", timeout: 8000 })
+        .then(() => true)
+        .catch(() => false),
+      wrong
+        .waitFor({ state: "visible", timeout: 8000 })
+        .then(() => false)
+        .catch(() => true),
+    ]);
+    if (opened) break;
+  }
+  await expect(children).toBeVisible();
 }
 
 /** Requires an unlocked parent section. */
@@ -153,14 +252,15 @@ test("a parent continues the same child on another device and logout revokes the
   browser,
 }) => {
   const email = address();
-  await register(page, email, "Quyoshvoy");
+  const phone = phoneNumber();
+  await register(page, phone, "Quyoshvoy", email);
   const child = (await session(page)).selectedChildId;
   await readingPage(page, 4);
   await expect.poll(() => savedPage(page, child)).toBe(3);
 
   const context = await browser.newContext({ reducedMotion: "reduce" });
   const second = await context.newPage();
-  await signIn(second, email);
+  await signIn(second, phone);
   await expect(second.getByText(email, { exact: true })).toBeVisible();
   await second.goto("/read/oy-dosti");
   await expect(position(second)).toHaveAttribute("aria-valuenow", "4");
@@ -190,12 +290,15 @@ test("a parent continues the same child on another device and logout revokes the
 test("switching siblings resets the reader and another parent cannot load their progress", async ({
   page,
   browser,
+  request,
 }) => {
-  await register(page, address(), "Birinchi");
+  const familyPhone = phoneNumber();
+  await register(page, familyPhone, "Birinchi");
   const first = (await session(page)).selectedChildId;
   await readingPage(page, 3);
   await expect.poll(() => savedPage(page, first)).toBe(2);
 
+  await grantUnlimitedChildren(request, (await session(page)).user.id);
   await unlock(page);
   await addChild(page, "Ikkinchi");
   await page.goto("/read/oy-dosti");
@@ -214,20 +317,25 @@ test("switching siblings resets the reader and another parent cannot load their 
 
   const context = await browser.newContext();
   const stranger = await context.newPage();
-  await signUp(stranger, address());
+  await signUp(stranger, phoneNumber());
   expect(
     (await stranger.request.get(`/api/children/${first}/progress`)).status(),
   ).toBe(404);
   await context.close();
 });
 
-test("a child cannot switch profiles from child mode without the parent", async ({
+test("a child can switch to a sibling but never into the parent panel without the parent", async ({
   page,
+  request,
 }) => {
-  await register(page, address(), "Asal");
+  const familyPhone = phoneNumber();
+  await register(page, familyPhone, "Asal");
+  const asal = (await session(page)).selectedChildId;
+  await grantUnlimitedChildren(request, (await session(page)).user.id);
   await unlock(page);
   await addChild(page, "Bobur");
   const bobur = (await session(page)).selectedChildId;
+  expect(bobur).not.toBe(asal);
   await page.goto("/");
   await expect
     .poll(
@@ -235,29 +343,42 @@ test("a child cannot switch profiles from child mode without the parent", async 
         (await (await page.request.get("/api/parent/status")).json()).unlocked,
     )
     .toBe(false);
-  await page
-    .getByRole("button", { name: "Bobur Profilni almashtirish" })
-    .click();
-  const sheet = page.getByRole("dialog", { name: "Kim o‘qiydi?" });
-  await sheet.getByRole("button", { name: "Asal" }).click();
-  // The server rejects the switch while parent controls are locked: the
-  // sheet stays open and Bobur remains the active profile.
-  await expect(sheet).toBeVisible();
-  await expect(sheet.getByRole("button", { name: "Bobur" })).toHaveAttribute(
+  // The switcher lives on the child's own profile page now: the sidebar pill
+  // is a link there and "Kim o‘qiydi?" is a plain section, so moving between
+  // two children of the same family is not a grown-up action.
+  await page.getByRole("link", { name: /profilni almashtirish/i }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+  const switcher = page.getByRole("region", { name: "Kim o‘qiydi?" });
+  await expect(switcher.getByRole("button", { name: "Bobur" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
-  await expect(sheet.getByRole("button", { name: "Asal" })).toHaveAttribute(
+  await switcher.getByRole("button", { name: "Asal" }).click();
+  await expect(async () => {
+    expect((await session(page)).selectedChildId).toBe(asal);
+  }).toPass();
+  await expect(switcher.getByRole("button", { name: "Asal" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(switcher.getByRole("button", { name: "Bobur" })).toHaveAttribute(
     "aria-pressed",
     "false",
   );
-  expect((await session(page)).selectedChildId).toBe(bobur);
+  // What the lock does protect: the panel stays behind the gate.
+  await page.goto("/parent");
+  await expect(
+    page.getByRole("dialog", { name: "Ota-onalar paneli" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Farzandlarim", exact: true }),
+  ).toHaveCount(0);
 });
 
 test("offline events survive reload and sync exactly once after reconnect", async ({
   page,
 }) => {
-  await register(page, address(), "Bardosh");
+  await register(page, phoneNumber(), "Bardosh");
   const child = (await session(page)).selectedChildId;
   await readingPage(page, 2);
   await expect.poll(() => savedPage(page, child)).toBe(1);
@@ -296,7 +417,7 @@ test("legacy guest reading never leaks into the parent account", async ({
       }),
     );
   });
-  await register(page, address(), "Mehr");
+  await register(page, phoneNumber(), "Mehr");
   const child = (await session(page)).selectedChildId;
   const before = await (
     await page.request.get(`/api/children/${child}/progress`)
@@ -320,7 +441,7 @@ test("account forms and signed-in pages remain accessible at mobile width", asyn
 }) => {
   await page.setViewportSize({ width: 390, height: 1000 });
   await page.goto("/account/login");
-  await expect(page.getByLabel("Ota-onaning e-maili")).toBeVisible();
+  await expect(page.getByLabel("Telefon yoki e-mail")).toBeVisible();
   await axe(page);
   await noOverflow(page);
 
@@ -329,7 +450,7 @@ test("account forms and signed-in pages remain accessible at mobile width", asyn
   await axe(page);
   await noOverflow(page);
 
-  await register(page, address(), "Yulduz");
+  await register(page, phoneNumber(), "Yulduz");
   await axe(page);
   await noOverflow(page);
   await page.goto("/account");
@@ -341,7 +462,7 @@ test("account forms and signed-in pages remain accessible at mobile width", asyn
 test("a quiz completed during a write outage is saved once with server-graded answers", async ({
   page,
 }) => {
-  await register(page, address(), "Bilimdon");
+  await register(page, phoneNumber(), "Bilimdon");
   const child = (await session(page)).selectedChildId;
   await page.goto("/quiz/general");
   await page.route("**/api/children/*/events", (route) => route.abort());
@@ -381,8 +502,8 @@ test("a quiz completed during a write outage is saved once with server-graded an
 test("an expired session never exposes its child as the guest and pending work resumes on login", async ({
   page,
 }) => {
-  const email = address();
-  await register(page, email, "SirliProfil");
+  const phone = phoneNumber();
+  await register(page, phone, "SirliProfil");
   const child = (await session(page)).selectedChildId;
   await readingPage(page, 2);
   await expect.poll(() => savedPage(page, child)).toBe(1);
@@ -395,9 +516,9 @@ test("an expired session never exposes its child as the guest and pending work r
   await expect.poll(async () => !(await session(page)).user).toBe(true);
 
   await page.goto("/account");
-  await expect(page.getByLabel("Ota-onaning e-maili")).toBeVisible();
+  await expect(page.getByLabel("Telefon yoki e-mail")).toBeVisible();
   await expect(page.getByText("SirliProfil", { exact: true })).toHaveCount(0);
-  await signIn(page, email);
+  await signIn(page, phone);
   await expect(childButton(page, "SirliProfil")).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -409,7 +530,7 @@ test("one tab cannot discard another tab’s durable pending reading events", as
   page,
   context,
 }) => {
-  await register(page, address(), "IkkiOyna");
+  await register(page, phoneNumber(), "IkkiOyna");
   const child = (await session(page)).selectedChildId;
   await readingPage(page, 1);
   await expect.poll(() => savedPage(page, child)).toBe(0);
@@ -433,7 +554,7 @@ test("one tab cannot discard another tab’s durable pending reading events", as
 test("the parent PIN is required after returning to child mode and protects the server", async ({
   page,
 }) => {
-  await register(page, address(), "Azizbek");
+  await register(page, phoneNumber(), "Azizbek");
   await unlock(page);
   await page.goto("/parent/settings");
   await page.getByLabel("Yangi PIN").fill("4826");
@@ -480,9 +601,11 @@ test("the parent PIN is required after returning to child mode and protects the 
 
 test("four named children have clear separate monitoring and accessible mobile details", async ({
   page,
+  request,
 }) => {
   await page.setViewportSize({ width: 390, height: 1000 });
-  await register(page, address(), "Azizbek");
+  const familyPhone = phoneNumber();
+  await register(page, familyPhone, "Azizbek");
   const first = (await session(page)).selectedChildId;
   const saved = await page.request.post(`/api/children/${first}/events`, {
     headers: writeHeaders,
@@ -499,11 +622,16 @@ test("four named children have clear separate monitoring and accessible mobile d
     },
   });
   expect(saved.ok()).toBe(true);
+  await grantUnlimitedChildren(request, (await session(page)).user.id);
   await unlock(page);
   for (const name of ["Madina", "Yusuf", "Soliha"]) await addChild(page, name);
 
   await page.goto("/parent");
-  await expect(page.getByRole("tab")).toHaveCount(4);
+  // Each result card carries its own period tabs, so only the roster tablist
+  // describes how many children this family has.
+  await expect(
+    page.getByRole("tablist", { name: "Farzandlar ro‘yxati" }).getByRole("tab"),
+  ).toHaveCount(4);
   const aziz = page.getByRole("tab", { name: /^Azizbek/ });
   await expect(aziz).toHaveAttribute("aria-selected", "true");
   await expect(
@@ -512,7 +640,7 @@ test("four named children have clear separate monitoring and accessible mobile d
 
   await page.getByRole("tab", { name: /^Madina/ }).click();
   const madina = page.getByRole("region", { name: "Madina natijalari" });
-  await expect(madina).toContainText("Hali boshlanmagan");
+  await expect(madina).toContainText("Hali kitob boshlanmagan");
   await expect(madina.getByText("Tugatilgan", { exact: true })).toHaveCount(0);
   await expect(
     madina.getByRole("heading", { name: "Madina", exact: true }),
@@ -554,7 +682,7 @@ test("sign-in and sign-up have distinct routes and confirmed new passwords", asy
   await expect(
     page.getByRole("heading", { name: "Yangi akkaunt yaratish" }),
   ).toBeVisible();
-  await page.getByLabel("Ota-onaning e-maili").fill(address());
+  await page.getByLabel("Telefon raqamingiz").fill(phoneNumber());
   await page.getByLabel("Parol", { exact: true }).fill(password);
   await page
     .getByLabel("Parolni qayta kiriting")
@@ -564,15 +692,15 @@ test("sign-in and sign-up have distinct routes and confirmed new passwords", asy
     .click();
   await expect(page.getByRole("alert")).toContainText("bir xil");
   // Without a configured client ID the Google control renders nothing.
-  await expect(
-    page.getByRole("button", { name: /Google orqali/ }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Google orqali/ })).toHaveCount(
+    0,
+  );
 });
 
 test("reading activity stops in hidden and idle tabs and restarts on interaction", async ({
   page,
 }) => {
-  await register(page, address(), "Faol kitobxon");
+  await register(page, phoneNumber(), "Faol kitobxon");
   const phases: string[] = [];
   await page.route("**/api/children/*/activity", async (route) => {
     phases.push(route.request().postDataJSON().phase);
@@ -604,4 +732,127 @@ test("reading activity stops in hidden and idle tabs and restarts on interaction
   await expect.poll(() => phases.at(-1)).toBe("stop");
   await page.keyboard.press("Shift");
   await expect.poll(() => phases.at(-1)).toBe("start");
+});
+
+test("the shop form is always visible, “Tanlash” preselects a plan and a second request is blocked", async ({
+  page,
+}) => {
+  const phone = phoneNumber();
+  await register(page, phone, "Shop kitobxon");
+  await unlock(page);
+  await page.goto("/parent/shop");
+  await expect(
+    page.getByRole("heading", { name: "Obuna va do‘kon" }),
+  ).toBeVisible();
+
+  // The form lives next to the cards, so nothing opens a modal.
+  const form = page.getByRole("region", { name: "Ariza qoldirish" });
+  await expect(form).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // The phone comes from the profile and the plan defaults to “Maslahat kerak”.
+  await expect(form.getByLabel("Telefon raqam")).toHaveValue(phone);
+  const planSelect = form.getByLabel(/^Tarif/);
+  await expect(planSelect).toHaveValue("");
+  await form.getByLabel(/^Ism/).fill("Aziza");
+  await form.getByLabel(/Izoh yoki savol/).fill("E2E shop arizasi");
+
+  // “Tanlash” marks the card, fills the select and moves focus to the form.
+  const pick = page
+    .getByRole("button", { name: "Tanlash", exact: true })
+    .first();
+  const cardTitle = (await pick
+    .locator("xpath=ancestor::article[1]")
+    .locator("h2")
+    .textContent())!.trim();
+  await pick.click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Tanlandi" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(await planSelect.inputValue()).not.toBe("");
+  await expect(planSelect.locator("option:checked")).toContainText(cardTitle);
+  await expect(planSelect).toBeFocused();
+
+  const created = page.waitForResponse(
+    (r) =>
+      r.url().endsWith("/api/subscribe/request") &&
+      r.request().method() === "POST",
+  );
+  await form.getByRole("button", { name: "Ariza yuborish" }).click();
+  const response = await created;
+  expect(response.status()).toBe(201);
+  expect(response.request().postDataJSON()).toMatchObject({
+    plan: expect.any(String),
+    name: "Aziza",
+    contact: phone,
+    note: "E2E shop arizasi",
+  });
+  await expect(form.getByRole("status")).toContainText(
+    "Arizangiz qabul qilindi, admin tez orada bog‘lanadi",
+  );
+
+  // A second request is blocked: the whole form is locked after success.
+  await expect(form.getByRole("button", { name: "Yuborildi" })).toBeDisabled();
+  await expect(form.getByLabel("Telefon raqam")).toBeDisabled();
+  await expect(planSelect).toBeDisabled();
+});
+
+test("a parent can send an advice request without choosing a plan", async ({
+  page,
+}) => {
+  const phone = phoneNumber();
+  await register(page, phone, "Maslahat kitobxon");
+  await unlock(page);
+  await page.goto("/parent/shop");
+  const form = page.getByRole("region", { name: "Ariza qoldirish" });
+  await form.getByLabel(/Izoh yoki savol/).fill("Qaysi tarif mos keladi?");
+
+  const created = page.waitForResponse((r) =>
+    r.url().endsWith("/api/subscribe/request"),
+  );
+  await form.getByRole("button", { name: "Ariza yuborish" }).click();
+  const response = await created;
+  expect(response.status()).toBe(201);
+  expect(response.request().postDataJSON().plan).toBe("");
+  await expect(form.getByRole("status")).toContainText(
+    "Arizangiz qabul qilindi",
+  );
+
+  // The backend refuses a duplicate advice request from the same account.
+  const again = await page.request.post("/api/subscribe/request", {
+    headers: writeHeaders,
+    data: { plan: "", contact: phone, note: "yana bir marta" },
+  });
+  expect(again.status()).toBe(409);
+});
+
+test("the request form sits beside the plans on desktop and below them on mobile", async ({
+  page,
+}) => {
+  await register(page, phoneNumber(), "Joylashuv kitobxon");
+  await unlock(page);
+  await page.goto("/parent/shop");
+  const form = page.getByRole("region", { name: "Ariza qoldirish" });
+  const cards = page.locator("article");
+  await expect(form).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Tanlash", exact: true }).first(),
+  ).toBeVisible();
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const desktopForm = (await form.boundingBox())!;
+  const desktopCard = (await cards.first().boundingBox())!;
+  expect(desktopForm.x).toBeGreaterThanOrEqual(
+    desktopCard.x + desktopCard.width,
+  );
+  await axe(page);
+  await noOverflow(page);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileForm = (await form.boundingBox())!;
+  const mobileCard = (await cards.last().boundingBox())!;
+  expect(mobileForm.y).toBeGreaterThanOrEqual(mobileCard.y + mobileCard.height);
+  await axe(page);
+  await noOverflow(page);
 });

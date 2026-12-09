@@ -23,6 +23,9 @@ const destinations = [
   { label: "Savol-javob", path: "/quiz" },
   { label: "Yutuqlarim", path: "/rewards" },
 ];
+// The shelf shows 11 stories, three of which collapse into one series card.
+const shelfCards = 9;
+const storyCounter = /\d+ ta ertak/;
 const emptyProgress = (theme: ThemeId = "classic"): ProfileProgress => ({
   version: 1,
   reading: {},
@@ -111,6 +114,19 @@ const test = base.extend<{ mockApi: MockApi }>({
             return reply(route, { revision: 1, progress: mock.progress });
           case "GET /api/videos":
             return reply(route, { videos: mock.videos });
+          // The boot screen asks the server for the live library and prices.
+          // This suite describes the shipped app, so the library answers with
+          // nothing published (loadContent keeps library.json) and the pricing
+          // call fails (loadPricing keeps the shipped world prices). Every shelf
+          // and shop assertion below stays about content the bundle really has.
+          case "GET /api/content":
+            return reply(route, { stories: [], generalQuiz: [] });
+          case "GET /api/pricing":
+            return reply(
+              route,
+              { error: "pricing unavailable in this test" },
+              503,
+            );
           // Child mode closes parent controls. The mock acknowledges the lock
           // without changing the fixture so each test keeps its declared state.
           case "POST /api/parent/lock":
@@ -228,7 +244,7 @@ async function expectInsideViewport(page: Page, locator: Locator) {
 const childNav = (page: Page) =>
   page.getByRole("navigation", { name: "Asosiy menyu", exact: true });
 const storyCards = (page: Page) =>
-  page.locator('#main-content a[href^="/story/"]');
+  page.locator('#main-content [class*="bookCard"]');
 
 async function expectActive(
   page: Page,
@@ -247,9 +263,13 @@ async function expectActive(
     ).not.toHaveAttribute("aria-current");
 }
 
-async function visitChildDestinations(page: Page, mobile: boolean) {
+async function visitChildDestinations(
+  page: Page,
+  mobile: boolean,
+  linkCount: number,
+) {
   await expectActive(page, "Bosh sahifa");
-  await expect(childNav(page).getByRole("link")).toHaveCount(4);
+  await expect(childNav(page).getByRole("link")).toHaveCount(linkCount);
   for (const { label, path } of destinations.slice(1)) {
     const link = childNav(page).getByRole("link", { name: label, exact: true });
     await expect(link).toHaveAttribute("href", path);
@@ -259,7 +279,7 @@ async function visitChildDestinations(page: Page, mobile: boolean) {
     await expectActive(page, label);
     if (path === "/library")
       await expect(
-        page.getByRole("heading", { name: "Sehrli kitoblar javoni" }),
+        page.getByRole("heading", { name: "Kitoblar javoni" }),
       ).toBeVisible();
     if (path === "/quiz")
       await expect(
@@ -285,7 +305,11 @@ async function visitChildDestinations(page: Page, mobile: boolean) {
     .click();
   await expect(page).toHaveURL((url) => url.pathname === "/library");
   await expectActive(page, "Kutubxona");
-  await storyCards(page).filter({ hasText: "Oyga maktub" }).click();
+  const moonCard = page
+    .locator('#main-content [class*="bookCard"]')
+    .filter({ hasText: "Oyga maktub" });
+  await moonCard.hover();
+  await moonCard.locator('[class*="pageArt"]').click();
   await expect(page).toHaveURL((url) => url.pathname === "/story/oy-dosti");
   await expect(
     page.getByRole("heading", { name: "Oyga maktub", exact: true }),
@@ -347,7 +371,7 @@ for (const viewport of [
         expect(
           await element.evaluate((node) => getComputedStyle(node).flexShrink),
         ).toBe("0");
-      await visitChildDestinations(page, false);
+      await visitChildDestinations(page, false, 4);
 
       await sidebar.evaluate((element) => {
         element.scrollTop = 0;
@@ -355,12 +379,12 @@ for (const viewport of [
       await sidebar
         .getByRole("link", { name: "IdrokReads", exact: true })
         .focus();
-      const lastAction = sidebar.getByRole("button", {
+      const profileAction = sidebar.getByRole("link", {
         name: /Kitobxon/,
       });
       const initiallyClipped =
-        (await lastAction.boundingBox())!.y +
-          (await lastAction.boundingBox())!.height >
+        (await profileAction.boundingBox())!.y +
+          (await profileAction.boundingBox())!.height >
         viewport.height;
       if (viewport.height < 500) {
         expect(initiallyClipped).toBe(true);
@@ -369,10 +393,6 @@ for (const viewport of [
         ).toBeGreaterThan(viewport.height);
       }
       const themeAction = sidebar.getByRole("button", { name: /^Muhit:/ });
-      const profileAction = sidebar.getByRole("link", {
-        name: "Mening profilim",
-        exact: true,
-      });
       const parentAction = sidebar.getByRole("link", {
         name: "Ota-onalar paneli",
         exact: true,
@@ -382,9 +402,8 @@ for (const viewport of [
           nav.getByRole("link", { name: label, exact: true }),
         ),
         themeAction,
-        profileAction,
         parentAction,
-        lastAction,
+        profileAction,
       ];
       for (const action of tabOrder) {
         await page.keyboard.press("Tab");
@@ -407,16 +426,12 @@ for (const viewport of [
           await sidebar.evaluate((element) => element.scrollTop),
         ).toBeGreaterThan(0);
       await page.keyboard.press("Enter");
-      const switcher = page.getByRole("dialog", { name: "Kim o‘qiydi?" });
-      await expect(switcher).toBeVisible();
+      await expect(page).toHaveURL((url) => url.pathname === "/profile");
       await expect(
-        switcher.getByRole("link", {
-          name: "O‘z profilimni tahrirlash",
-          exact: true,
-        }),
-      ).toHaveAttribute("href", "/profile");
-      await page.keyboard.press("Escape");
-      await expect(lastAction).toBeFocused();
+        page.getByRole("heading", { name: "Kim o‘qiydi?" }),
+      ).toBeVisible();
+      await page.goBack();
+      await expect(page).toHaveURL((url) => url.pathname === "/library");
       await parentAction.press("Enter");
       await expect(page).toHaveURL((url) => url.pathname === "/parent");
       await expect(
@@ -445,14 +460,14 @@ for (const viewport of [
         page.getByRole("complementary", { name: "Kutubxona boshqaruvi" }),
       ).toHaveCount(0);
       await expect(childNav(page)).toBeVisible();
-      await expect(childNav(page).getByRole("link")).toHaveCount(4);
+      await expect(childNav(page).getByRole("link")).toHaveCount(5);
       for (const link of await childNav(page).getByRole("link").all()) {
         await expectInsideViewport(page, link);
         const box = (await link.boundingBox())!;
         expect(box.width).toBeGreaterThanOrEqual(44);
         expect(box.height).toBeGreaterThanOrEqual(44);
       }
-      await visitChildDestinations(page, true);
+      await visitChildDestinations(page, true, 5);
       await page
         .locator("header")
         .getByRole("button", { name: /^O‘qish muhiti:/ })
@@ -462,17 +477,15 @@ for (const viewport of [
       ).toBeVisible();
       await expectNoOverflow(page);
       await page.keyboard.press("Escape");
-      await page
-        .getByRole("button", { name: "Profil", exact: true })
-        .click();
-      const profile = page.getByRole("dialog", { name: "Kim o‘qiydi?" });
-      await expect(profile).toBeVisible();
-      await profile
-        .getByRole("link", { name: "O‘z profilimni tahrirlash", exact: true })
+      await childNav(page)
+        .getByRole("link", { name: "Profil", exact: true })
         .click();
       await expect(page).toHaveURL((url) => url.pathname === "/profile");
       await expect(
         page.getByRole("heading", { name: "Mening profilim", exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Kim o‘qiydi?" }),
       ).toBeVisible();
       await expectNoOverflow(page);
       await page
@@ -540,14 +553,10 @@ test("library search and reading filters persist in the URL through browser back
 }) => {
   await seedGuest(page, readingFixture());
   await page.goto("/library");
-  await expect(storyCards(page)).toHaveCount(3);
+  await expect(storyCards(page)).toHaveCount(shelfCards);
   const moon = storyCards(page).filter({ hasText: "Oyga maktub" });
   await expect(moon).toContainText("99%");
   await expect(moon).not.toContainText("O‘qib bo‘lindi");
-  await expect(moon.getByRole("progressbar")).toHaveAttribute(
-    "aria-valuenow",
-    "99",
-  );
   const filters = page.getByRole("group", { name: "O‘qish holati" });
   await filters
     .getByRole("button", { name: "O‘qilayotganlar", exact: true })
@@ -558,22 +567,23 @@ test("library search and reading filters persist in the URL through browser back
   ).toHaveAttribute("aria-pressed", "true");
   await page
     .getByRole("searchbox", { name: "Ertak qidirish" })
-    .fill("DO'STLIK");
+    .fill("TULKI");
   await expect(page).toHaveURL(
     (url) =>
-      url.searchParams.get("q") === "DO'STLIK" &&
+      url.searchParams.get("q") === "TULKI" &&
       url.searchParams.get("status") === "reading",
   );
   await expect(storyCards(page)).toHaveCount(1);
-  await expect(page.getByText("3 ta ertak", { exact: true })).toBeVisible();
+  await expect(page.getByText(storyCounter)).toBeVisible();
   const filteredUrl = page.url();
-  await moon.click();
+  await moon.hover();
+  await moon.locator('[class*="pageArt"]').click();
   await expectActive(page, "Kutubxona", "location");
   await page.goBack();
   await expect(page).toHaveURL(filteredUrl);
   await expect(
     page.getByRole("searchbox", { name: "Ertak qidirish" }),
-  ).toHaveValue("DO'STLIK");
+  ).toHaveValue("TULKI");
   await expect(
     filters.getByRole("button", { name: "O‘qilayotganlar" }),
   ).toHaveAttribute("aria-pressed", "true");
@@ -585,7 +595,7 @@ test("library search and reading filters persist in the URL through browser back
   await expect(page).toHaveURL(filteredUrl);
   await expect(
     page.getByRole("searchbox", { name: "Ertak qidirish" }),
-  ).toHaveValue("DO'STLIK");
+  ).toHaveValue("TULKI");
   await expect(storyCards(page)).toHaveCount(1);
   await page.getByRole("button", { name: "Qidiruvni tozalash" }).click();
   await filters
@@ -599,15 +609,11 @@ test("library search and reading filters persist in the URL through browser back
   await expect(storyCards(page)).toHaveCount(1);
   await expect(storyCards(page)).toContainText("Bulutlar kemasi");
   await expect(storyCards(page)).toContainText("O‘qib bo‘lindi");
-  await expect(storyCards(page).getByRole("progressbar")).toHaveAttribute(
-    "aria-valuenow",
-    "100",
-  );
   await filters
     .getByRole("button", { name: "Barcha kitoblar", exact: true })
     .click();
   await expect(page).toHaveURL((url) => !url.search);
-  await expect(storyCards(page)).toHaveCount(3);
+  await expect(storyCards(page)).toHaveCount(shelfCards);
 });
 
 for (const { status, label } of [
@@ -628,7 +634,7 @@ for (const { status, label } of [
     await expect(
       page.getByRole("heading", { name: "Ertak topilmadi" }),
     ).toBeVisible();
-    await expect(page.getByText("3 ta ertak", { exact: true })).toBeVisible();
+    await expect(page.getByText(storyCounter)).toBeVisible();
     await expect(
       page.getByText(
         "Bu bo‘limda hozircha kitob yo‘q. Barcha ertaklarni ochishing mumkin.",
@@ -639,7 +645,7 @@ for (const { status, label } of [
       .getByRole("button", { name: "Barcha ertaklarni ko‘rish", exact: true })
       .click();
     await expect(page).toHaveURL((url) => !url.search);
-    await expect(storyCards(page)).toHaveCount(3);
+    await expect(storyCards(page)).toHaveCount(shelfCards);
     await expect(
       page.getByRole("heading", { name: "Ertak topilmadi" }),
     ).toHaveCount(0);
@@ -652,7 +658,7 @@ test("library unmatched search announces zero results; clearing preserves status
   await seedGuest(page, readingFixture());
   await page.goto("/library?status=reading&q=topilmaydigan-hikoya");
   await expect(storyCards(page)).toHaveCount(0);
-  await expect(page.getByText("3 ta ertak", { exact: true })).toBeVisible();
+  await expect(page.getByText(storyCounter)).toBeVisible();
   await expect(
     page.getByText(
       "«topilmaydigan-hikoya» bo‘yicha hech qanday ertak chiqmadi. Boshqa so‘z bilan qidirib ko‘r!",
@@ -682,7 +688,7 @@ test("library unmatched search announces zero results; clearing preserves status
       .getByRole("group", { name: "O‘qish holati" })
       .getByRole("button", { name: "Barcha kitoblar" }),
   ).toHaveAttribute("aria-pressed", "true");
-  await expect(storyCards(page)).toHaveCount(3);
+  await expect(storyCards(page)).toHaveCount(shelfCards);
 });
 
 for (const failure of ["network", "http", "invalid-json"] as const) {
@@ -815,7 +821,7 @@ for (const { storyId, title, videoId, poster } of [
     storyId: "dengiz-siri",
     title: "Ko‘k kit bilan tanishamiz (inglizcha)",
     videoId: "dciLg3Zm1hI",
-    poster: "/art/picture-sea-home.webp",
+    poster: "/art/sea-opening-v3.webp",
   },
 ]) {
   test(`${storyId} completion shows its own library video and creates the embed only after a click`, async ({

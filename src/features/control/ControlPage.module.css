@@ -888,6 +888,16 @@
   font-size: 12px;
 }
 
+/* Plan badges keep the expiry date on a roomy screen; the phone rule drops it. */
+.badgeDate {
+  white-space: nowrap;
+}
+
+/* The contact number is a column on a desk and a second line on a phone. */
+.cellPhone {
+  display: none;
+}
+
 .dialogCurrent {
   display: flex;
   align-items: center;
@@ -922,12 +932,72 @@
   color: var(--muted);
 }
 
-/* The users table is the only one carrying row actions, so on a phone it drops
-   the children column and stacks the two buttons instead of squeezing five
-   columns into 390px. */
+/* Everything below 700px is the phone pass: no sideways page scroll, the users
+   table loses its two least useful columns and the row buttons stack. */
 @media (max-width: 700px) {
+  /* A phone must never scroll sideways. The panels are grid tracks, and an
+     auto track grows to the widest min-content (the search pill plus its
+     button), so pin the track to the viewport and let the contents shrink. */
+  .section,
+  .usersLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panel {
+    min-width: 0;
+    /* Kitoblar and To'lovli kontent still carry six content columns; on a phone
+       they scroll inside the card instead of widening the whole page. */
+    overflow-x: auto;
+  }
+
+  .searchWrap {
+    min-width: 0;
+    flex: 1 1 150px;
+  }
+
+  .usersTable {
+    table-layout: fixed;
+  }
+
+  .usersTable td {
+    overflow-wrap: anywhere;
+  }
+
+  /* The users table is the only one carrying row actions, so on a phone it
+     drops the Aloqa and Farzandlar columns (the number rides under the name)
+     and stacks the two buttons instead of squeezing five columns into 390px. */
+  .usersTable th:nth-child(2),
+  .usersTable td:nth-child(2),
   .usersTable th:nth-child(4),
   .usersTable td:nth-child(4) {
+    display: none;
+  }
+
+  .cellPhone {
+    display: block;
+    margin-top: 3px;
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  /* the three visible columns share the width */
+  .usersTable th:nth-child(1),
+  .usersTable td:nth-child(1) {
+    width: 40%;
+  }
+
+  .usersTable th:nth-child(3),
+  .usersTable td:nth-child(3) {
+    width: 26%;
+  }
+
+  .usersTable th:nth-child(5),
+  .usersTable td:nth-child(5) {
+    width: 34%;
+  }
+
+  /* the expiry date stays in the row for the detail panel, just not on a phone */
+  .usersTable .badgeDate {
     display: none;
   }
 
@@ -941,6 +1011,7 @@
     min-height: 34px;
     padding: 0 8px;
     font-size: 11px;
+    white-space: normal;
   }
 
   .rowActions button {

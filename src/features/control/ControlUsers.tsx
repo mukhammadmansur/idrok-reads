@@ -479,8 +479,10 @@ function subscriptionBadge(subscription: ControlUserBrief["subscription"]) {
   if (!subscription) return <span className={styles.freeTag}>Bepul</span>;
   return (
     <span className={styles.badge}>
-      <CreditCard size={11} /> {subscription.planName} ·{" "}
-      {formatDateTime(subscription.expiresAt).slice(0, 10)} gacha
+      <CreditCard size={11} /> {subscription.planName}{" "}
+      <span className={styles.badgeDate}>
+        · {formatDateTime(subscription.expiresAt).slice(0, 10)} gacha
+      </span>
     </span>
   );
 }
@@ -597,6 +599,11 @@ export function ControlUsers() {
                         <ShieldCheck size={11} /> staff
                       </span>
                     )}
+                    {/* a phone screen drops the Aloqa column, so the number
+                        rides along under the name instead */}
+                    <span className={styles.cellPhone}>
+                      {row.phone ?? row.email ?? "—"}
+                    </span>
                   </td>
                   <td>{row.phone ?? row.email ?? "—"}</td>
                   <td>{subscriptionBadge(row.subscription)}</td>

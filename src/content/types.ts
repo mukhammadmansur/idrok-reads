@@ -43,11 +43,14 @@ export interface Story {
   title: string;
   subtitle: string;
   description: string;
+  author?: string;
   cover: string;
   age: [number, number];
   minutes: number;
   category: string;
   reward: string;
+  /** Server-side flag; older bundled entries only carry the category. */
+  premium?: boolean;
   price?: number;
   series?: StorySeries;
   pages: StoryPage[];

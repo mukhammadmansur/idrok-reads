@@ -66,6 +66,9 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    # WhiteNoise serves /static (Django admin CSS/JS) even with DEBUG=0,
+    # where runserver's static helper is disabled. Must stay near the top.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     # django.contrib.auth's middleware is only needed for the /admin site;
     # the app's own accounts (core.User) use the custom cookie auth below.
@@ -89,8 +92,16 @@ TEMPLATES = [
     },
 ]
 
-# /admin static assets served by runserver in development.
+# /admin static assets: collected into STATIC_ROOT (gitignored) and served
+# by WhiteNoise in both development and production (DEBUG=0 on Render).
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    # Compressed (no manifest) so a missing collectstatic step degrades to
+    # plain files instead of raising ValueError on every {% static %} call.
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+}
 
 ROOT_URLCONF = "idrok.urls"
 

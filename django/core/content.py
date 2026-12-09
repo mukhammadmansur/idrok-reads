@@ -4,19 +4,28 @@
 `export_library` writes the current database back to that same JSON so the
 browser bundle and the server grading catalog stay in sync with admin edits.
 
-Both are idempotent and safe to run repeatedly.
+Both are idempotent and safe to run repeatedly. `story_payload` is the single
+serializer used by the public content API and by the export, so what the
+browser reads and what the backup file contains can never drift.
 """
 
 import json
 from pathlib import Path
 
 from .catalog import LIBRARY_PATH, reload_catalog
+from .helpers import ApiError
 from .models import Question, Story, StoryPage
 
 
 def _read_json():
     with open(LIBRARY_PATH, encoding="utf-8") as handle:
         return json.load(handle)
+
+
+def _is_premium(item):
+    if "premium" in item:
+        return bool(item["premium"])
+    return str(item.get("category", "")).strip().lower() == "premium"
 
 
 def import_library() -> dict:
@@ -35,12 +44,16 @@ def import_library() -> dict:
                 "title": item["title"],
                 "subtitle": item.get("subtitle", ""),
                 "description": item.get("description", ""),
+                "author": item.get("author", ""),
                 "cover": item.get("cover", ""),
                 "age_min": item["age"][0],
                 "age_max": item["age"][1],
                 "minutes": item.get("minutes", 5),
                 "category": item.get("category", ""),
                 "reward": item.get("reward", ""),
+                "premium": _is_premium(item),
+                "archived": bool(item.get("archived", False)),
+                "series": item.get("series") or None,
                 "status": item.get("status", "published"),
                 "order": item.get("order", order),
                 "price": item.get("price", 0),
@@ -92,21 +105,25 @@ def import_library() -> dict:
         )
         questions += 1
 
+    reload_catalog()
     return {"stories": stories, "pages": pages, "questions": questions}
 
 
-def _story_to_json(story: Story, preserved_series: dict | None = None) -> dict:
+def story_payload(story: Story) -> dict:
+    """A story in the exact shape the frontend consumes (library.json entry)."""
     entry = {
         "id": story.story_id,
         "slug": story.slug,
         "title": story.title,
         "subtitle": story.subtitle,
         "description": story.description,
+        "author": story.author,
         "cover": story.cover,
         "age": [story.age_min, story.age_max],
         "minutes": story.minutes,
         "category": story.category,
         "reward": story.reward,
+        "premium": story.premium,
     }
     if story.video_url:
         entry["video"] = {
@@ -133,6 +150,52 @@ def _story_to_json(story: Story, preserved_series: dict | None = None) -> dict:
     ]
     if story.price:
         entry["price"] = story.price
+    if story.series:
+        entry["series"] = story.series
+    return entry
+
+
+def general_quiz_payload() -> list:
+    return [
+        {
+            "id": q.qid,
+            "prompt": q.prompt,
+            "options": q.options,
+            "answer": q.answer,
+            "explanation": q.explanation,
+        }
+        for q in Question.objects.filter(is_general=True).order_by("order", "qid")
+    ]
+
+
+def published_stories():
+    """Stories the site may show: published and not archived."""
+    return (
+        Story.objects.filter(status="published", archived=False)
+        .prefetch_related("pages", "questions")
+        .order_by("order", "story_id")
+    )
+
+
+def public_library() -> dict:
+    """Everything the browser needs to render the shelf, reader and quizzes."""
+    return {
+        "stories": [story_payload(story) for story in published_stories()],
+        "generalQuiz": general_quiz_payload(),
+    }
+
+
+def public_story(slug: str) -> dict:
+    story = published_stories().filter(slug=slug).first()
+    if not story:
+        raise ApiError(404, "Kitob topilmadi.", "not_found")
+    return story_payload(story)
+
+
+def _story_to_json(story: Story, preserved_series: dict | None = None) -> dict:
+    entry = story_payload(story)
+    if story.archived:
+        entry["archived"] = True
     if preserved_series and story.story_id in preserved_series:
         entry["series"] = preserved_series[story.story_id]
     return entry
@@ -141,7 +204,7 @@ def _story_to_json(story: Story, preserved_series: dict | None = None) -> dict:
 def export_library() -> Path:
     """Write the database back to library.json. Refuses to empty an existing file."""
     existing = _read_json() if LIBRARY_PATH.exists() else {}
-    stories = list(Story.objects.all())
+    stories = list(Story.objects.all().prefetch_related("pages", "questions"))
     if not stories and existing.get("stories"):
         raise RuntimeError(
             "Refusing to export: the Story table is empty but library.json "
@@ -152,19 +215,9 @@ def export_library() -> Path:
         for item in existing.get("stories", [])
         if isinstance(item, dict) and item.get("id") and item.get("series")
     }
-    general = list(Question.objects.filter(is_general=True).order_by("order", "qid"))
     payload = {
         "stories": [_story_to_json(story, preserved_series) for story in stories],
-        "generalQuiz": [
-            {
-                "id": q.qid,
-                "prompt": q.prompt,
-                "options": q.options,
-                "answer": q.answer,
-                "explanation": q.explanation,
-            }
-            for q in general
-        ],
+        "generalQuiz": general_quiz_payload(),
     }
     LIBRARY_PATH.parent.mkdir(parents=True, exist_ok=True)
     with open(LIBRARY_PATH, "w", encoding="utf-8") as handle:

@@ -1,10 +1,11 @@
-import library from "./library.json";
+import bundled from "./library.json";
 import type { Question, Story } from "./types";
 
 /**
- * `library.json` is the single source for published stories and questions.
- * The server derives its grading catalog from the same file, so page counts
- * and answer keys can never drift between browser and API.
+ * The library is served by the API (`/api/content`) so a staff edit in
+ * /control reaches the site without a rebuild. `library.json` stays in the
+ * bundle as the fallback for an offline or unseeded server, and as the
+ * baseline the unit tests run against.
  */
 type AuthoredStory = Omit<Story, "pages" | "age" | "status"> & {
   age: number[];
@@ -12,11 +13,13 @@ type AuthoredStory = Omit<Story, "pages" | "age" | "status"> & {
   pages: Omit<Story["pages"][number], "id">[];
 };
 
-const authored = library.stories as AuthoredStory[];
+export interface AuthoredLibrary {
+  stories: AuthoredStory[];
+  generalQuiz: Question[];
+}
 
-export const stories: Story[] = authored
-  .filter((story) => story.status === "published")
-  .map((story) => ({
+function toStory(story: AuthoredStory): Story {
+  return {
     ...story,
     age: [story.age[0], story.age[1]],
     status: "published",
@@ -24,9 +27,30 @@ export const stories: Story[] = authored
       id: `${story.id}-${index}`,
       ...page,
     })),
-  }));
+  };
+}
 
-export const generalQuiz: Question[] = library.generalQuiz;
+/**
+ * Both arrays are mutated in place, never replaced: every module that
+ * imported `stories` keeps a valid reference after the API content lands.
+ * `applyLibrary` runs before the first render (see main.tsx), so no component
+ * ever re-renders with different text mid-read.
+ */
+export const stories: Story[] = [];
+export const generalQuiz: Question[] = [];
+
+export function applyLibrary(library: AuthoredLibrary): void {
+  stories.length = 0;
+  stories.push(
+    ...library.stories
+      .filter((story) => story.status === "published")
+      .map(toStory),
+  );
+  generalQuiz.length = 0;
+  generalQuiz.push(...library.generalQuiz);
+}
+
+applyLibrary(bundled as unknown as AuthoredLibrary);
 
 export const storyBySlug = (slug: string | undefined) =>
   stories.find((story) => story.slug === slug);

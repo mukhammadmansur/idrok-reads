@@ -11,6 +11,15 @@ import { ApiError, type AccountSession } from "./api";
 
 type MergeApiClient = Parameters<typeof executeBackgroundAutoMerge>[1];
 
+const parentUser = {
+  id: "p1",
+  email: "parent@test.com",
+  phone: null,
+  name: "",
+  isStaff: false,
+  mustChangePassword: false,
+};
+
 function createMockApiClient(
   overrides: Partial<Record<keyof MergeApiClient, unknown>> = {},
 ): MergeApiClient {
@@ -53,7 +62,7 @@ describe("executeBackgroundAutoMerge - Background Auto-Merge Engine", () => {
     }));
 
     const mockUpdateChild = vi.fn().mockResolvedValue({
-      user: { id: "p1", email: "parent@test.com" },
+      user: parentUser,
       children: [{ id: "srv-1", name: "Ali", avatar: "cat", createdAt: "" }],
       selectedChildId: "srv-1",
       parent: null,
@@ -71,7 +80,7 @@ describe("executeBackgroundAutoMerge - Background Auto-Merge Engine", () => {
     });
 
     const serverSession: AccountSession = {
-      user: { id: "p1", email: "parent@test.com" },
+      user: parentUser,
       children: [{ id: "srv-1", name: "Kitobxon", avatar: "sun", createdAt: "" }],
       selectedChildId: "srv-1",
       parent: null,
@@ -111,7 +120,7 @@ describe("executeBackgroundAutoMerge - Background Auto-Merge Engine", () => {
     });
 
     const serverSession: AccountSession = {
-      user: { id: "p1", email: "parent@test.com" },
+      user: parentUser,
       children: [{ id: "srv-ali", name: "ali", avatar: "sun", createdAt: "" }],
       selectedChildId: "srv-ali",
       parent: null,
@@ -129,7 +138,7 @@ describe("executeBackgroundAutoMerge - Background Auto-Merge Engine", () => {
     createLocalChildProfile("Madina", "rabbit", "5-6");
 
     const mockCreateChild = vi.fn().mockResolvedValue({
-      user: { id: "p1", email: "parent@test.com" },
+      user: parentUser,
       children: [
         { id: "srv-ali", name: "Ali", avatar: "sun", createdAt: "" },
         { id: "srv-madina", name: "Madina", avatar: "rabbit", createdAt: "" },
@@ -146,7 +155,7 @@ describe("executeBackgroundAutoMerge - Background Auto-Merge Engine", () => {
     });
 
     const serverSession: AccountSession = {
-      user: { id: "p1", email: "parent@test.com" },
+      user: parentUser,
       children: [{ id: "srv-ali", name: "Ali", avatar: "sun", createdAt: "" }],
       selectedChildId: "srv-ali",
       parent: null,
@@ -173,7 +182,7 @@ describe("executeBackgroundAutoMerge - Background Auto-Merge Engine", () => {
     });
 
     const serverSession: AccountSession = {
-      user: { id: "p1", email: "parent@test.com" },
+      user: parentUser,
       children: [{ id: "srv-ali", name: "Ali", avatar: "sun", createdAt: "" }],
       selectedChildId: "srv-ali",
       parent: null,
@@ -196,7 +205,7 @@ describe("executeBackgroundAutoMerge - Background Auto-Merge Engine", () => {
     });
 
     const serverSession: AccountSession = {
-      user: { id: "p1", email: "parent@test.com" },
+      user: parentUser,
       children: [{ id: "srv-ali", name: "Ali", avatar: "sun", createdAt: "" }],
       selectedChildId: "srv-ali",
       parent: null,

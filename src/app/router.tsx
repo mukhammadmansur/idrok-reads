@@ -20,6 +20,7 @@ import { ParentShopTab } from "../features/parent/ParentShopTab";
 import { ParentNewsTab } from "../features/parent/ParentNewsTab";
 import { ParentSettingsTab } from "../features/parent/ParentSettingsTab";
 import { ParentLogin } from "../features/parent/ParentLogin";
+import { ControlPage } from "../features/control/ControlPage";
 import { buttonClass } from "../design-system/Button";
 import styles from "./RouteError.module.css";
 
@@ -106,6 +107,7 @@ export const router = createBrowserRouter([
           { path: "*", element: <Navigate to="/parent" replace /> },
         ],
       },
+      { path: "control", element: <ControlPage /> },
       { path: "*", element: <NotFoundPage /> },
     ],
   },

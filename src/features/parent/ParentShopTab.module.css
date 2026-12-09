@@ -5,6 +5,11 @@
   max-width: 900px;
 }
 
+/* Obunalar bo‘limi: kartalar + o‘ng ustundagi doimiy ariza formasi. */
+.pageWide {
+  max-width: 1080px;
+}
+
 .heading h1 {
   font-family: var(--font-display, serif);
   font-size: clamp(1.6rem, 3.4vw, 2.15rem);
@@ -70,7 +75,9 @@
   font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background 0.16s ease, color 0.16s ease;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease;
 }
 
 .tabs .tabActive {
@@ -83,6 +90,23 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: 1rem;
+}
+
+.shopLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 1.1rem;
+  align-items: start;
+}
+
+.shopLayout .plans {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+
+/* Formada tanlangan tarif kartasi ajralib turadi. */
+.planSelected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 .plan {
@@ -99,12 +123,11 @@
 
 .planFeatured {
   border-color: var(--accent);
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--accent-soft) 65%, transparent),
-      var(--surface) 55%
-    );
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent-soft) 65%, transparent),
+    var(--surface) 55%
+  );
   box-shadow: 0 8px 22px rgba(36, 81, 63, 0.14);
 }
 
@@ -208,7 +231,9 @@
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  transition: transform 0.15s ease, filter 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    filter 0.15s ease;
 }
 
 .buyBtn:hover:not(:disabled) {
@@ -643,6 +668,135 @@
   width: 100%;
 }
 
+.requestForm {
+  display: grid;
+  gap: 0.4rem;
+  text-align: left;
+}
+
+.requestForm label {
+  margin-top: 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink-soft, var(--muted));
+}
+
+.requestForm input,
+.requestForm select,
+.requestForm textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-strong, var(--surface));
+  color: var(--ink, var(--text));
+  font-size: 0.9375rem;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.requestForm input:disabled,
+.requestForm select:disabled,
+.requestForm textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.requestForm input:focus-visible,
+.requestForm select:focus-visible,
+.requestForm textarea:focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid var(--focus, rgba(36, 81, 63, 0.25));
+  outline-offset: 1px;
+}
+
+.requestForm .buyBtn {
+  margin-top: 0.6rem;
+}
+
+/* Doimiy ko‘rinadigan ariza kartasi (desktop: o‘ng ustun, mobil: pastda). */
+.requestCard {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.3rem 1.25rem 1.25rem;
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 3px 10px rgba(32, 54, 45, 0.05);
+  scroll-margin-top: 96px;
+}
+
+.requestCard h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--text);
+}
+
+.requestLead {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.requestHint {
+  margin: 0.2rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.requestHint a,
+.telegramNote a {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.telegramNote {
+  margin: 0.35rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: center;
+}
+
+.optional {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.requestError {
+  margin: 0.4rem 0 0;
+  color: var(--danger, #c62828);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.requestSuccess {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin: 0 0 0.9rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 12px;
+  background: var(--accent-soft, rgba(36, 81, 63, 0.08));
+  color: var(--success, var(--accent));
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.requestSuccess svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.confirmNote a {
+  color: var(--accent);
+  font-weight: 700;
+}
+
 @keyframes planSlide {
   from {
     opacity: 0;
@@ -660,6 +814,12 @@
   from {
     opacity: 0;
     transform: translateY(22px) scale(0.9);
+  }
+}
+
+@media (max-width: 900px) {
+  .shopLayout {
+    grid-template-columns: 1fr;
   }
 }
 

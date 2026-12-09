@@ -105,7 +105,7 @@ function AccountHome() {
       <PageIntro
         eyebrow="OTA-ONA AKKAUNTI"
         title="Oilamizning kutubxonasi"
-        description={user?.email}
+        description={user?.email ?? user?.phone ?? undefined}
         actions={
           <Button
             variant="ghost"

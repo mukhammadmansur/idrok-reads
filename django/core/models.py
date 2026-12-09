@@ -58,29 +58,43 @@ class Avatar(models.TextChoices):
 
 
 class User(models.Model):
-    """store.mjs `users` + family.mjs added columns.
+    """store.mjs `users` + family.mjs added columns + control-panel fields.
 
     The Node table has no display name and no google columns; Google linking
     is modelled as Identity rows (provider='google') exactly like Node does.
+    Phone registration (control-panel MVP): phone is a unique login id, email
+    is optional; at least one contact must be present. `is_staff` gates the
+    /control panel API — it is independent of django.contrib.auth's /admin.
     """
 
     uid = models.CharField(
         "Node users.id", max_length=36, unique=True
     )  # randomUUID() in Node
-    email = models.EmailField(max_length=254, unique=True)
+    email = models.EmailField(max_length=254, unique=True, null=True, blank=True)
+    phone = models.CharField(max_length=20, unique=True, null=True, blank=True)
+    name = models.CharField(max_length=60, blank=True, default="")
     password_hash = models.CharField(
         max_length=200
     )  # scrypt "<salt>:<key>" hex, NOT NULL in Node
     pin_hash = models.CharField(max_length=200, null=True, blank=True)
     password_enabled = models.BooleanField(default=True)
+    is_staff = models.BooleanField(default=False)
+    must_change_password = models.BooleanField(default=False)
+    last_login_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         db_table = "core_user"
         ordering = ["id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(phone__isnull=False) | models.Q(email__isnull=False),
+                name="user_contact_present",
+            )
+        ]
 
     def __str__(self):
-        return self.email
+        return self.email or self.phone or self.uid
 
 
 class Child(models.Model):
@@ -383,12 +397,16 @@ class Story(models.Model):
     title = models.CharField(max_length=120)
     subtitle = models.CharField(max_length=200, blank=True, default="")
     description = models.TextField(blank=True, default="")
+    author = models.CharField(max_length=120, blank=True, default="")
     cover = models.CharField(max_length=500, blank=True, default="")
     age_min = models.IntegerField(default=3)
     age_max = models.IntegerField(default=10)
     minutes = models.IntegerField(default=5)
     category = models.CharField(max_length=64, blank=True, default="")
     reward = models.CharField(max_length=120, blank=True, default="")
+    premium = models.BooleanField(default=False)
+    archived = models.BooleanField(default=False)
+    series = models.JSONField(null=True, blank=True, default=None)
     status = models.CharField(
         max_length=16,
         choices=[("published", "published"), ("draft", "draft")],
@@ -497,6 +515,8 @@ class SubscriptionPlan(models.Model):
     period = models.CharField(max_length=16)  # "/oy" or "/yil"
     max_children = models.IntegerField(null=True, blank=True)  # None = unlimited
     note = models.CharField(max_length=200, blank=True, default="")
+    # Bullet list under the price on the plan card, edited in /control.
+    features = models.JSONField(default=list)
     featured = models.BooleanField(default=False)
     active = models.BooleanField(default=True)
     order = models.IntegerField(default=0)
@@ -509,12 +529,39 @@ class SubscriptionPlan(models.Model):
         return self.name
 
 
+class ThemePrice(models.Model):
+    """One-off shop price of a reading world (theme).
+
+    A theme that has a row here with `price > 0` is a paid world: it is locked
+    without a subscription and can be bought (or granted by staff) on its own.
+    Rows are seeded from the prices the app shipped with, so behaviour does not
+    change until staff edit them.
+    """
+
+    theme = models.CharField(max_length=32, unique=True)
+    price = models.IntegerField(default=0)  # so’m; 0 = not sold separately
+    active = models.BooleanField(default=True)
+    order = models.IntegerField(default=0)
+
+    class Meta:
+        db_table = "core_themeprice"
+        ordering = ["order", "theme"]
+
+    def __str__(self):
+        return f"{self.theme} — {self.price}"
+
+
 class Purchase(models.Model):
     """A one-off purchase of a premium story or theme.
 
     Items bought this way stay open on the family account even without an
     active subscription. `price` is copied at purchase time so later price
     changes do not rewrite history.
+
+    The same rows are the staff panel's "Ruxsatlar" (entitlements): a staff
+    member can open one exact book or world for one family, with a 30/90 day
+    expiry or permanently (`expires_at` is NULL). Expired rows stop counting
+    as owned, so a grant never outlives its deadline.
     """
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="purchases")
@@ -523,6 +570,12 @@ class Purchase(models.Model):
     price = models.IntegerField(default=0)  # so’m
     provider = models.CharField(max_length=16, default="demo")
     created_at = models.BigIntegerField()  # epoch ms, like Session.expires_at
+    expires_at = models.BigIntegerField(null=True, blank=True)  # epoch ms; NULL = permanent
+    granted_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="granted_purchases",
+    )
+    note = models.CharField(max_length=200, blank=True, default="")
 
     class Meta:
         db_table = "core_purchase"
@@ -558,3 +611,77 @@ class Subscription(models.Model):
 
     def __str__(self):
         return f"{self.user.email} — {self.plan.slug} until {self.expires_at}"
+
+
+class SubscriptionRequest(models.Model):
+    """A parent's subscription application from the shop (control-panel MVP).
+
+    Replaces the Telegram-only flow: the form writes a pending row here, the
+    staff panel (/control) approves it, and approval creates the Subscription
+    automatically. No online payment yet — the admin confirms payment manually
+    (Telegram/cash) before approving.
+    """
+
+    STATUS_CHOICES = [
+        ("pending", "Kutilmoqda"),
+        ("approved", "Tasdiqlangan"),
+        ("rejected", "Rad etilgan"),
+    ]
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="subscription_requests"
+    )
+    # plan=None means "Maslahat kerak": the parent asked for advice and the
+    # staff member picks the plan later with «Obuna berish».
+    plan = models.ForeignKey(
+        SubscriptionPlan,
+        on_delete=models.PROTECT,
+        related_name="requests",
+        null=True,
+        blank=True,
+    )
+    name = models.CharField(max_length=120, blank=True, default="")
+    contact = models.CharField(max_length=120, blank=True, default="")
+    note = models.CharField(max_length=500, blank=True, default="")
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default="pending")
+    created_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="reviewed_requests",
+    )
+    review_note = models.CharField(max_length=300, blank=True, default="")
+
+    class Meta:
+        db_table = "core_subscriptionrequest"
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["status", "-created_at"], name="requests_status_date")]
+
+    def __str__(self):
+        return f"{self.user} — {self.plan.slug} ({self.status})"
+
+
+class AuditLog(models.Model):
+    """Append-only record of staff actions in /control (and /admin reviews).
+
+    `actor` is the core.User staff account; null when the action came from
+    Django /admin (a different auth system) or a deleted account.
+    """
+
+    actor = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="audit_actions",
+    )
+    action = models.CharField(max_length=40)
+    target_user = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    detail = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "core_auditlog"
+        ordering = ["-id"]
+
+    def __str__(self):
+        return f"{self.action} by {self.actor_id}"

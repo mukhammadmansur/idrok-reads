@@ -186,6 +186,56 @@
   outline-offset: 1px;
 }
 
+.passwordWrap {
+  position: relative;
+}
+
+.passwordWrap input {
+  padding-right: 48px;
+}
+
+.reveal {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  transform: translateY(-50%);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+}
+
+.reveal:hover {
+  background: var(--surface-soft);
+  color: var(--accent);
+}
+
+.optional {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.remember {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.form .remember input {
+  width: 18px;
+  min-height: 18px;
+  height: 18px;
+  padding: 0;
+  accent-color: var(--accent);
+}
+
 .resetSteps {
   display: grid;
   gap: 0.65rem;

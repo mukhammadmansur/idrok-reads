@@ -22,6 +22,7 @@ import {
   type AccountSession,
   type ChildProfile,
   type ProgressEvent,
+  type RegisterInput,
   type ServerProgress,
 } from "./api";
 import {
@@ -75,9 +76,14 @@ interface ProgressContext extends State {
   ownedThemes: string[];
   update: (change: (p: ProfileProgress) => ProfileProgress) => void;
   answerQuiz: (id: string, answers: number[]) => void;
-  login: (email: string, password: string) => Promise<void>;
+  login: (
+    identifier: string,
+    password: string,
+    remember?: boolean,
+  ) => Promise<void>;
   googleLogin: (credential: string) => Promise<void>;
-  register: (email: string, password: string) => Promise<void>;
+  register: (input: RegisterInput) => Promise<void>;
+  changePassword: (password: string) => Promise<void>;
   resetPassword: (token: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   createChild: (name: string, avatar: ChildProfile["avatar"]) => Promise<void>;
@@ -518,8 +524,8 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   );
 
   const login = useCallback(
-    async (email: string, password: string) =>
-      hydrate(await api.login(email, password)),
+    async (identifier: string, password: string, remember = false) =>
+      hydrate(await api.login(identifier, password, remember)),
     [hydrate],
   );
 
@@ -529,8 +535,12 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   );
 
   const register = useCallback(
-    async (email: string, password: string) =>
-      hydrate(await api.register(email, password)),
+    async (input: RegisterInput) => hydrate(await api.register(input)),
+    [hydrate],
+  );
+
+  const changePassword = useCallback(
+    async (password: string) => hydrate(await api.changePassword(password)),
     [hydrate],
   );
 
@@ -680,6 +690,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         answerQuiz,
         login,
         register,
+        changePassword,
         resetPassword,
         googleLogin,
         logout,

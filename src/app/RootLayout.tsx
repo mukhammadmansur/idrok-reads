@@ -6,6 +6,7 @@ import { api } from "../lib/api";
 import { useProgress } from "../lib/context";
 import { isDarkTheme } from "../content/themes";
 import { WorldStage } from "../features/theme/WorldStage";
+import { ForcePasswordChange } from "../features/auth/ForcePasswordChange";
 import { setParentSessionUnlocked } from "../features/parent/ParentalGateModal";
 import { LoadingScreen } from "./LoadingScreen";
 import styles from "./RootLayout.module.css";
@@ -77,6 +78,16 @@ export function RootLayout() {
           )}
         </div>
       </main>
+    );
+
+  // Accounts created by staff carry a temporary password; nothing renders
+  // until the owner replaces it.
+  if (user?.mustChangePassword)
+    return (
+      <>
+        <WorldStage />
+        <ForcePasswordChange />
+      </>
     );
 
   return (

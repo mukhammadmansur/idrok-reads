@@ -17,8 +17,10 @@ from django.contrib import admin
 from django.utils import timezone
 
 from . import content
+from .control import approve_request_record
 from .helpers import digest, new_token, password_hash
 from .models import (
+    AuditLog,
     Guide,
     NewsItem,
     PasswordResetToken,
@@ -28,6 +30,7 @@ from .models import (
     StoryPage,
     Subscription,
     SubscriptionPlan,
+    SubscriptionRequest,
     User,
 )
 
@@ -46,14 +49,15 @@ class ParentUserAdminForm(forms.ModelForm):
 
     class Meta:
         model = User
-        fields = ("email", "password_enabled")
+        fields = ("email", "phone", "name", "password_enabled", "is_staff")
 
 
 @admin.register(User)
 class UserAdmin(admin.ModelAdmin):
-    list_display = ("email", "children_count", "password_enabled", "created_at")
-    search_fields = ("email", "uid")
-    readonly_fields = ("uid", "email", "password_hash", "created_at")
+    list_display = ("email", "phone", "children_count", "is_staff", "password_enabled", "created_at")
+    list_filter = ("is_staff", "password_enabled")
+    search_fields = ("email", "phone", "name", "uid")
+    readonly_fields = ("uid", "password_hash", "created_at", "last_login_at")
     form = ParentUserAdminForm
     actions = ("create_reset_links",)
 
@@ -179,6 +183,52 @@ class SubscriptionAdmin(admin.ModelAdmin):
     list_display = ("user", "plan", "provider", "created_at", "expires_at")
     list_filter = ("provider", "plan")
     ordering = ("-expires_at",)
+
+
+@admin.register(SubscriptionRequest)
+class SubscriptionRequestAdmin(admin.ModelAdmin):
+    """Backup review path — the primary workflow is the /control panel."""
+
+    list_display = ("user", "plan", "status", "name", "contact", "created_at", "reviewed_at")
+    list_filter = ("status", "plan")
+    search_fields = ("user__email", "user__phone", "contact", "name")
+    readonly_fields = (
+        "user", "plan", "name", "contact", "note", "created_at", "reviewed_at", "reviewed_by",
+    )
+    actions = ("approve_requests",)
+
+    @admin.action(description="✅ Tasdiqlash — obuna avtomatik yaratiladi")
+    def approve_requests(self, request, queryset):
+        approved = 0
+        skipped = 0
+        for req in queryset.filter(status="pending").select_related("plan", "user"):
+            if req.plan_id is None:
+                # "Maslahat kerak" rows carry no plan; staff grants one manually.
+                skipped += 1
+                continue
+            approve_request_record(req, actor=None, note="Django /admin orqali")
+            approved += 1
+        message = f"{approved} ta ariza tasdiqlandi, obunalar yaratildi."
+        if skipped:
+            message += f" {skipped} ta maslahat arizasi o‘tkazib yuborildi."
+        self.message_user(request, message)
+
+
+@admin.register(AuditLog)
+class AuditLogAdmin(admin.ModelAdmin):
+    list_display = ("action", "actor", "target_user", "created_at")
+    list_filter = ("action",)
+    search_fields = ("actor__email", "target_user__email")
+    readonly_fields = ("actor", "action", "target_user", "detail", "created_at")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(Question)

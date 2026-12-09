@@ -27,8 +27,10 @@ export function OnboardingModal({ onComplete }: OnboardingModalProps) {
 
   // Step 2 Parent auth form states
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState("");
 
@@ -57,14 +59,18 @@ export function OnboardingModal({ onComplete }: OnboardingModalProps) {
   const handleParentAuthSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setAuthError("");
+    if (authMode === "register" && password !== confirm) {
+      setAuthError("Parollar bir xil bo‘lsin.");
+      return;
+    }
     setAuthBusy(true);
     const trimmed = name.trim() || "Kitobxon";
     const created = createLocalChildProfile(trimmed, avatar, ageGroup);
     try {
       if (authMode === "login") {
-        await login(email.trim(), password);
+        await login(identifier.trim(), password);
       } else {
-        await register(email.trim(), password);
+        await register({ phone: phone.trim(), password });
       }
       onComplete();
     } catch (cause) {
@@ -212,7 +218,7 @@ export function OnboardingModal({ onComplete }: OnboardingModalProps) {
               )}
               {googleAvailable === true && (
                 <div className={styles.authDivider}>
-                  <span>yoki e-mail orqali</span>
+                  <span>yoki telefon orqali</span>
                 </div>
               )}
 
@@ -265,18 +271,42 @@ export function OnboardingModal({ onComplete }: OnboardingModalProps) {
                 )}
 
                 <form onSubmit={handleParentAuthSubmit} className={styles.field}>
-                  <label htmlFor="onboarding-email" className={styles.label}>
-                    E-mail manzilingiz
-                  </label>
-                  <input
-                    id="onboarding-email"
-                    type="email"
-                    required
-                    className={styles.input}
-                    placeholder="ota-ona@misol.uz"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
+                  {authMode === "register" ? (
+                    <>
+                      <label htmlFor="onboarding-phone" className={styles.label}>
+                        Telefon raqamingiz
+                      </label>
+                      <input
+                        id="onboarding-phone"
+                        type="tel"
+                        required
+                        maxLength={24}
+                        className={styles.input}
+                        placeholder="+998 90 123 45 67"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <label
+                        htmlFor="onboarding-identifier"
+                        className={styles.label}
+                      >
+                        Telefon yoki e-mail
+                      </label>
+                      <input
+                        id="onboarding-identifier"
+                        type="text"
+                        required
+                        maxLength={254}
+                        className={styles.input}
+                        placeholder="+998 90 123 45 67"
+                        value={identifier}
+                        onChange={(e) => setIdentifier(e.target.value)}
+                      />
+                    </>
+                  )}
 
                   <label
                     htmlFor="onboarding-password"
@@ -296,11 +326,37 @@ export function OnboardingModal({ onComplete }: OnboardingModalProps) {
                     onChange={(e) => setPassword(e.target.value)}
                   />
 
+                  {authMode === "register" && (
+                    <>
+                      <label
+                        htmlFor="onboarding-confirm"
+                        className={styles.label}
+                        style={{ marginTop: "0.25rem" }}
+                      >
+                        Parolni qayta kiriting
+                      </label>
+                      <input
+                        id="onboarding-confirm"
+                        type="password"
+                        required
+                        minLength={12}
+                        className={styles.input}
+                        placeholder="••••••••••••"
+                        value={confirm}
+                        onChange={(e) => setConfirm(e.target.value)}
+                      />
+                    </>
+                  )}
+
                   <button
                     type="submit"
                     className={styles.primaryCta}
                     style={{ marginTop: "0.5rem" }}
-                    disabled={authBusy || !email || password.length < 12}
+                    disabled={
+                      authBusy ||
+                      !(authMode === "register" ? phone : identifier) ||
+                      password.length < 12
+                    }
                   >
                     <span>
                       {authBusy

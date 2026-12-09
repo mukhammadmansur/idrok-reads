@@ -2,6 +2,7 @@ import { StrictMode, Component, type ReactNode, type ErrorInfo } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
 import { router } from "./app/router";
+import { loadContent, loadPricing } from "./content/load";
 import { ProgressProvider } from "./lib/context";
 import { preloadStorybookAvatars } from "./design-system/Avatar";
 import "./styles/tokens.css";
@@ -40,12 +41,17 @@ class ErrorBoundary extends Component<
   }
 }
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <ErrorBoundary>
-      <ProgressProvider>
-        <RouterProvider router={router} />
-      </ProgressProvider>
-    </ErrorBoundary>
-  </StrictMode>,
-);
+// The library and the world prices come from the API so a staff edit reaches
+// the site without a rebuild; the bundled JSON and the shipped prices are the
+// fallback. Rendering waits for both so no page ever re-wraps after it is shown.
+void Promise.all([loadContent(), loadPricing()]).finally(() => {
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <ErrorBoundary>
+        <ProgressProvider>
+          <RouterProvider router={router} />
+        </ProgressProvider>
+      </ErrorBoundary>
+    </StrictMode>,
+  );
+});

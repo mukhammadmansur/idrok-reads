@@ -249,7 +249,6 @@
   min-height: 40px;
   color: var(--muted);
   font-size: 13px;
-  opacity: 0.85;
 }
 
 .parentAction:hover {

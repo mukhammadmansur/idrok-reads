@@ -2,6 +2,8 @@ import {
   ArrowRight,
   BookOpen,
   Check,
+  Eye,
+  EyeOff,
   KeyRound,
   MessageCircle,
   ShieldCheck,
@@ -28,9 +30,13 @@ export function AuthCard({
   const resetToken = params.get("reset") ?? "";
   const { login, register, resetPassword, googleLogin, syncError } =
     useProgress();
+  const [identifier, setIdentifier] = useState("");
+  const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [remember, setRemember] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const googleAvailable = useGoogleAvailable();
@@ -45,7 +51,16 @@ export function AuthCard({
     }
     setBusy(true);
     try {
-      await (mode === "login" ? login : register)(email.trim(), password);
+      if (mode === "login") {
+        await login(identifier.trim(), password, remember);
+      } else {
+        await register({
+          phone: phone.trim(),
+          password,
+          ...(email.trim() ? { email: email.trim() } : {}),
+          remember,
+        });
+      }
       setPassword("");
       setConfirm("");
       navigate(parent ? "/parent" : "/account");
@@ -91,7 +106,7 @@ export function AuthCard({
             : "O‘qish sayohati saqlanib qolsin."}
         </h1>
         <p>
-          Akkaunt ota-ona uchun. Farzandingizga e-mail yoki parol kerak emas —
+          Akkaunt ota-ona uchun. Farzandingizga telefon yoki parol kerak emas —
           faqat ismi va belgisi.
         </p>
         <ul className={styles.benefits}>
@@ -181,7 +196,7 @@ export function AuthCard({
             <ol className={styles.resetSteps}>
               <li>
                 Telegram’da <strong>@idrok_admin</strong> ga yozing va akkaunt
-                e-mailingizni ayting.
+                telefon yoki e-mailingizni ayting.
               </li>
               <li>
                 Admin sizga bir marta ishlatiladigan <strong>tiklash havolasini</strong>{" "}
@@ -242,8 +257,8 @@ export function AuthCard({
             </h2>
             <p>
               {mode === "login"
-                ? "E-mail va parolingizni kiriting."
-                : "Kamida 12 belgili parol o‘ylab toping."}
+                ? "Telefon (yoki e-mail) va parolingizni kiriting."
+                : "Telefon raqamingiz bilan ro‘yxatdan o‘ting."}
             </p>
           </div>
         </div>
@@ -259,50 +274,101 @@ export function AuthCard({
 
         {googleAvailable === true && (
           <div className={styles.divider}>
-            <span>yoki e-mail orqali</span>
+            <span>yoki telefon orqali</span>
           </div>
         )}
 
         <form className={styles.form} onSubmit={(event) => void submit(event)}>
-          <label htmlFor="auth-email">Ota-onaning e-maili</label>
-          <input
-            id="auth-email"
-            type="email"
-            autoComplete="email"
-            maxLength={254}
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
+          {mode === "login" ? (
+            <>
+              <label htmlFor="auth-identifier">Telefon yoki e-mail</label>
+              <input
+                id="auth-identifier"
+                type="text"
+                autoComplete="username"
+                maxLength={254}
+                required
+                placeholder="+998 90 123 45 67"
+                value={identifier}
+                onChange={(event) => setIdentifier(event.target.value)}
+              />
+            </>
+          ) : (
+            <>
+              <label htmlFor="auth-phone">Telefon raqamingiz</label>
+              <input
+                id="auth-phone"
+                type="tel"
+                autoComplete="tel"
+                maxLength={24}
+                required
+                placeholder="+998 90 123 45 67 yoki 90 123 45 67"
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+              />
+            </>
+          )}
           <label htmlFor="auth-password">Parol</label>
-          <input
-            id="auth-password"
-            type="password"
-            autoComplete={mode === "login" ? "current-password" : "new-password"}
-            minLength={mode === "register" ? 12 : 1}
-            maxLength={128}
-            required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-          />
+          <div className={styles.passwordWrap}>
+            <input
+              id="auth-password"
+              type={showPassword ? "text" : "password"}
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
+              minLength={mode === "register" ? 12 : 1}
+              maxLength={128}
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+            <button
+              type="button"
+              className={styles.reveal}
+              aria-label={showPassword ? "Parolni yashirish" : "Parolni ko‘rsatish"}
+              onClick={() => setShowPassword((value) => !value)}
+            >
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
           {mode === "register" && (
             <>
               <label htmlFor="auth-confirm">Parolni qayta kiriting</label>
-              <input
-                id="auth-confirm"
-                type="password"
-                autoComplete="new-password"
-                minLength={12}
-                maxLength={128}
-                required
-                value={confirm}
-                onChange={(event) => setConfirm(event.target.value)}
-              />
+              <div className={styles.passwordWrap}>
+                <input
+                  id="auth-confirm"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  minLength={12}
+                  maxLength={128}
+                  required
+                  value={confirm}
+                  onChange={(event) => setConfirm(event.target.value)}
+                />
+              </div>
               <p className={styles.hint}>
                 Kamida 12 belgi. Parolni hech kimga bermang.
               </p>
+              <label htmlFor="auth-email">
+                E-mail <span className={styles.optional}>(ixtiyoriy)</span>
+              </label>
+              <input
+                id="auth-email"
+                type="email"
+                autoComplete="email"
+                maxLength={254}
+                placeholder="parolni tiklash uchun tavsiya etiladi"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
             </>
           )}
+          <label className={styles.remember}>
+            <input
+              type="checkbox"
+              checked={remember}
+              onChange={(event) => setRemember(event.target.checked)}
+            />
+            <span>Meni eslab qol (30 kun)</span>
+          </label>
           <Button size="lg" type="submit" disabled={busy} full>
             <span>
               {busy

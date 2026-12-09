@@ -16,7 +16,9 @@ from django.views.decorators.csrf import csrf_exempt
 
 from .google import create_google_verifier
 from .helpers import ApiError
-from .models import Guide, NewsItem, SubscriptionPlan
+from . import content as content_library
+from . import pricing
+from .models import Guide, NewsItem
 from .service import store
 
 logger = logging.getLogger(__name__)
@@ -43,8 +45,28 @@ CHILD_RE = re.compile(r"^/api/children/([a-f0-9-]{36})$")
 ACTION_RE = re.compile(
     r"^/api/children/([a-f0-9-]{36})/(progress|events|select|activity)$"
 )
+CONTROL_USER_RE = re.compile(r"^/api/control/users/([a-f0-9-]{36})$")
+CONTROL_USER_ACTION_RE = re.compile(
+    r"^/api/control/users/([a-f0-9-]{36})/(subscription|reset-password)$"
+)
+CONTROL_REQUEST_RE = re.compile(r"^/api/control/requests/(\d{1,10})/(approve|reject)$")
+CONTROL_STORY_RE = re.compile(r"^/api/control/stories/([a-zA-Z0-9_-]{1,64})$")
+CONTROL_ENTITLEMENT_RE = re.compile(
+    r"^/api/control/users/([a-f0-9-]{36})/entitlements$"
+)
+CONTROL_ENTITLEMENT_ITEM_RE = re.compile(
+    r"^/api/control/users/([a-f0-9-]{36})/entitlements/(story|theme)/([a-zA-Z0-9_-]{1,64})$"
+)
+CONTENT_STORY_RE = re.compile(r"^/api/content/stories/([a-z0-9-]{1,64})$")
+CONTROL_PLAN_RE = re.compile(r"^/api/control/pricing/plans/([a-z0-9-]{1,32})$")
+CONTROL_NEW_PLAN_RE = re.compile(r"^/api/control/pricing/plans$")
+CONTROL_THEME_PRICE_RE = re.compile(
+    r"^/api/control/pricing/themes/([a-z]{1,32})$"
+)
 
 MAX_BODY = 32768
+# A whole book (pages + quiz) is legitimately larger than a normal request.
+MAX_STORY_BODY = 262144
 
 
 def json_response(status, body, retry_after=None):
@@ -85,11 +107,11 @@ def set_google_nonce_cookie(response, nonce):
     )
 
 
-def json_body(request):
+def json_body(request, limit=MAX_BODY):
     if not request.content_type.startswith("application/json"):
         raise ApiError(415, "JSON so‘rov kerak.")
     body = request.body
-    if len(body) > MAX_BODY:
+    if len(body) > limit:
         raise ApiError(413, "So‘rov juda katta.")
     try:
         return json.loads(body)
@@ -152,25 +174,14 @@ def dispatch(request, path):
         store.family.require_parent(token)
         return json_response(200, {"videos": store.video_overrides(token)})
 
+    if method == "GET" and full_path == "/api/content":
+        return json_response(200, content_library.public_library())
+    content_story_match = CONTENT_STORY_RE.fullmatch(full_path)
+    if method == "GET" and content_story_match:
+        return json_response(200, content_library.public_story(content_story_match.group(1)))
+
     if method == "GET" and full_path == "/api/pricing":
-        plans = SubscriptionPlan.objects.filter(active=True).order_by("order", "slug")
-        return json_response(
-            200,
-            {
-                "plans": [
-                    {
-                        "slug": plan.slug,
-                        "name": plan.name,
-                        "price": plan.price,
-                        "period": plan.period,
-                        "maxChildren": plan.max_children,
-                        "note": plan.note,
-                        "featured": plan.featured,
-                    }
-                    for plan in plans
-                ]
-            },
-        )
+        return json_response(200, pricing.public_pricing())
     if method == "GET" and full_path == "/api/news":
         items = NewsItem.objects.filter(active=True)
         return json_response(
@@ -195,6 +206,56 @@ def dispatch(request, path):
                 {"id": item.pk, "title": item.title, "body": item.body}
             )
         return json_response(200, {"guides": grouped})
+
+    # -- staff control panel (read) ----------------------------------------
+    if method == "GET" and full_path == "/api/control/overview":
+        return json_response(200, store.control.overview(token))
+    if method == "GET" and full_path == "/api/control/users":
+        def int_param(name, default, lo, hi):
+            try:
+                return max(lo, min(hi, int(request.GET.get(name, default))))
+            except ValueError:
+                return default
+        return json_response(
+            200,
+            store.control.users(
+                token,
+                q=request.GET.get("q", ""),
+                offset=int_param("offset", 0, 0, 100000),
+                limit=int_param("limit", 50, 1, 100),
+            ),
+        )
+    control_user_match = CONTROL_USER_RE.fullmatch(full_path)
+    if method == "GET" and control_user_match:
+        return json_response(
+            200, store.control.user_detail(token, control_user_match.group(1))
+        )
+    if method == "GET" and full_path == "/api/control/requests":
+        return json_response(
+            200, store.control.requests(token, status=request.GET.get("status", ""))
+        )
+    if method == "GET" and full_path == "/api/control/audit":
+        return json_response(200, store.control.audit(token))
+    if method == "GET" and full_path == "/api/control/entitlements/options":
+        return json_response(200, store.control.entitlement_options(token))
+    if method == "GET" and full_path == "/api/control/stories":
+        return json_response(
+            200,
+            store.control.stories(
+                token,
+                q=request.GET.get("q", ""),
+                category=request.GET.get("category", ""),
+                premium=request.GET.get("premium", ""),
+                status=request.GET.get("status", ""),
+            ),
+        )
+    control_story_match = CONTROL_STORY_RE.fullmatch(full_path)
+    if method == "GET" and control_story_match:
+        return json_response(
+            200, store.control.story(token, control_story_match.group(1))
+        )
+    if method == "GET" and full_path == "/api/control/pricing":
+        return json_response(200, store.control.pricing(token))
 
     if method not in ("GET", "HEAD"):
         write_check(request)
@@ -235,6 +296,88 @@ def dispatch(request, path):
     if method == "POST" and full_path == "/api/subscribe/checkout":
         store.rate("subscribe", client_ip(request), 10, 3600000)
         return json_response(200, store.subscribe(token, json_body(request)))
+
+    if method == "POST" and full_path == "/api/subscribe/request":
+        return json_response(201, store.subscribe_request(token, json_body(request)))
+
+    if method == "POST" and full_path == "/api/auth/password-change":
+        return json_response(200, store.change_password(token, json_body(request)))
+
+    # -- staff control panel (write) ---------------------------------------
+    if method == "POST" and full_path == "/api/control/users":
+        return json_response(201, store.control.create_user(token, json_body(request)))
+
+    if method == "POST" and full_path == "/api/control/stories":
+        return json_response(
+            201, store.control.create_story(token, json_body(request, MAX_STORY_BODY))
+        )
+
+    if control_story_match:
+        story_id = control_story_match.group(1)
+        if method == "PATCH":
+            return json_response(
+                200,
+                store.control.update_story(
+                    token, story_id, json_body(request, MAX_STORY_BODY)
+                ),
+            )
+        if method == "DELETE":
+            return json_response(200, store.control.delete_story(token, story_id))
+
+    control_entitlement_match = CONTROL_ENTITLEMENT_RE.fullmatch(full_path)
+    if method == "POST" and control_entitlement_match:
+        return json_response(
+            200,
+            store.control.grant_entitlement(
+                token, control_entitlement_match.group(1), json_body(request)
+            ),
+        )
+
+    control_entitlement_item_match = CONTROL_ENTITLEMENT_ITEM_RE.fullmatch(full_path)
+    if method == "DELETE" and control_entitlement_item_match:
+        uid, kind, key = control_entitlement_item_match.groups()
+        return json_response(200, store.control.revoke_entitlement(token, uid, kind, key))
+
+    # -- paid content (pricing) ---------------------------------------------
+    if method == "POST" and CONTROL_NEW_PLAN_RE.fullmatch(full_path):
+        return json_response(201, store.control.create_plan(token, json_body(request)))
+
+    control_plan_match = CONTROL_PLAN_RE.fullmatch(full_path)
+    if method == "PATCH" and control_plan_match:
+        return json_response(
+            200,
+            store.control.update_plan(
+                token, control_plan_match.group(1), json_body(request)
+            ),
+        )
+
+    control_theme_price_match = CONTROL_THEME_PRICE_RE.fullmatch(full_path)
+    if method == "PATCH" and control_theme_price_match:
+        return json_response(
+            200,
+            store.control.update_theme_price(
+                token, control_theme_price_match.group(1), json_body(request)
+            ),
+        )
+
+    control_action_match = CONTROL_USER_ACTION_RE.fullmatch(full_path)
+    if method == "POST" and control_action_match:
+        uid, action = control_action_match.groups()
+        if action == "subscription":
+            return json_response(
+                200, store.control.grant_subscription(token, uid, json_body(request))
+            )
+        return json_response(200, store.control.reset_password(token, uid))
+
+    control_request_match = CONTROL_REQUEST_RE.fullmatch(full_path)
+    if method == "POST" and control_request_match:
+        request_id, action = control_request_match.groups()
+        return json_response(
+            200,
+            store.control.review_request(
+                token, int(request_id), action == "approve", json_body(request)
+            ),
+        )
 
     if method == "POST" and full_path == "/api/shop/purchase":
         store.rate("purchase", client_ip(request), 30, 3600000)

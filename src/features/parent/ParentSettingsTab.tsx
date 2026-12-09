@@ -22,8 +22,10 @@ export function ParentSettingsTab() {
 
   // Auth form state if guest
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState("");
 
@@ -62,15 +64,21 @@ export function ParentSettingsTab() {
   const handleAuth = async (e: FormEvent) => {
     e.preventDefault();
     setAuthError("");
+    if (authMode === "register" && password !== confirm) {
+      setAuthError("Parollar bir xil bo‘lsin.");
+      return;
+    }
     setAuthBusy(true);
     try {
       if (authMode === "login") {
-        await login(email.trim(), password);
+        await login(identifier.trim(), password);
       } else {
-        await register(email.trim(), password);
+        await register({ phone: phone.trim(), password });
       }
-      setEmail("");
+      setIdentifier("");
+      setPhone("");
       setPassword("");
+      setConfirm("");
     } catch (cause) {
       setAuthError(
         cause instanceof Error ? cause.message : "Akkauntga ulanmadi.",
@@ -95,7 +103,7 @@ export function ParentSettingsTab() {
             <h2>Ota-ona akkaunti</h2>
             <p>
               {user
-                ? `Ulangan akkaunt: ${user.email}`
+                ? `Ulangan akkaunt: ${user.email ?? user.phone ?? user.name}`
                 : "Natijalar barcha qurilmalarda ko‘rinishi uchun hisobingizni ulang."}
             </p>
           </div>
@@ -174,17 +182,41 @@ export function ParentSettingsTab() {
               </div>
 
               <div className={styles.field}>
-                <label htmlFor="settings-email" className={styles.label}>
-                  E-mail
-                </label>
-                <input
-                  id="settings-email"
-                  type="email"
-                  required
-                  className={styles.input}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
+                {authMode === "register" ? (
+                  <>
+                    <label htmlFor="settings-phone" className={styles.label}>
+                      Telefon raqam
+                    </label>
+                    <input
+                      id="settings-phone"
+                      type="tel"
+                      required
+                      maxLength={24}
+                      className={styles.input}
+                      placeholder="+998 90 123 45 67"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <label
+                      htmlFor="settings-identifier"
+                      className={styles.label}
+                    >
+                      Telefon yoki e-mail
+                    </label>
+                    <input
+                      id="settings-identifier"
+                      type="text"
+                      required
+                      maxLength={254}
+                      className={styles.input}
+                      value={identifier}
+                      onChange={(e) => setIdentifier(e.target.value)}
+                    />
+                  </>
+                )}
               </div>
 
               <div className={styles.field}>
@@ -202,10 +234,31 @@ export function ParentSettingsTab() {
                 />
               </div>
 
+              {authMode === "register" && (
+                <div className={styles.field}>
+                  <label htmlFor="settings-confirm" className={styles.label}>
+                    Parolni qayta kiriting
+                  </label>
+                  <input
+                    id="settings-confirm"
+                    type="password"
+                    required
+                    minLength={12}
+                    className={styles.input}
+                    value={confirm}
+                    onChange={(e) => setConfirm(e.target.value)}
+                  />
+                </div>
+              )}
+
               <button
                 type="submit"
                 className={styles.addBtn}
-                disabled={authBusy || !email || password.length < 12}
+                disabled={
+                  authBusy ||
+                  !(authMode === "register" ? phone : identifier) ||
+                  password.length < 12
+                }
               >
                 <span>
                   {authBusy

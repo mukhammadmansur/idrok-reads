@@ -2,7 +2,11 @@ import type { ProfileProgress } from "../content/types";
 import type { StorybookAvatarId } from "./localProfiles";
 export interface ParentAccount {
   id: string;
-  email: string;
+  email: string | null;
+  phone: string | null;
+  name: string;
+  isStaff: boolean;
+  mustChangePassword: boolean;
 }
 export interface ChildProfile {
   id: string;
@@ -92,7 +96,14 @@ export interface PricingPlan {
   period: string;
   maxChildren: number | null;
   note: string;
+  /** Bullet list under the price; edited in /control. */
+  features: string[];
   featured: boolean;
+}
+export interface ShopTheme {
+  id: string;
+  name: string;
+  price: number;
 }
 export interface NewsEntry {
   id: number;
@@ -106,6 +117,224 @@ export interface GuideEntry {
   body: string;
 }
 export type GuidesBySection = Record<string, GuideEntry[]>;
+
+// -- Control panel (staff) types -------------------------------------------
+export interface ControlCounts {
+  parents: number;
+  children: number;
+  activeSubscriptions: number;
+  todayRegistrations: number;
+  pendingRequests: number;
+  googleLinked: number;
+  googleNotLinked: number;
+  staff: number;
+}
+export interface ControlOverview {
+  generatedAt: string;
+  counts: ControlCounts;
+  childNames: { name: string; count: number }[];
+}
+export interface ControlUserBrief {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  isStaff: boolean;
+  mustChangePassword: boolean;
+  googleLinked: boolean;
+  children: { id: string; name: string; avatar: string }[];
+  subscription: SubscriptionInfo | null;
+  lastLoginAt: string | null;
+  createdAt: string;
+}
+export interface ControlUserDetail extends Omit<ControlUserBrief, "children"> {
+  children: {
+    id: string;
+    name: string;
+    avatar: string;
+    createdAt: string;
+    completedBooks: number;
+    lastActiveAt: string | null;
+  }[];
+  subscriptions: {
+    plan: string;
+    planName: string;
+    provider: string;
+    createdAt: string;
+    expiresAt: string;
+    active: boolean;
+  }[];
+  requests: SubscriptionRequestInfo[];
+  entitlements: Entitlement[];
+}
+export interface Entitlement {
+  kind: "story" | "theme";
+  key: string;
+  title: string;
+  price: number;
+  provider: string;
+  note: string;
+  createdAt: string;
+  /** null means the grant never expires. */
+  expiresAt: string | null;
+  active: boolean;
+  grantedBy: string | null;
+}
+export interface EntitlementOptions {
+  stories: {
+    id: string;
+    title: string;
+    category: string;
+    premium: boolean;
+    price: number;
+  }[];
+  themes: { id: string; name: string }[];
+  durations: (number | null)[];
+}
+export interface StorySeriesInput {
+  id: string;
+  name: string;
+  part: number;
+  total: number;
+}
+export interface StoryPageInput {
+  text: string;
+  image: string;
+  alt: string;
+}
+export interface StoryQuestionInput {
+  id: string;
+  prompt: string;
+  options: string[];
+  answer: number;
+  explanation?: string;
+}
+export interface StoryInput {
+  id?: string;
+  slug?: string;
+  title?: string;
+  subtitle?: string;
+  description?: string;
+  author?: string;
+  cover?: string;
+  age?: [number, number];
+  minutes?: number;
+  category?: string;
+  reward?: string;
+  premium?: boolean;
+  price?: number;
+  order?: number;
+  status?: "published" | "draft";
+  archived?: boolean;
+  series?: StorySeriesInput | null;
+  video?: { url: string; title?: string; credit?: string; poster?: string };
+  pages?: StoryPageInput[];
+  quiz?: StoryQuestionInput[];
+}
+export interface ControlStoryBrief {
+  id: string;
+  slug: string;
+  title: string;
+  subtitle: string;
+  author: string;
+  description: string;
+  cover: string;
+  age: [number, number];
+  minutes: number;
+  category: string;
+  reward: string;
+  premium: boolean;
+  archived: boolean;
+  price: number;
+  order: number;
+  status: "published" | "draft";
+  series: StorySeriesInput | null;
+  pageCount: number;
+  questionCount: number;
+  updatedAt: string;
+}
+export interface ControlStoryDetail extends Omit<
+  ControlStoryBrief,
+  "pageCount" | "questionCount"
+> {
+  pages: StoryPageInput[];
+  quiz: Required<StoryQuestionInput>[];
+  video?: { url: string; title: string; credit: string; poster: string };
+}
+export interface SubscriptionRequestInfo {
+  id: number;
+  /** null means "Maslahat kerak" — the parent did not pick a plan. */
+  plan: string | null;
+  planName: string;
+  name: string;
+  contact: string;
+  note: string;
+  status: "pending" | "approved" | "rejected";
+  createdAt: string;
+  reviewedAt: string | null;
+  reviewNote: string;
+}
+export interface ControlRequest extends SubscriptionRequestInfo {
+  user: {
+    id: string;
+    name: string;
+    email: string | null;
+    phone: string | null;
+  };
+}
+export interface ControlAuditEntry {
+  id: number;
+  actor: string | null;
+  action: string;
+  targetUser: string | null;
+  detail: Record<string, unknown>;
+  createdAt: string;
+}
+export interface StaffPricingPlan extends PricingPlan {
+  active: boolean;
+  order: number;
+}
+export interface StaffThemePrice {
+  id: string;
+  name: string;
+  price: number;
+  active: boolean;
+  order: number;
+}
+export interface StaffPricing {
+  plans: StaffPricingPlan[];
+  themes: StaffThemePrice[];
+  periods: string[];
+}
+/** Every key is optional: the panel sends only what staff changed. */
+export interface PlanInput {
+  slug?: string;
+  name?: string;
+  price?: number;
+  period?: string;
+  maxChildren?: number | null;
+  note?: string;
+  features?: string[];
+  featured?: boolean;
+  active?: boolean;
+  order?: number;
+}
+export interface ThemePriceInput {
+  price?: number;
+  active?: boolean;
+  order?: number;
+}
+export interface RegisterInput {
+  phone?: string;
+  email?: string;
+  password: string;
+  name?: string;
+  remember?: boolean;
+}
+
+function looksLikePhone(value: string): boolean {
+  return /^[+\d][\d\s\-().]*$/.test(value.trim());
+}
 export type ProgressEvent =
   | { id: string; type: "theme"; theme: ProfileProgress["theme"] }
   | {
@@ -198,17 +427,38 @@ export const api = {
       keepalive,
     ),
   session: () => request<AccountSession>("/session"),
-  pricing: () => request<{ plans: PricingPlan[] }>("/pricing"),
+  pricing: () =>
+    request<{ plans: PricingPlan[]; themes: ShopTheme[] }>("/pricing"),
   subscribe: (plan: string) =>
     request<AccountSession>("/subscribe/checkout", { plan }),
   purchaseItem: (kind: "story" | "theme", key: string) =>
     request<AccountSession>("/shop/purchase", { kind, key }),
   news: () => request<{ news: NewsEntry[] }>("/news"),
   guides: () => request<{ guides: GuidesBySection }>("/guides"),
-  register: (email: string, password: string) =>
-    request<AccountSession>("/auth/register", { email, password }),
-  login: (email: string, password: string) =>
-    request<AccountSession>("/auth/login", { email, password }),
+  register: (input: RegisterInput) =>
+    request<AccountSession>("/auth/register", input),
+  login: (identifier: string, password: string, remember = false) =>
+    request<AccountSession>("/auth/login", {
+      ...(looksLikePhone(identifier)
+        ? { phone: identifier.trim() }
+        : { email: identifier.trim() }),
+      password,
+      ...(remember ? { remember: true } : {}),
+    }),
+  changePassword: (password: string) =>
+    request<AccountSession>("/auth/password-change", { password }),
+  subscribeRequest: (input: {
+    plan: string;
+    name?: string;
+    contact: string;
+    note?: string;
+  }) =>
+    request<{ request: SubscriptionRequestInfo }>("/subscribe/request", {
+      plan: input.plan,
+      name: input.name ?? "",
+      contact: input.contact,
+      note: input.note ?? "",
+    }),
   logout: () => request<{ ok: boolean }>("/auth/logout", {}),
   confirmPasswordReset: (token: string, password: string) =>
     request<AccountSession>("/auth/password-reset/confirm", {
@@ -228,4 +478,120 @@ export const api = {
   progress: (id: string) => request<ServerProgress>(`/children/${id}/progress`),
   events: (id: string, events: ProgressEvent[]) =>
     request<ServerProgress>(`/children/${id}/events`, { events }),
+  control: {
+    overview: () => request<ControlOverview>("/control/overview"),
+    users: (q: string, offset = 0, limit = 30) =>
+      request<{ users: ControlUserBrief[]; total: number }>(
+        `/control/users?${new URLSearchParams({ q, offset: String(offset), limit: String(limit) })}`,
+      ),
+    user: (id: string) => request<ControlUserDetail>(`/control/users/${id}`),
+    requests: (status: "pending" | "approved" | "rejected" | "") =>
+      request<{ requests: ControlRequest[] }>(
+        `/control/requests?status=${status}`,
+      ),
+    reviewRequest: (
+      id: number,
+      action: "approve" | "reject",
+      body: { days?: number; note?: string } = {},
+    ) =>
+      request<{ request: SubscriptionRequestInfo }>(
+        `/control/requests/${id}/${action}`,
+        body,
+      ),
+    createUser: (input: {
+      phone?: string;
+      email?: string;
+      name?: string;
+      plan?: string;
+    }) =>
+      request<{
+        user: ControlUserBrief;
+        tempPassword: string;
+        subscription: SubscriptionInfo | null;
+      }>("/control/users", input),
+    grantSubscription: (id: string, plan: string, days?: number) =>
+      request<{ subscription: SubscriptionInfo | null }>(
+        `/control/users/${id}/subscription`,
+        { plan, ...(days ? { days } : {}) },
+      ),
+    resetPassword: (id: string) =>
+      request<{ tempPassword: string }>(
+        `/control/users/${id}/reset-password`,
+        {},
+      ),
+    audit: () => request<{ entries: ControlAuditEntry[] }>("/control/audit"),
+    stories: (
+      filters: {
+        q?: string;
+        category?: string;
+        premium?: "" | "1" | "0";
+        status?: "" | "published" | "draft" | "archived";
+      } = {},
+    ) =>
+      request<{ stories: ControlStoryBrief[]; categories: string[] }>(
+        `/control/stories?${new URLSearchParams({
+          q: filters.q ?? "",
+          category: filters.category ?? "",
+          premium: filters.premium ?? "",
+          status: filters.status ?? "",
+        })}`,
+      ),
+    story: (id: string) =>
+      request<ControlStoryDetail>(`/control/stories/${encodeURIComponent(id)}`),
+    createStory: (input: StoryInput) =>
+      request<ControlStoryDetail>("/control/stories", input),
+    updateStory: (id: string, input: StoryInput) =>
+      request<ControlStoryDetail>(
+        `/control/stories/${encodeURIComponent(id)}`,
+        input,
+        false,
+        "PATCH",
+      ),
+    deleteStory: (id: string) =>
+      request<{ deleted: string }>(
+        `/control/stories/${encodeURIComponent(id)}`,
+        {},
+        false,
+        "DELETE",
+      ),
+    entitlementOptions: () =>
+      request<EntitlementOptions>("/control/entitlements/options"),
+    grantEntitlement: (
+      uid: string,
+      input: {
+        kind: "story" | "theme";
+        key: string;
+        days: number | null;
+        note?: string;
+      },
+    ) =>
+      request<{ entitlement: Entitlement }>(
+        `/control/users/${uid}/entitlements`,
+        input,
+      ),
+    revokeEntitlement: (uid: string, kind: "story" | "theme", key: string) =>
+      request<{ revoked: { kind: string; key: string } }>(
+        `/control/users/${uid}/entitlements/${kind}/${encodeURIComponent(key)}`,
+        {},
+        false,
+        "DELETE",
+      ),
+    pricing: () => request<StaffPricing>("/control/pricing"),
+    createPlan: (input: PlanInput) =>
+      request<StaffPricingPlan>("/control/pricing/plans", input),
+    updatePlan: (slug: string, input: PlanInput) =>
+      request<StaffPricingPlan>(
+        `/control/pricing/plans/${encodeURIComponent(slug)}`,
+        input,
+        false,
+        "PATCH",
+      ),
+    updateThemePrice: (theme: string, input: ThemePriceInput) =>
+      request<StaffThemePrice>(
+        `/control/pricing/themes/${encodeURIComponent(theme)}`,
+        input,
+        false,
+        "PATCH",
+      ),
+  },
 };

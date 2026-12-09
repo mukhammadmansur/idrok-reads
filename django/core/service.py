@@ -13,9 +13,10 @@ from uuid import uuid4
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
-from django.db.models import F
+from django.db.models import F, Q
 
-from .catalog import catalog, story_by_id
+from .catalog import get_catalog, story_by_id
+from .control import Control
 from .family import Family
 from .helpers import (
     ApiError,
@@ -32,10 +33,10 @@ from .helpers import (
     now_dt,
     password_hash,
     password_matches,
-    PREMIUM_THEMES,
     require_value,
     valid_email,
     valid_password,
+    valid_phone,
 )
 from .models import (
     Child,
@@ -50,20 +51,27 @@ from .models import (
     StoryVideo,
     Subscription,
     SubscriptionPlan,
+    SubscriptionRequest,
     User,
 )
+from .notify import notify_admin
+from . import pricing
 from .youtube import canonical_youtube_url
 
 PREMIUM_PLAN_SLUGS = {"premium-oila", "vip"}
-# One-off shop prices for the premium reading worlds (so’m).
+# Fallback one-off shop prices for the premium reading worlds (so’m), used only
+# when the pricing table has no rows (an unmigrated database). /control edits
+# the database copy through core.pricing.
 THEME_PRICES = {"kitty": 9000, "ghost": 9000}
 
 
 class Store:
     session_days = 7
+    remember_days = 30
 
     def __init__(self):
         self.family = Family(self)
+        self.control = Control(self)
 
     def clock(self):
         # Settings-backed so tests can freeze time via override_settings.
@@ -136,7 +144,14 @@ class Store:
             }
         children = list(current.user.children.all())
         return {
-            "user": {"id": current.user.uid, "email": current.user.email},
+            "user": {
+                "id": current.user.uid,
+                "email": current.user.email,
+                "phone": current.user.phone,
+                "name": current.user.name,
+                "isStaff": current.user.is_staff,
+                "mustChangePassword": current.user.must_change_password,
+            },
             "parent": self.family.parent_state(token),
             "children": [self.public_child(child) for child in children],
             "selectedChildId": (
@@ -151,8 +166,15 @@ class Store:
     # -- subscription ---------------------------------------------------------
 
     def owned_items(self, user):
-        """Stories and themes bought one-off, open without a subscription."""
-        rows = Purchase.objects.filter(user=user)
+        """Stories and themes open without a subscription.
+
+        Rows with a deadline count only while it has not passed, so a staff
+        grant ("Ruxsat") expires on its own.
+        """
+        now = self.clock()
+        rows = Purchase.objects.filter(user=user).filter(
+            Q(expires_at__isnull=True) | Q(expires_at__gt=now)
+        )
         return {
             "stories": sorted(row.item_key for row in rows if row.kind == "story"),
             "themes": sorted(row.item_key for row in rows if row.kind == "theme"),
@@ -231,7 +253,7 @@ class Store:
                 raise ApiError(404, "Bu kitob sotilmaydi.", "not_found")
             price = story.price
         else:
-            price = THEME_PRICES.get(item)
+            price = pricing.theme_price(item)
             if not price:
                 raise ApiError(404, "Bu mavzu sotilmaydi.", "not_found")
         raise ApiError(
@@ -240,68 +262,187 @@ class Store:
             "manual_payment",
         )
 
-    def issue_session(self, user):
+    def public_request(self, req):
+        return {
+            "id": req.pk,
+            "plan": req.plan.slug if req.plan else None,
+            "planName": req.plan.name if req.plan else "Maslahat kerak",
+            "name": req.name,
+            "contact": req.contact,
+            "note": req.note,
+            "status": req.status,
+            "createdAt": iso(req.created_at),
+            "reviewedAt": iso(req.reviewed_at),
+            "reviewNote": req.review_note,
+        }
+
+    def subscribe_request(self, token, body):
+        """The shop's application form: save a pending request for staff review.
+
+        Payment stays manual (Telegram/cash); approving in /control creates
+        the Subscription. No SMS verification in the MVP. An empty plan means
+        "Maslahat kerak" — staff contacts the parent and grants the plan later.
+        """
+        keys(body, ["plan", "contact", "note", "name"])
+        current = self.family.require_parent(token)
+        slug = body.get("plan") or ""
+        plan = None
+        if slug:
+            plan = SubscriptionPlan.objects.filter(slug=slug, active=True).first()
+            if not plan:
+                raise ApiError(404, "Tarif topilmadi.", "not_found")
+        name = body.get("name", "")
+        contact = body.get("contact", "")
+        note = body.get("note", "")
+        require_value(
+            isinstance(name, str) and len(name.strip()) <= 120
+            and not CONTROL_CHARS.search(name),
+            "Ism 120 belgidan oshmasin.",
+        )
+        require_value(
+            isinstance(contact, str) and len(contact.strip()) <= 120
+            and not CONTROL_CHARS.search(contact),
+            "Aloqa ma’lumoti 120 belgidan oshmasin.",
+        )
+        require_value(
+            isinstance(note, str) and len(note.strip()) <= 500
+            and not CONTROL_CHARS.search(note),
+            "Izoh 500 belgidan oshmasin.",
+        )
+        self.rate("subscribe-request", current.user.uid, 5, 3600000)
+        pending = SubscriptionRequest.objects.filter(
+            user=current.user, status="pending"
+        )
+        pending = pending.filter(plan=plan) if plan else pending.filter(plan__isnull=True)
+        if pending.exists():
+            raise ApiError(
+                409,
+                "Bu tarif uchun arizangiz allaqachon ko‘rib chiqilmoqda."
+                if plan
+                else "Maslahat arizangiz allaqachon ko‘rib chiqilmoqda.",
+                "request_pending",
+            )
+        req = SubscriptionRequest.objects.create(
+            user=current.user,
+            plan=plan,
+            name=name.strip(),
+            contact=contact.strip(),
+            note=note.strip(),
+        )
+        notify_admin(
+            "📥 Yangi obuna arizasi\n"
+            f"Hisob: {current.user.email or current.user.phone}\n"
+            f"Ism: {req.name or '—'}\n"
+            + (f"Tarif: {plan.name} ({plan.slug})\n" if plan else "Tarif: Maslahat kerak\n")
+            + f"Aloqa: {req.contact or '—'}\n"
+            f"Izoh: {req.note or '—'}\n"
+            f"Ariza #{req.pk} — /control da ko‘rib chiqing."
+        )
+        return {"request": self.public_request(req)}
+
+    def issue_session(self, user, remember=False):
         token = new_token()
+        days = self.remember_days if remember else self.session_days
         Session.objects.filter(expires_at__lte=self.clock()).delete()
         Session.objects.create(
             token_hash=digest(token),
             user=user,
-            expires_at=self.clock() + self.session_days * 86400000,
+            expires_at=self.clock() + days * 86400000,
         )
+        User.objects.filter(pk=user.pk).update(last_login_at=now_dt())
         self.family.unlock_session(token)
         return {**self.session_view(token), "token": token}
 
     # -- auth -----------------------------------------------------------------
 
     def register(self, body, ip):
-        keys(body, ["email", "password"])
-        address = valid_email(body["email"])
+        keys(body, ["email", "phone", "password", "name", "remember"])
+        require_value(
+            body.get("phone") is not None or body.get("email") is not None,
+            "Telefon raqam yoki e-mail kiriting.",
+        )
         secret = valid_password(body["password"])
+        phone = valid_phone(body["phone"]) if body.get("phone") is not None else None
+        address = valid_email(body["email"]) if body.get("email") is not None else None
+        name = body.get("name", "")
+        require_value(
+            isinstance(name, str) and len(name.strip()) <= 60
+            and not CONTROL_CHARS.search(name),
+            "Ism 60 belgidan oshmasin.",
+        )
+        remember = body.get("remember", False)
+        require_value(isinstance(remember, bool), "So‘rov noto‘g‘ri.")
         self.rate("register", ip, settings.WBOOKS_REGISTER_LIMIT, 3600000)
         hash_value = password_hash(secret)
         user = User(
             uid=str(uuid4()),
             email=address,
+            phone=phone,
+            name=name.strip(),
             password_hash=hash_value,
         )
         try:
             with transaction.atomic():
                 user.save()
         except IntegrityError:
-            if User.objects.filter(email=address).exists():
+            if phone and User.objects.filter(phone=phone).exists():
+                raise ApiError(
+                    409,
+                    "Bu telefon raqam bilan akkaunt bor. Kirish bo‘limidan foydalaning.",
+                    "already_registered",
+                )
+            if address and User.objects.filter(email=address).exists():
                 raise ApiError(
                     409,
                     "Bu e-mail bilan akkaunt bor. Kirish bo‘limidan foydalaning.",
                     "already_registered",
                 )
             raise
-        return self.issue_session(user)
+        return self.issue_session(user, remember=remember)
 
     def login(self, body, ip):
-        keys(body, ["email", "password"])
+        keys(body, ["email", "phone", "password", "remember"])
         self.rate("login", ip, settings.WBOOKS_LOGIN_LIMIT, 900000)
-        address = (
-            body["email"].strip().lower()
-            if isinstance(body["email"], str)
-            else ""
-        )
         secret = (
             body["password"]
             if isinstance(body["password"], str) and len(body["password"]) <= 128
             else ""
         )
-        user = User.objects.filter(email=address).first()
+        remember = body.get("remember", False)
+        require_value(isinstance(remember, bool), "So‘rov noto‘g‘ri.")
+        if body.get("phone") is not None:
+            phone = valid_phone(body["phone"])
+            user = User.objects.filter(phone=phone).first()
+            failure = "Telefon yoki parol noto‘g‘ri."
+        else:
+            address = (
+                body["email"].strip().lower()
+                if isinstance(body.get("email"), str)
+                else ""
+            )
+            user = User.objects.filter(email=address).first()
+            failure = "E-mail yoki parol noto‘g‘ri."
         matches = password_matches(
             secret,
             user.password_hash if user and user.password_enabled else DUMMY_HASH,
         )
         if not user or not user.password_enabled or not matches:
-            raise ApiError(
-                401,
-                "E-mail yoki parol noto‘g‘ri.",
-                "invalid_credentials",
+            raise ApiError(401, failure, "invalid_credentials")
+        return self.issue_session(user, remember=remember)
+
+    def change_password(self, token, body):
+        """Self-service password change; also clears the admin-set temp flag."""
+        keys(body, ["password"])
+        current = self.authenticated(token)
+        secret = valid_password(body["password"])
+        with transaction.atomic():
+            User.objects.filter(pk=current.user.pk).update(
+                password_hash=password_hash(secret),
+                password_enabled=True,
+                must_change_password=False,
             )
-        return self.issue_session(user)
+            Session.objects.filter(user=current.user).exclude(pk=current.pk).delete()
+        return self.session_view(token)
 
     def logout(self, token):
         if token:
@@ -544,7 +685,7 @@ class Store:
         elif event_type == "quiz":
             keys(event, ["id", "type", "quizId", "answers"])
             quiz = (
-                catalog["general"]
+                get_catalog()["general"]
                 if event.get("quizId") == "general"
                 else story_by_id(event.get("quizId"))
             )
@@ -572,12 +713,13 @@ class Store:
             "Bir so‘rovda 1–50 ta natija yuborilsin.",
         )
         access = self.access_level(current.user)
+        paid_themes = pricing.premium_themes()
         for event in body["events"]:
             self.validate_event(event)
             if (
                 not access["premium"]
                 and event["type"] == "theme"
-                and event["theme"] in PREMIUM_THEMES
+                and event["theme"] in paid_themes
                 and event["theme"] not in access["themes"]
             ):
                 raise ApiError(
@@ -658,7 +800,7 @@ class Store:
                                 "reading_required",
                             )
                     quiz = (
-                        catalog["general"]
+                        get_catalog()["general"]
                         if event["quizId"] == "general"
                         else story_by_id(event["quizId"])
                     )

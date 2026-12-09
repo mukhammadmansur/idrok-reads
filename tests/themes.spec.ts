@@ -241,10 +241,7 @@ for (const width of [320, 390, 1440]) {
     test(`${theme} living scenes and all enriched pages remain readable at ${width}px`, async ({
       page,
     }) => {
-      // The walk measures every printed page of three stories, so it needs the
-      // whole per-test budget on a cold cache; a shorter one times out mid-air
-      // after the last page of the first story and hides the real verdict.
-      test.setTimeout(240000);
+      test.setTimeout(90000);
       await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
@@ -427,26 +424,24 @@ for (const width of [320, 390, 1440]) {
             String(position),
           );
           await checkProse();
-          const image = page.locator('[class*="sceneImage"]').first();
-          // The scene is no longer a square: it takes the illustration's own
-          // ratio (--art-ratio) so every mask edge stays soft. A drawn box that
-          // stops matching the file is the art being cropped or stretched.
+          const image = page.locator('[class*="sceneImage"]:visible').first();
+          // The scene is no longer a square: once the file is known, its own
+          // ratio drives the box (--art-ratio), so every mask edge stays soft.
+          // Poll the difference itself — the picture decoding and React
+          // adopting its size are a frame apart, and a box that never matches
+          // the file is the art being cropped or stretched.
           await expect
             .poll(() =>
-              image.evaluate(
-                (element) => (element as HTMLImageElement).naturalWidth,
-              ),
+              image.evaluate((element) => {
+                const img = element as HTMLImageElement;
+                const box = img.getBoundingClientRect();
+                if (!img.naturalWidth || !box.height) return Number.NaN;
+                return Math.abs(
+                  img.naturalWidth / img.naturalHeight - box.width / box.height,
+                );
+              }),
             )
-            .toBeGreaterThan(0);
-          const shape = await image.evaluate((element) => {
-            const img = element as HTMLImageElement;
-            const box = img.getBoundingClientRect();
-            return {
-              natural: img.naturalWidth / img.naturalHeight,
-              drawn: box.width / box.height,
-            };
-          });
-          expect(Math.abs(shape.natural - shape.drawn)).toBeLessThan(0.02);
+            .toBeLessThan(0.02);
           expect(
             await page.evaluate(
               () => document.documentElement.scrollWidth <= innerWidth,
@@ -457,7 +452,9 @@ for (const width of [320, 390, 1440]) {
               .getByRole("button", { name: "Keyingi", exact: true })
               .click();
         }
-        await setSize("Oddiy");
+        // Back to the middle of the three sizes the sheet offers, which is the
+        // size a reader who never touched the control gets.
+        await setSize("O‘rtacha");
         await checkProse();
       }
       await page.emulateMedia({

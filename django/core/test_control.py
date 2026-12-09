@@ -466,6 +466,153 @@ class StaffMutationTests(ControlBase):
         self.assertEqual(data["entries"][0]["actor"], "staff@example.invalid")
 
 
+class SubscriberPanelTests(ControlBase):
+    """Simplified staff flows: give / replace / cancel a subscription and the
+    Obunachilar list that shows who is subscribed."""
+
+    DAY = 86400000
+
+    def subs(self, client, status="", q=""):
+        return self.request(
+            client,
+            f"/api/control/subscriptions?status={status}&q={quote(q)}",
+        )
+
+    def test_grant_replaces_the_previous_staff_subscription(self):
+        staff = self.staff_client()
+        _parent, pdata = self.parent_client(phone=PHONE)
+        uid = pdata["user"]["id"]
+        response, data = self.request(
+            staff, f"/api/control/users/{uid}/subscription", "POST",
+            {"plan": "oilaviy", "days": 30},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(data["takesEffect"])
+        self.assertEqual(data["subscription"]["plan"], "oilaviy")
+        response, data = self.request(
+            staff, f"/api/control/users/{uid}/subscription", "POST",
+            {"plan": "vip", "days": 90},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(data["replaced"], 1)
+        self.assertEqual(data["subscription"]["plan"], "vip")
+        # Exactly one running row is left, so the panel and the family agree.
+        now = int(time_module.time() * 1000)
+        running = Subscription.objects.filter(user__uid=uid, expires_at__gt=now)
+        self.assertEqual([row.plan.slug for row in running], ["vip"])
+        self.assertEqual(
+            AuditLog.objects.filter(action="subscription.grant").count(), 2
+        )
+
+    def test_grant_never_cancels_a_subscription_the_family_paid_for(self):
+        staff = self.staff_client()
+        parent, pdata = self.parent_client(phone=PHONE)
+        uid = pdata["user"]["id"]
+        now = int(time_module.time() * 1000)
+        paid = Subscription.objects.create(
+            user=User.objects.get(uid=uid), plan=self.plan("premium-oila"),
+            provider="demo", created_at=now, expires_at=now + 300 * self.DAY,
+        )
+        response, data = self.request(
+            staff, f"/api/control/users/{uid}/subscription", "POST",
+            {"plan": "oilaviy", "days": 30},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(data["replaced"], 0)
+        self.assertFalse(data["takesEffect"])
+        self.assertEqual(data["subscription"]["plan"], "premium-oila")
+        paid.refresh_from_db()
+        self.assertEqual(paid.expires_at, now + 300 * self.DAY)
+
+    def test_cancel_ends_the_subscription_and_keeps_the_history(self):
+        staff = self.staff_client()
+        parent, pdata = self.parent_client(phone=PHONE)
+        uid = pdata["user"]["id"]
+        self.request(
+            staff, f"/api/control/users/{uid}/subscription", "POST",
+            {"plan": "premium-oila", "days": 365},
+        )
+        response, session = self.request(parent, "/api/session")
+        self.assertEqual(session["subscription"]["plan"], "premium-oila")
+        response, data = self.request(
+            staff, f"/api/control/users/{uid}/subscription", "DELETE"
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(data["subscription"])
+        response, session = self.request(parent, "/api/session")
+        self.assertIsNone(session["subscription"])
+        # The row survives as history (Obunachilar still shows it as expired).
+        self.assertEqual(Subscription.objects.filter(user__uid=uid).count(), 1)
+        self.assertTrue(
+            AuditLog.objects.filter(action="subscription.cancel").exists()
+        )
+        response, _ = self.request(
+            staff, f"/api/control/users/{uid}/subscription", "DELETE"
+        )
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(AuditLog.objects.filter(action="subscription.cancel").count(), 1)
+
+    def test_subscribers_lists_families_with_status_filter_and_search(self):
+        staff = self.staff_client()
+        _active, adata = self.parent_client(phone="+998901111111")
+        _expired_client, edata = self.parent_client(email="expired@example.invalid")
+        now = int(time_module.time() * 1000)
+        User.objects.filter(uid=adata["user"]["id"]).update(name="Dilnoza")
+        # The active family has an old row too: only the newest one is listed.
+        for user_uid, plan_slug, provider, expires in (
+            (adata["user"]["id"], "oilaviy", "manual", now - 40 * self.DAY),
+            (adata["user"]["id"], "vip", "manual", now + 20 * self.DAY),
+            (edata["user"]["id"], "premium-oila", "manual", now - 5 * self.DAY),
+        ):
+            Subscription.objects.create(
+                user=User.objects.get(uid=user_uid), plan=self.plan(plan_slug),
+                provider=provider, created_at=now - 60 * self.DAY, expires_at=expires,
+            )
+        self.request(
+            staff,
+            f"/api/control/users/{adata['user']['id']}/entitlements",
+            "POST",
+            {"kind": "story", "key": "kitty-bogi", "days": 30},
+        )
+        response, data = self.subs(staff)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(data["total"], 2)
+        self.assertEqual(data["counts"], {"active": 1, "expired": 1})
+        first = data["subscriptions"][0]
+        self.assertEqual(first["name"], "Dilnoza")
+        self.assertEqual(first["plan"], "vip")  # the running row, not the old one
+        self.assertTrue(first["active"])
+        self.assertEqual(first["daysLeft"], 20)
+        self.assertEqual(first["grants"], 1)
+        self.assertEqual(data["subscriptions"][1]["active"], False)
+        self.assertEqual(data["subscriptions"][1]["daysLeft"], 0)
+        for status, expected in (("active", ["vip"]), ("expired", ["premium-oila"]), ("all", ["vip", "premium-oila"])):
+            response, filtered = self.subs(staff, status=status)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual([row["plan"] for row in filtered["subscriptions"]], expected)
+        response, found = self.subs(staff, q="+998901111111")
+        self.assertEqual(found["total"], 1)
+        response, found = self.subs(staff, q="Dilnoza")
+        self.assertEqual(found["total"], 1)
+        response, found = self.subs(staff, q="yo‘q")
+        self.assertEqual(found["total"], 0)
+        response, _ = self.subs(staff, status="bogus")
+        self.assertEqual(response.status_code, 400)
+
+    def test_subscriber_endpoints_are_staff_only(self):
+        parent, _ = self.parent_client(phone=PHONE)
+        response, data = self.subs(parent)
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(data["code"], "staff_required")
+        response, _ = self.request(
+            parent, f"/api/control/users/{'0' * 36}/subscription", "DELETE"
+        )
+        self.assertEqual(response.status_code, 403)
+        anon = Client()
+        response, _ = self.subs(anon)
+        self.assertEqual(response.status_code, 401)
+
+
 class EntitlementTests(ControlBase):
     """Staff "Ruxsatlar": open one exact book or world for one family."""
 

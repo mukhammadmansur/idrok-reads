@@ -49,6 +49,7 @@ CONTROL_USER_RE = re.compile(r"^/api/control/users/([a-f0-9-]{36})$")
 CONTROL_USER_ACTION_RE = re.compile(
     r"^/api/control/users/([a-f0-9-]{36})/(subscription|reset-password)$"
 )
+# DELETE .../subscription cancels the running one (the POST above grants it).
 CONTROL_REQUEST_RE = re.compile(r"^/api/control/requests/(\d{1,10})/(approve|reject)$")
 CONTROL_STORY_RE = re.compile(r"^/api/control/stories/([a-zA-Z0-9_-]{1,64})$")
 CONTROL_ENTITLEMENT_RE = re.compile(
@@ -134,6 +135,13 @@ def write_check(request):
         raise ApiError(403, "So‘rov manzili tasdiqlanmadi.", "origin_rejected")
 
 
+def int_param(request, name, default, lo, hi):
+    try:
+        return max(lo, min(hi, int(request.GET.get(name, default))))
+    except ValueError:
+        return default
+
+
 def client_ip(request):
     # Every request reaches Django through Render's (and Vercel's) proxy, so
     # REMOTE_ADDR is the proxy's IP; the leftmost X-Forwarded-For entry is the
@@ -211,18 +219,13 @@ def dispatch(request, path):
     if method == "GET" and full_path == "/api/control/overview":
         return json_response(200, store.control.overview(token))
     if method == "GET" and full_path == "/api/control/users":
-        def int_param(name, default, lo, hi):
-            try:
-                return max(lo, min(hi, int(request.GET.get(name, default))))
-            except ValueError:
-                return default
         return json_response(
             200,
             store.control.users(
                 token,
                 q=request.GET.get("q", ""),
-                offset=int_param("offset", 0, 0, 100000),
-                limit=int_param("limit", 50, 1, 100),
+                offset=int_param(request, "offset", 0, 0, 100000),
+                limit=int_param(request, "limit", 50, 1, 100),
             ),
         )
     control_user_match = CONTROL_USER_RE.fullmatch(full_path)
@@ -233,6 +236,17 @@ def dispatch(request, path):
     if method == "GET" and full_path == "/api/control/requests":
         return json_response(
             200, store.control.requests(token, status=request.GET.get("status", ""))
+        )
+    if method == "GET" and full_path == "/api/control/subscriptions":
+        return json_response(
+            200,
+            store.control.subscribers(
+                token,
+                status=request.GET.get("status", ""),
+                q=request.GET.get("q", ""),
+                offset=int_param(request, "offset", 0, 0, 100000),
+                limit=int_param(request, "limit", 50, 1, 100),
+            ),
         )
     if method == "GET" and full_path == "/api/control/audit":
         return json_response(200, store.control.audit(token))
@@ -361,6 +375,13 @@ def dispatch(request, path):
         )
 
     control_action_match = CONTROL_USER_ACTION_RE.fullmatch(full_path)
+    if method == "DELETE" and control_action_match:
+        # Only the subscription is cancellable; a password cannot be un-reset.
+        if control_action_match.group(2) != "subscription":
+            raise ApiError(405, "Bu amal mavjud emas.", "method_not_allowed")
+        return json_response(
+            200, store.control.cancel_subscription(token, control_action_match.group(1))
+        )
     if method == "POST" and control_action_match:
         uid, action = control_action_match.groups()
         if action == "subscription":

@@ -33,6 +33,7 @@ import {
 } from "../../lib/api";
 import { useProgress } from "../../lib/context";
 import { ControlUsers } from "./ControlUsers";
+import { ControlSubscribers } from "./ControlSubscribers";
 import { ControlRequests } from "./ControlRequests";
 import { ControlBooks } from "./ControlBooks";
 import { ControlPricing } from "./ControlPricing";
@@ -332,6 +333,7 @@ function ControlAudit() {
 type ControlTab =
   | "dashboard"
   | "users"
+  | "subscribers"
   | "requests"
   | "books"
   | "pricing"
@@ -340,6 +342,7 @@ type ControlTab =
 const tabs: { id: ControlTab; label: string; icon: typeof Users }[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "users", label: "Foydalanuvchilar", icon: Users },
+  { id: "subscribers", label: "Obunachilar", icon: CreditCard },
   { id: "requests", label: "Arizalar", icon: Inbox },
   { id: "books", label: "Kitoblar", icon: BookOpen },
   { id: "pricing", label: "To‘lovli kontent", icon: BadgeDollarSign },
@@ -411,6 +414,7 @@ export function ControlPage() {
         <ControlDashboard onOpenRequests={() => setTab("requests")} />
       )}
       {tab === "users" && <ControlUsers />}
+      {tab === "subscribers" && <ControlSubscribers />}
       {tab === "requests" && <ControlRequests />}
       {tab === "books" && <ControlBooks />}
       {tab === "pricing" && <ControlPricing />}

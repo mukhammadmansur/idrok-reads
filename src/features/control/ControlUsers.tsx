@@ -3,11 +3,14 @@ import {
   useEffect,
   useState,
   type FormEvent,
+  type MouseEvent,
 } from "react";
 import { createPortal } from "react-dom";
 import {
+  BookOpen,
   ChevronLeft,
   ChevronRight,
+  CreditCard,
   KeyRound,
   Plus,
   Search,
@@ -21,8 +24,6 @@ import {
   api,
   type ControlUserBrief,
   type ControlUserDetail,
-  type Entitlement,
-  type EntitlementOptions,
   type PricingPlan,
 } from "../../lib/api";
 import {
@@ -30,6 +31,7 @@ import {
   formatDateTime,
   TempPasswordBox,
 } from "./ControlPage";
+import { BookDialog, SubscriptionDialog } from "./GrantDialogs";
 import styles from "./ControlPage.module.css";
 
 const PAGE_SIZE = 30;
@@ -171,15 +173,9 @@ function UserDetail({
   const [detail, setDetail] = useState<ControlUserDetail | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [grantPlan, setGrantPlan] = useState("");
-  const [grantDays, setGrantDays] = useState("");
   const [tempPassword, setTempPassword] = useState("");
   const [message, setMessage] = useState("");
-  const [options, setOptions] = useState<EntitlementOptions | null>(null);
-  const [grantKind, setGrantKind] = useState<"story" | "theme">("story");
-  const [grantKey, setGrantKey] = useState("");
-  const [grantDuration, setGrantDuration] = useState("30");
-  const [grantNote, setGrantNote] = useState("");
+  const [dialog, setDialog] = useState<"subscription" | "book" | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -194,75 +190,12 @@ function UserDetail({
     setDetail(null);
     setTempPassword("");
     setMessage("");
-    setGrantPlan("");
-    setGrantDays("");
-    setGrantKind("story");
-    setGrantKey("");
-    setGrantDuration("30");
-    setGrantNote("");
+    setDialog(null);
     void load();
   }, [load]);
 
-  useEffect(() => {
-    let alive = true;
-    api.control
-      .entitlementOptions()
-      .then((result) => {
-        if (alive) setOptions(result);
-      })
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  const grant = async () => {
-    if (!grantPlan) return;
-    setBusy(true);
-    setError("");
-    setMessage("");
-    try {
-      const days = grantDays ? Number(grantDays) : undefined;
-      await api.control.grantSubscription(userId, grantPlan, days);
-      setMessage("Obuna biriktirildi.");
-      setGrantDays("");
-      await load();
-      onChanged();
-    } catch (cause) {
-      setError(errorMessage(cause, "Obuna biriktirilmadi."));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const grantEntitlement = async () => {
-    if (!grantKey) return;
-    setBusy(true);
-    setError("");
-    setMessage("");
-    try {
-      await api.control.grantEntitlement(userId, {
-        kind: grantKind,
-        key: grantKey,
-        days: grantDuration === "permanent" ? null : Number(grantDuration),
-        ...(grantNote.trim() ? { note: grantNote.trim() } : {}),
-      });
-      setMessage("Ruxsat berildi.");
-      setGrantNote("");
-      await load();
-      onChanged();
-    } catch (cause) {
-      setError(errorMessage(cause, "Ruxsat berilmadi."));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const revokeEntitlement = async (row: Entitlement) => {
-    if (
-      !window.confirm(`«${row.title}» ruxsati bekor qilinsinmi?`)
-    )
-      return;
+  const revokeEntitlement = async (row: ControlUserDetail["entitlements"][number]) => {
+    if (!window.confirm(`«${row.title}» ruxsati bekor qilinsinmi?`)) return;
     setBusy(true);
     setError("");
     setMessage("");
@@ -273,6 +206,23 @@ function UserDetail({
       onChanged();
     } catch (cause) {
       setError(errorMessage(cause, "Ruxsat bekor qilinmadi."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const cancelSubscription = async () => {
+    if (!window.confirm("Obuna bekor qilinsinmi? Oilа bepul tarifga qaytadi.")) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await api.control.cancelSubscription(userId);
+      setMessage("Obuna bekor qilindi.");
+      await load();
+      onChanged();
+    } catch (cause) {
+      setError(errorMessage(cause, "Obuna bekor qilinmadi."));
     } finally {
       setBusy(false);
     }
@@ -303,17 +253,17 @@ function UserDetail({
   if (!detail)
     return (
       <div className={styles.panel}>
-        <p className={styles.empty}>
-          {error || "Yuklanmoqda…"}
-        </p>
+        <p className={styles.empty}>{error || "Yuklanmoqda…"}</p>
       </div>
     );
+
+  const displayName = detail.name || detail.phone || detail.email || "";
 
   return (
     <div className={styles.panel}>
       <div className={styles.panelHead}>
         <h2>
-          <UserRound size={17} /> {detail.name || detail.phone || detail.email}
+          <UserRound size={17} /> {displayName}
         </h2>
         {detail.isStaff && (
           <span className={styles.badge}>
@@ -321,6 +271,57 @@ function UserDetail({
           </span>
         )}
       </div>
+
+      <div className={`${styles.actionRow} ${styles.detailActions}`}>
+        <Button
+          size="sm"
+          icon={<CreditCard size={14} />}
+          disabled={busy}
+          onClick={() => setDialog("subscription")}
+        >
+          Obuna berish
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          icon={<BookOpen size={14} />}
+          disabled={busy}
+          onClick={() => setDialog("book")}
+        >
+          Kitobni ochish
+        </Button>
+        {detail.subscription && (
+          <Button
+            size="sm"
+            variant="quiet"
+            disabled={busy}
+            onClick={() => void cancelSubscription()}
+          >
+            Obunani bekor qilish
+          </Button>
+        )}
+        <Button
+          size="sm"
+          variant="quiet"
+          icon={<KeyRound size={14} />}
+          disabled={busy}
+          onClick={() => void resetPassword()}
+        >
+          Parolni tiklash
+        </Button>
+      </div>
+      {message && (
+        <p className={styles.success} role="status">
+          {message}
+        </p>
+      )}
+      {error && (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      )}
+      {tempPassword && <TempPasswordBox value={tempPassword} />}
+
       <dl className={styles.detailGrid}>
         <div>
           <dt>Telefon</dt>
@@ -400,75 +401,9 @@ function UserDetail({
 
       <h3 className={styles.subHead}>Ruxsatlar</h3>
       <p className={styles.modalNote}>
-        Obunasiz ham aniq kitob yoki olamni shu oilaga ochish mumkin.
+        Obunasiz ham aniq kitob yoki olam ochilgan bo‘lishi mumkin. Yangi ruxsat
+        «Kitobni ochish» tugmasidan beriladi.
       </p>
-      <div className={styles.grantForm}>
-        <label className={styles.field}>
-          <span>Turi</span>
-          <select
-            aria-label="Ruxsat turi"
-            value={grantKind}
-            onChange={(e) => {
-              setGrantKind(e.target.value as "story" | "theme");
-              setGrantKey("");
-            }}
-          >
-            <option value="story">Kitob</option>
-            <option value="theme">Olam</option>
-          </select>
-        </label>
-        <label className={styles.field}>
-          <span>{grantKind === "story" ? "Kitob" : "Olam"}</span>
-          <select
-            aria-label="Ruxsat obyekti"
-            value={grantKey}
-            onChange={(e) => setGrantKey(e.target.value)}
-          >
-            <option value="">Tanlang</option>
-            {grantKind === "story"
-              ? (options?.stories ?? []).map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.title}
-                  </option>
-                ))
-              : (options?.themes ?? []).map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-          </select>
-        </label>
-        <label className={styles.field}>
-          <span>Muddat</span>
-          <select
-            aria-label="Muddat"
-            value={grantDuration}
-            onChange={(e) => setGrantDuration(e.target.value)}
-          >
-            <option value="30">30 kun</option>
-            <option value="90">90 kun</option>
-            <option value="permanent">Doimiy</option>
-          </select>
-        </label>
-        <label className={styles.field}>
-          <span>Izoh</span>
-          <input
-            type="text"
-            maxLength={200}
-            aria-label="Ruxsat izohi"
-            placeholder="ixtiyoriy"
-            value={grantNote}
-            onChange={(e) => setGrantNote(e.target.value)}
-          />
-        </label>
-        <Button
-          size="sm"
-          disabled={busy || !grantKey}
-          onClick={() => void grantEntitlement()}
-        >
-          Ruxsat berish
-        </Button>
-      </div>
       {detail.entitlements.length ? (
         <div className={styles.entitlementList}>
           {detail.entitlements.map((row) => (
@@ -512,60 +447,41 @@ function UserDetail({
         <p className={styles.empty}>Ruxsat berilmagan.</p>
       )}
 
-      <h3 className={styles.subHead}>Amallar</h3>
-      <div className={styles.actionRow}>
-        <select
-          aria-label="Tarif"
-          value={grantPlan}
-          onChange={(e) => setGrantPlan(e.target.value)}
-        >
-          <option value="">Tarifni tanlang</option>
-          {plans
-            .filter((p) => p.price > 0)
-            .map((p) => (
-              <option key={p.slug} value={p.slug}>
-                {p.name}
-              </option>
-            ))}
-        </select>
-        <input
-          type="number"
-          min={1}
-          max={3650}
-          placeholder="Kun (standart)"
-          aria-label="Kunlar"
-          value={grantDays}
-          onChange={(e) => setGrantDays(e.target.value)}
+      {dialog === "subscription" && (
+        <SubscriptionDialog
+          userId={userId}
+          userName={displayName}
+          plans={plans}
+          current={detail.subscription}
+          onClose={() => setDialog(null)}
+          onDone={() => {
+            void load();
+            onChanged();
+          }}
         />
-        <Button
-          size="sm"
-          disabled={busy || !grantPlan}
-          onClick={() => void grant()}
-        >
-          Obuna biriktirish
-        </Button>
-        <Button
-          size="sm"
-          variant="secondary"
-          icon={<KeyRound size={14} />}
-          disabled={busy}
-          onClick={() => void resetPassword()}
-        >
-          Parolni tiklash
-        </Button>
-      </div>
-      {message && (
-        <p className={styles.success} role="status">
-          {message}
-        </p>
       )}
-      {error && (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
+      {dialog === "book" && (
+        <BookDialog
+          userId={userId}
+          userName={displayName}
+          onClose={() => setDialog(null)}
+          onDone={() => {
+            void load();
+            onChanged();
+          }}
+        />
       )}
-      {tempPassword && <TempPasswordBox value={tempPassword} />}
     </div>
+  );
+}
+
+function subscriptionBadge(subscription: ControlUserBrief["subscription"]) {
+  if (!subscription) return <span className={styles.freeTag}>Bepul</span>;
+  return (
+    <span className={styles.badge}>
+      <CreditCard size={11} /> {subscription.planName} ·{" "}
+      {formatDateTime(subscription.expiresAt).slice(0, 10)} gacha
+    </span>
   );
 }
 
@@ -580,6 +496,10 @@ export function ControlUsers() {
   const [plans, setPlans] = useState<PricingPlan[]>([]);
   const [showCreate, setShowCreate] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [dialog, setDialog] = useState<{
+    kind: "subscription" | "book";
+    user: ControlUserBrief;
+  } | null>(null);
 
   useEffect(() => {
     api.pricing()
@@ -615,6 +535,14 @@ export function ControlUsers() {
 
   const reload = () => setReloadKey((key) => key + 1);
 
+  const stop = (event: MouseEvent) => event.stopPropagation();
+
+  // The list reloads after every save, so the open dialog always reads the
+  // current subscription from there instead of from a stale row snapshot.
+  const dialogUser = dialog
+    ? (users?.find((row) => row.id === dialog.user.id) ?? dialog.user)
+    : null;
+
   return (
     <section className={styles.section}>
       <div className={styles.usersBar}>
@@ -643,13 +571,14 @@ export function ControlUsers() {
       )}
       <div className={styles.usersLayout}>
         <div className={styles.panel}>
-          <table className={styles.table}>
+          <table className={`${styles.table} ${styles.usersTable}`}>
             <thead>
               <tr>
                 <th>Foydalanuvchi</th>
                 <th>Aloqa</th>
                 <th>Obuna</th>
                 <th>Farzandlar</th>
+                <th>Amallar</th>
               </tr>
             </thead>
             <tbody>
@@ -670,20 +599,38 @@ export function ControlUsers() {
                     )}
                   </td>
                   <td>{row.phone ?? row.email ?? "—"}</td>
-                  <td>{row.subscription?.planName ?? "Bepul"}</td>
+                  <td>{subscriptionBadge(row.subscription)}</td>
                   <td>{row.children.map((c) => c.name).join(", ") || "—"}</td>
+                  <td onClick={stop}>
+                    <div className={styles.rowActions}>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => setDialog({ kind: "subscription", user: row })}
+                      >
+                        Obuna berish
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="quiet"
+                        onClick={() => setDialog({ kind: "book", user: row })}
+                      >
+                        Kitobni ochish
+                      </Button>
+                    </div>
+                  </td>
                 </tr>
               ))}
               {users?.length === 0 && (
                 <tr>
-                  <td colSpan={4} className={styles.empty}>
+                  <td colSpan={5} className={styles.empty}>
                     Foydalanuvchi topilmadi.
                   </td>
                 </tr>
               )}
               {users === null && !error && (
                 <tr>
-                  <td colSpan={4} className={styles.empty}>
+                  <td colSpan={5} className={styles.empty}>
                     Yuklanmoqda…
                   </td>
                 </tr>
@@ -726,6 +673,50 @@ export function ControlUsers() {
           onCreated={reload}
         />
       )}
+      {dialog && dialogUser && (
+        <RowDialog
+          user={dialogUser}
+          kind={dialog.kind}
+          plans={plans}
+          onClose={() => setDialog(null)}
+          onDone={reload}
+        />
+      )}
     </section>
+  );
+}
+
+function RowDialog({
+  kind,
+  user,
+  plans,
+  onClose,
+  onDone,
+}: {
+  kind: "subscription" | "book";
+  user: ControlUserBrief;
+  plans: PricingPlan[];
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const name = user.name || user.phone || user.email || "";
+  if (kind === "subscription")
+    return (
+      <SubscriptionDialog
+        userId={user.id}
+        userName={name}
+        plans={plans}
+        current={user.subscription}
+        onClose={onClose}
+        onDone={onDone}
+      />
+    );
+  return (
+    <BookDialog
+      userId={user.id}
+      userName={name}
+      onClose={onClose}
+      onDone={onDone}
+    />
   );
 }

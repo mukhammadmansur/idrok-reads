@@ -167,6 +167,27 @@ export interface ControlUserDetail extends Omit<ControlUserBrief, "children"> {
   requests: SubscriptionRequestInfo[];
   entitlements: Entitlement[];
 }
+export interface ControlSubscriber {
+  userId: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  plan: string;
+  planName: string;
+  provider: string;
+  createdAt: string;
+  expiresAt: string;
+  active: boolean;
+  /** Whole days left on the running subscription; 0 once it has expired. */
+  daysLeft: number;
+  /** How many books or worlds are currently opened for this family. */
+  grants: number;
+}
+export interface ControlSubscriberList {
+  total: number;
+  counts: { active: number; expired: number };
+  subscriptions: ControlSubscriber[];
+}
 export interface Entitlement {
   kind: "story" | "theme";
   key: string;
@@ -510,9 +531,36 @@ export const api = {
         subscription: SubscriptionInfo | null;
       }>("/control/users", input),
     grantSubscription: (id: string, plan: string, days?: number) =>
+      request<{
+        subscription: SubscriptionInfo | null;
+        /** Staff grants this call replaced with the new one. */
+        replaced: number;
+        /** False when a subscription the family paid for is still running. */
+        takesEffect: boolean;
+      }>(`/control/users/${id}/subscription`, {
+        plan,
+        ...(days ? { days } : {}),
+      }),
+    cancelSubscription: (id: string) =>
       request<{ subscription: SubscriptionInfo | null }>(
         `/control/users/${id}/subscription`,
-        { plan, ...(days ? { days } : {}) },
+        {},
+        false,
+        "DELETE",
+      ),
+    subscribers: (
+      status: "" | "active" | "expired" | "all" = "active",
+      q = "",
+      offset = 0,
+      limit = 30,
+    ) =>
+      request<ControlSubscriberList>(
+        `/control/subscriptions?${new URLSearchParams({
+          status,
+          q,
+          offset: String(offset),
+          limit: String(limit),
+        })}`,
       ),
     resetPassword: (id: string) =>
       request<{ tempPassword: string }>(

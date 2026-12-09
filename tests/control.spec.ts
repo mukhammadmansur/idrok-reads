@@ -202,6 +202,65 @@ test("staff sees an advice request without a plan and cannot auto-approve it", a
   await expect(card).toHaveCount(0);
 });
 
+test("staff gives a subscription in two clicks and cancels it from Obunachilar", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(180_000);
+  const parentPhone = phoneNumber();
+  await registerViaApi(request, parentPhone);
+  const staffPhone = phoneNumber();
+  await registerViaApi(page.request, staffPhone);
+  promoteStaff(staffPhone);
+  await page.goto("/control");
+  await expect(
+    page.getByRole("heading", { name: "Boshqaruv paneli" }),
+  ).toBeVisible();
+
+  await page.getByRole("tab", { name: "Foydalanuvchilar" }).click();
+  await page.getByLabel("Foydalanuvchi qidirish").fill(parentPhone);
+  const row = page.getByRole("row", { name: parentPhone });
+  await expect(row).toContainText("Bepul");
+
+  // The dialog opens pre-filled (first paid plan, 1 oy): pick a plan, save.
+  await row.getByRole("button", { name: "Obuna berish" }).click();
+  const dialog = page.getByRole("dialog", { name: "Obuna berish" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel("Tarif").selectOption("premium-oila");
+  await dialog
+    .getByRole("group", { name: "Obuna muddati" })
+    .getByRole("button", { name: "3 oy" })
+    .click();
+  await dialog.getByRole("button", { name: "Saqlash" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(row).toContainText("Premium oila");
+  let session = await (await request.get("/api/session")).json();
+  expect(session.subscription?.plan).toBe("premium-oila");
+
+  // The family is listed under Obunachilar → Faol with its runway.
+  await page.getByRole("tab", { name: "Obunachilar" }).click();
+  await page.getByLabel("Obunachi qidirish").fill(parentPhone);
+  const card = page.locator("article", { hasText: parentPhone });
+  await expect(card).toBeVisible();
+  await expect(card).toContainText("Premium oila");
+  await expect(card).toContainText("kun qoldi");
+  await expect(
+    page.getByRole("group", { name: "Obuna holati" }),
+  ).toContainText("Faol (");
+
+  // Cancelling drops it out of the Faol list but keeps the history visible.
+  page.once("dialog", (dialogBox) => void dialogBox.accept());
+  await card.getByRole("button", { name: "Bekor qilish" }).click();
+  await expect(card).toHaveCount(0);
+  session = await (await request.get("/api/session")).json();
+  expect(session.subscription).toBeNull();
+  await page
+    .getByRole("group", { name: "Obuna holati" })
+    .getByRole("button", { name: /Muddati o‘tgan/ })
+    .click();
+  await expect(card).toBeVisible();
+});
+
 test("staff creates an account with a temp password and the user must change it", async ({
   page,
   browser,

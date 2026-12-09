@@ -839,6 +839,13 @@
   outline-offset: 1px;
 }
 
+/* The dialog search keeps its own pill; without this .modalForm would draw a
+   second border inside it. */
+.modalForm .searchWrap input {
+  border: 0;
+  background: transparent;
+}
+
 .modalForm button[type="submit"] {
   margin-top: 10px;
 }
@@ -861,5 +868,83 @@
   .table th,
   .table td {
     padding: 7px 6px;
+  }
+}
+
+/* -- simplified grant dialogs + Obunachilar --------------------------------- */
+
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.detailActions {
+  margin-bottom: 14px;
+}
+
+.freeTag {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.dialogCurrent {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 2px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+  font-size: 13px;
+}
+
+.dialogCurrent svg {
+  color: var(--accent);
+}
+
+.dialogLabel {
+  margin-top: 6px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.status_active {
+  background: var(--accent-soft);
+  color: var(--success);
+}
+
+.status_expired {
+  background: var(--surface-soft);
+  color: var(--muted);
+}
+
+/* The users table is the only one carrying row actions, so on a phone it drops
+   the children column and stacks the two buttons instead of squeezing five
+   columns into 390px. */
+@media (max-width: 700px) {
+  .usersTable th:nth-child(4),
+  .usersTable td:nth-child(4) {
+    display: none;
+  }
+
+  .usersTable .rowActions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .usersTable .rowActions button {
+    min-height: 34px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+
+  .rowActions button {
+    flex: 1 1 auto;
+    min-height: 40px;
   }
 }

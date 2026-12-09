@@ -212,35 +212,40 @@ test("staff grants and revokes a single book for one family", async ({
   await openControl(page, phoneNumber());
   await page.getByRole("tab", { name: "Foydalanuvchilar" }).click();
   await page.getByLabel("Foydalanuvchi qidirish").fill(parentPhone);
-  await page.getByRole("row", { name: parentPhone }).click();
+  const row = page.getByRole("row", { name: parentPhone });
+  await check(row).toBeVisible();
 
-  await page.getByLabel("Ruxsat turi").selectOption("story");
-  await page.getByLabel("Ruxsat obyekti").selectOption("kitty-bogi");
-  await page.getByLabel("Muddat").selectOption("30");
-  await page.getByLabel("Ruxsat izohi").fill("E2E ruxsati");
-  await page.getByRole("button", { name: "Ruxsat berish" }).click();
-  await check(page.getByRole("status")).toHaveText("Ruxsat berildi.");
-
+  // «Kitobni ochish» is a row button: the dialog opens with the defaults
+  // (Kitob + 30 kun) already picked, so choosing a book and saving is it.
+  await row.getByRole("button", { name: "Kitobni ochish" }).click();
+  const dialog = page.getByRole("dialog", { name: "Kitobni ochish" });
+  await check(dialog).toBeVisible();
+  await dialog.getByLabel("Ochiladigan obyekt").selectOption("kitty-bogi");
   await check(
-    page.getByRole("button", {
-      name: "Kitty va Sehrli Bog‘ ruxsatini bekor qilish",
+    dialog.getByRole("group", { name: "Kitob muddati" }).getByRole("button", {
+      name: "30 kun",
     }),
-  ).toBeVisible();
-  await check(page.getByText(/E2E ruxsati/)).toBeVisible();
+  ).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByRole("button", { name: "Ochish" }).click();
+  await check(dialog.getByRole("status")).toHaveText("Kitob ochildi.");
+
+  const revoke = dialog.getByRole("button", {
+    name: "Kitty va Sehrli Bog‘ ruxsatini bekor qilish",
+  });
+  await check(revoke).toBeVisible();
+  // The open list shows the 30-day runway the grant was given.
+  await check(dialog.getByText(/gacha/)).toBeVisible();
 
   // The grant works without any subscription.
   const granted = await (await request.get("/api/session")).json();
   expect(granted.entitlements.stories).toContain("kitty-bogi");
   expect(granted.subscription).toBeNull();
 
-  page.once("dialog", (dialog) => void dialog.accept());
-  await page
-    .getByRole("button", {
-      name: "Kitty va Sehrli Bog‘ ruxsatini bekor qilish",
-    })
-    .click();
-  await check(page.getByRole("status")).toHaveText("Ruxsat bekor qilindi.");
-  await check(page.getByText("Ruxsat berilmagan.")).toBeVisible();
+  await revoke.click();
+  await check(dialog.getByRole("status")).toHaveText(
+    "«Kitty va Sehrli Bog‘» yopildi.",
+  );
+  await check(dialog.getByText("Hech narsa ochilmagan.")).toBeVisible();
   const revoked = await (await request.get("/api/session")).json();
   expect(revoked.entitlements.stories).toEqual([]);
 });

@@ -45,6 +45,12 @@ from . import stories
 REQUEST_STATUSES = ("pending", "approved", "rejected")
 # Staff may open an item for 30 or 90 days, or permanently (days=None).
 GRANT_DURATIONS = (30, 90)
+# The Obunachilar filter: a family is "active" while any subscription row of
+# theirs still has runway, "expired" once the last one ran out.
+SUBSCRIBER_STATUSES = ("active", "expired")
+# One query per page is enough for this product's size; the cap keeps a
+# runaway table from being pulled into memory.
+SUBSCRIBER_SCAN = 2000
 
 
 def plan_days(plan, override=None):
@@ -359,6 +365,17 @@ class Control:
             raise ApiError(404, "Tarif topilmadi.", "not_found")
         now = self.store.clock()
         with transaction.atomic():
+            # «Obuna berish» means "this family's subscription is now this one",
+            # so an earlier *staff* grant is closed instead of piling up. Rows the
+            # family paid for themselves are never cancelled from here; if one is
+            # still running it stays the current one and `takesEffect` is False.
+            replaced = list(
+                Subscription.objects.filter(
+                    user=user, provider="manual", expires_at__gt=now
+                ).values_list("pk", flat=True)
+            )
+            if replaced:
+                Subscription.objects.filter(pk__in=replaced).update(expires_at=now)
             Subscription.objects.create(
                 user=user,
                 plan=plan,
@@ -370,9 +387,110 @@ class Control:
                 actor=staff.user,
                 action="subscription.grant",
                 target_user=user,
-                detail={"plan": plan.slug},
+                detail={"plan": plan.slug, "replaced": replaced},
+            )
+        current = self.store.active_subscription(user)
+        return {
+            "subscription": current,
+            "replaced": len(replaced),
+            "takesEffect": bool(current) and current["plan"] == plan.slug,
+        }
+
+    def cancel_subscription(self, token, uid):
+        """Ends every running subscription of one family (staff "Bekor qilish").
+
+        The rows are kept with `expires_at` moved to now, so the Obunachilar
+        list still shows the family under "Muddati o‘tgan" and the paid history
+        survives. Books opened separately stay open — they are their own grant.
+        """
+        staff = self.require_staff(token)
+        user = self._find_user(uid)
+        now = self.store.clock()
+        running = list(
+            Subscription.objects.filter(user=user, expires_at__gt=now).select_related("plan")
+        )
+        if not running:
+            raise ApiError(404, "Faol obuna topilmadi.", "not_found")
+        with transaction.atomic():
+            Subscription.objects.filter(pk__in=[row.pk for row in running]).update(
+                expires_at=now
+            )
+            AuditLog.objects.create(
+                actor=staff.user,
+                action="subscription.cancel",
+                target_user=user,
+                detail={
+                    "plans": [row.plan.slug for row in running],
+                    "subscriptions": [row.pk for row in running],
+                },
             )
         return {"subscription": self.store.active_subscription(user)}
+
+    def subscribers(self, token, status="", q="", offset=0, limit=50):
+        """One row per family that has ever had a subscription.
+
+        Newest-expiring row wins, which is the running subscription when there is
+        one (Subscription ordering is `-expires_at`).
+        """
+        self.require_staff(token)
+        require_value(status in ("", "all") + SUBSCRIBER_STATUSES, "Holat noto‘g‘ri.")
+        require_value(isinstance(q, str) and len(q) <= 100, "Qidiruv so‘rovi noto‘g‘ri.")
+        now = self.store.clock()
+        rows_qs = Subscription.objects.select_related("user", "plan").order_by(
+            "-expires_at", "-created_at"
+        )
+        q = q.strip()
+        if q:
+            rows_qs = rows_qs.filter(
+                Q(user__name__icontains=q)
+                | Q(user__phone__icontains=q)
+                | Q(user__email__icontains=q)
+            )
+        newest: dict[int, Subscription] = {}
+        for row in rows_qs[:SUBSCRIBER_SCAN]:
+            newest.setdefault(row.user_id, row)
+        open_grants: dict[int, int] = {}
+        for row in Purchase.objects.filter(
+            Q(expires_at__isnull=True) | Q(expires_at__gt=now)
+        ).values("user_id"):
+            open_grants[row["user_id"]] = open_grants.get(row["user_id"], 0) + 1
+        wanted = status if status in SUBSCRIBER_STATUSES else ""
+        result = []
+        counts = {"active": 0, "expired": 0}
+        for row in newest.values():
+            active = row.expires_at > now
+            counts["active" if active else "expired"] += 1
+            if wanted and wanted != ("active" if active else "expired"):
+                continue
+            result.append(
+                {
+                    "userId": row.user.uid,
+                    "name": row.user.name,
+                    "phone": row.user.phone,
+                    "email": row.user.email,
+                    "plan": row.plan.slug,
+                    "planName": row.plan.name,
+                    "provider": row.provider,
+                    "createdAt": iso(
+                        datetime.fromtimestamp(row.created_at / 1000, tz=timezone.utc)
+                    ),
+                    "expiresAt": iso(
+                        datetime.fromtimestamp(row.expires_at / 1000, tz=timezone.utc)
+                    ),
+                    "expiresAtMs": row.expires_at,
+                    "active": active,
+                    "daysLeft": (
+                        max(1, -(-(row.expires_at - now) // 86400000)) if active else 0
+                    ),
+                    "grants": open_grants.get(row.user_id, 0),
+                }
+            )
+        result.sort(key=lambda item: (-item["expiresAtMs"], (item["name"] or "").lower()))
+        return {
+            "total": len(result),
+            "counts": counts,
+            "subscriptions": result[offset:offset + limit],
+        }
 
     def reset_password(self, token, uid):
         staff = self.require_staff(token)

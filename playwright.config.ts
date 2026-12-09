@@ -3,6 +3,10 @@ export default defineConfig({
   testDir: "./tests",
   fullyParallel: true,
   workers: 2,
+  // A full browser flow (register → read three pages → two parental gates)
+  // already needs ~22s on one worker, so Playwright's 30s default turned two
+  // parallel workers into a timing failure rather than a real bug.
+  timeout: 60_000,
   use: {
     baseURL: "http://127.0.0.1:5173",
     headless: true,

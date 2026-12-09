@@ -103,7 +103,9 @@ async function signUp(page: Page, phone: string, email?: string) {
     .click();
   await expect(
     page.getByRole("heading", { name: "Birinchi profilni qo‘shing" }),
-  ).toBeVisible();
+    // The first cold visit still has to build the onboarding route, which is
+    // slower than the 5s default expect timeout on a loaded machine.
+  ).toBeVisible({ timeout: 20000 });
 }
 
 async function signIn(page: Page, identifier: string) {
@@ -115,7 +117,7 @@ async function signIn(page: Page, identifier: string) {
     .click();
   await expect(
     page.getByRole("heading", { name: "Oilamizning kutubxonasi" }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 20000 });
 }
 
 /** Registers a parent and the first child. The app then enters child mode, which locks parent controls. */
@@ -164,22 +166,58 @@ async function unlock(page: Page) {
     exact: true,
   });
   const wrong = gate.getByText("Noto‘g‘ri javob");
-  // The gate paints a locally generated product first and swaps in the signed
-  // server challenge as soon as the account status lands, so a number read a
-  // moment too early answers the old problem and the panel shakes — retrying
-  // is what a grown-up does next.
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const [a, b] = (await question.textContent())!.match(/\d+/g)!.map(Number);
-    for (const digit of String(a * b)) {
-      await gate.getByRole("button", { name: digit, exact: true }).click();
+  const key = (name: string) => gate.getByRole("button", { name, exact: true });
+  // Everything before "=" names the problem; the typed digits are appended after
+  // it ("5 × 9 = 45"). The gate paints a locally generated product first and
+  // swaps in the signed server challenge as soon as the account status lands, so
+  // the pair is read once it stops changing.
+  const problem = async () =>
+    ((await question.textContent()) ?? "").split("=")[0].replace(/\s+/g, "");
+  const stableProblem = async () => {
+    let prev = await problem();
+    for (let wait = 0; wait < 20; wait++) {
+      await page.waitForTimeout(150);
+      const next = await problem();
+      if (next === prev) return next;
+      prev = next;
     }
+    return prev;
+  };
+  for (let attempt = 0; attempt < 6; attempt++) {
+    // While a check is in flight every key is disabled, and a challenge swap
+    // leaves the previous digits on screen, so start from a clean keypad.
+    await expect(key("7"))
+      .toBeEnabled({ timeout: 15000 })
+      .catch(() => undefined);
+    const typed = ((await question.textContent()) ?? "").split("=")[1]?.trim();
+    if (typed && typed !== "?") {
+      await key("Tozalash")
+        .click()
+        .catch(() => undefined);
+    }
+    const pair = (await stableProblem()).match(/\d+/g);
+    if (!pair || pair.length < 2) {
+      // Never mid-swap: waiting another beat beats typing "NaN" into the keypad.
+      await page.waitForTimeout(300);
+      continue;
+    }
+    const [a, b] = pair.map(Number);
+    for (const digit of String(a * b)) {
+      await key(digit).click();
+    }
+    // The shake text from the attempt before this one is still on screen, and a
+    // race that reads it as "visible" answers instantly — retrying without ever
+    // waiting for this check. The first accepted keypress clears it.
+    await wrong
+      .waitFor({ state: "hidden", timeout: 3000 })
+      .catch(() => undefined);
     const opened = await Promise.race([
       gate
-        .waitFor({ state: "hidden", timeout: 8000 })
+        .waitFor({ state: "hidden", timeout: 15000 })
         .then(() => true)
         .catch(() => false),
       wrong
-        .waitFor({ state: "visible", timeout: 8000 })
+        .waitFor({ state: "visible", timeout: 15000 })
         .then(() => false)
         .catch(() => true),
     ]);

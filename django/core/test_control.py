@@ -22,6 +22,7 @@ from core.models import (
     SubscriptionPlan,
     SubscriptionRequest,
     User,
+    Story,
 )
 from core.tests import ApiBase, PASSWORD
 
@@ -762,6 +763,160 @@ class EntitlementTests(ControlBase):
         self.assertTrue(all(row["premium"] or row["price"] > 0 for row in data["stories"]))
         self.assertEqual([row["id"] for row in data["themes"]], ["ghost", "kitty"])
         self.assertEqual(data["durations"], [30, 90, None])
+
+
+class AuditJournalTests(ControlBase):
+    """The journal must be readable: names, not slugs, and a who-snapshot."""
+
+    DAY = 86400000
+
+    def latest(self, action):
+        row = AuditLog.objects.filter(action=action).order_by("-id").first()
+        self.assertIsNotNone(row, f"no {action} audit row")
+        return row.detail
+
+    def journal(self, staff, action):
+        response, data = self.request(staff, "/api/control/audit")
+        self.assertEqual(response.status_code, 200)
+        rows = [row for row in data["entries"] if row["action"] == action]
+        self.assertTrue(rows, f"{action} missing from /api/control/audit")
+        return rows[0]
+
+    def test_grant_row_names_the_plan_and_the_family(self):
+        staff = self.staff_client()
+        _parent, pdata = self.parent_client(phone=PHONE)
+        uid = pdata["user"]["id"]
+        User.objects.filter(uid=uid).update(name="Aziza")
+        self.request(
+            staff, f"/api/control/users/{uid}/subscription", "POST",
+            {"plan": "oilaviy", "days": 30},
+        )
+        detail = self.latest("subscription.grant")
+        self.assertEqual(detail["planName"], self.plan("oilaviy").name)
+        self.assertEqual(detail["days"], 30)
+        self.assertIsNotNone(detail["expiresAt"])
+        self.assertEqual(detail["target"], {"name": "Aziza", "phone": PHONE, "email": None})
+        self.assertNotIn("previousPlan", detail)
+
+        row = self.journal(staff, "subscription.grant")
+        self.assertEqual(row["targetName"], "Aziza")
+        self.assertEqual(row["targetPhone"], PHONE)
+        self.assertEqual(row["targetUser"], "Aziza")
+
+    def test_replaced_grant_records_the_plan_it_swapped_out(self):
+        staff = self.staff_client()
+        _parent, pdata = self.parent_client(phone=PHONE)
+        uid = pdata["user"]["id"]
+        self.request(
+            staff, f"/api/control/users/{uid}/subscription", "POST",
+            {"plan": "oilaviy", "days": 30},
+        )
+        self.request(
+            staff, f"/api/control/users/{uid}/subscription", "POST",
+            {"plan": "vip", "days": 90},
+        )
+        detail = self.latest("subscription.grant")
+        self.assertEqual(detail["previousPlan"], "oilaviy")
+        self.assertEqual(detail["previousPlanName"], self.plan("oilaviy").name)
+        self.assertEqual(len(detail["replaced"]), 1)
+
+    def test_cancel_row_names_every_plan_it_closed(self):
+        staff = self.staff_client()
+        _parent, pdata = self.parent_client(phone=PHONE)
+        uid = pdata["user"]["id"]
+        self.request(
+            staff, f"/api/control/users/{uid}/subscription", "POST",
+            {"plan": "premium-oila", "days": 365},
+        )
+        self.request(staff, f"/api/control/users/{uid}/subscription", "DELETE")
+        detail = self.latest("subscription.cancel")
+        self.assertEqual(detail["planNames"], [self.plan("premium-oila").name])
+        self.assertEqual(detail["target"]["phone"], PHONE)
+        # Old keys are untouched, so nothing that read them before breaks.
+        self.assertEqual(detail["plans"], ["premium-oila"])
+
+    def test_entitlement_rows_carry_the_book_title(self):
+        staff = self.staff_client()
+        _parent, pdata = self.parent_client(phone=PHONE)
+        uid = pdata["user"]["id"]
+        self.request(
+            staff, f"/api/control/users/{uid}/entitlements", "POST",
+            {"kind": "story", "key": "kitty-bogi", "days": 30},
+        )
+        detail = self.latest("entitlement.grant")
+        self.assertEqual(detail["title"], Story.objects.get(story_id="kitty-bogi").title)
+        self.assertNotEqual(detail["title"], "kitty-bogi")
+        self.assertEqual(detail["target"]["phone"], PHONE)
+        self.request(
+            staff,
+            "/api/control/users/%s/entitlements/story/kitty-bogi" % uid,
+            "DELETE",
+        )
+        revoke = self.latest("entitlement.revoke")
+        self.assertEqual(revoke["title"], Story.objects.get(story_id="kitty-bogi").title)
+        self.assertEqual(revoke["target"]["phone"], PHONE)
+
+    def test_request_and_user_rows_snapshot_the_family_too(self):
+        """Every family-facing action stays readable, not just grants."""
+        staff = self.staff_client()
+        parent, pdata = self.parent_client(phone=PHONE)
+        User.objects.filter(uid=pdata["user"]["id"]).update(name="Aziza")
+        _, created = self.request(
+            parent,
+            "/api/subscribe/request",
+            "POST",
+            {"plan": "premium-oila", "contact": PHONE},
+        )
+        self.request(
+            staff, "/api/control/requests/%s/approve" % created["request"]["id"], "POST", {}
+        )
+        detail = self.latest("request.approve")
+        self.assertEqual(detail["planName"], self.plan("premium-oila").name)
+        self.assertEqual(detail["target"], {"name": "Aziza", "phone": PHONE, "email": None})
+        row = self.journal(staff, "request.approve")
+        self.assertEqual(row["targetName"], "Aziza")
+        self.assertEqual(row["targetUser"], "Aziza")
+
+        new_phone = "+998931114455"
+        self.request(
+            staff, "/api/control/users", "POST", {"phone": new_phone, "name": "Yangi oila"}
+        )
+        created_detail = self.latest("user.create")
+        self.assertEqual(created_detail["target"]["phone"], new_phone)
+        self.assertEqual(created_detail["target"]["name"], "Yangi oila")
+        new_uid = User.objects.get(phone=new_phone).uid
+        self.request(
+            staff, f"/api/control/users/{new_uid}/reset-password", "POST", {}
+        )
+        self.assertEqual(
+            self.latest("user.reset_password")["target"]["phone"], new_phone
+        )
+
+    def test_history_rows_without_the_new_keys_still_list(self):
+        """Rows written before the payload grew names must keep rendering."""
+        staff = self.staff_client()
+        parent, pdata = self.parent_client(phone=PHONE)
+        user = User.objects.get(uid=pdata["user"]["id"])
+        AuditLog.objects.create(
+            actor=User.objects.get(email="staff@example.invalid"),
+            action="subscription.cancel",
+            target_user=user,
+            detail={"plans": ["oilaviy"], "subscriptions": [5]},
+        )
+        row = self.journal(staff, "subscription.cancel")
+        self.assertEqual(row["detail"], {"plans": ["oilaviy"], "subscriptions": [5]})
+        self.assertEqual(row["targetUser"], PHONE)
+        self.assertEqual(row["targetPhone"], PHONE)
+        # A content row has no family at all and must not invent one.
+        AuditLog.objects.create(
+            actor=User.objects.get(email="staff@example.invalid"),
+            action="plan.update",
+            detail={"slug": "oilaviy", "changed": ["price"]},
+        )
+        row = self.journal(staff, "plan.update")
+        self.assertIsNone(row["targetUser"])
+        self.assertEqual(row["targetName"], "")
+        self.assertIsNone(row["targetPhone"])
 
 
 class StaticConfigTests(ControlBase):

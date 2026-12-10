@@ -1019,3 +1019,175 @@
     min-height: 40px;
   }
 }
+
+/* -- jurnal (audit) --------------------------------------------------------- */
+
+.auditFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dateFilter {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dateFilter input {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dateFilter input:focus-visible {
+  border-color: var(--accent);
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.panelNote {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.nowrap {
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.whoCell {
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.summaryCell {
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.actionChip {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.group_subscription {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.group_entitlement {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.group_request {
+  background: var(--warm-soft);
+  color: var(--warm);
+}
+
+.detailToggle {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.detailToggle:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.rawRow td {
+  padding-top: 4px;
+  background: var(--surface-soft);
+}
+
+.rawMeta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.rawJson {
+  max-width: 100%;
+  margin: 6px 0 0;
+  overflow: auto;
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+  /* Six columns never fit 390px. The journal drops the actor (usually the
+     person reading the page) and the type chip (the filter row above already
+     says which rows are shown) and shares the rest. */
+  .auditTable {
+    table-layout: fixed;
+  }
+
+  .auditTable th:nth-child(2),
+  .auditTable td:nth-child(2),
+  .auditTable th:nth-child(3),
+  .auditTable td:nth-child(3) {
+    display: none;
+  }
+
+  .auditTable th:nth-child(1),
+  .auditTable td:nth-child(1) {
+    width: 23%;
+  }
+
+  .auditTable th:nth-child(4),
+  .auditTable td:nth-child(4) {
+    width: 24%;
+  }
+
+  .auditTable th:nth-child(5),
+  .auditTable td:nth-child(5) {
+    width: 36%;
+  }
+
+  .auditTable th:nth-child(6),
+  .auditTable td:nth-child(6) {
+    width: 17%;
+    text-align: right;
+  }
+
+  .auditTable .nowrap {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .detailToggle {
+    min-height: 34px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+}

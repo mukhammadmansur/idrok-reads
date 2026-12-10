@@ -308,6 +308,10 @@ export interface ControlAuditEntry {
   actor: string | null;
   action: string;
   targetUser: string | null;
+  /** Snapshot copied into the payload, so the row survives a deleted account. */
+  targetName?: string | null;
+  targetPhone?: string | null;
+  targetEmail?: string | null;
   detail: Record<string, unknown>;
   createdAt: string;
 }

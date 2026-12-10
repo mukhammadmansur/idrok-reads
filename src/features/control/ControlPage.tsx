@@ -1,9 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useState,
-  type FormEvent,
-} from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -37,6 +32,16 @@ import { ControlSubscribers } from "./ControlSubscribers";
 import { ControlRequests } from "./ControlRequests";
 import { ControlBooks } from "./ControlBooks";
 import { ControlPricing } from "./ControlPricing";
+import {
+  GROUP_NAMES,
+  auditGroup,
+  auditTargetLabel,
+  describeAudit,
+  formatAuditDate,
+  rawAuditDetail,
+  type AuditGroup,
+  type AuditNames,
+} from "./auditSummary";
 import styles from "./ControlPage.module.css";
 
 export function formatDateTime(isoValue: string | null): string {
@@ -72,8 +77,8 @@ export function TempPasswordBox({ value }: { value: string }) {
         </Button>
       </div>
       <p className={styles.tempNote}>
-        Foydalanuvchiga xavfsiz kanal orqali yetkazing. Birinchi kirishda parolni
-        almashtirish so‘raladi.
+        Foydalanuvchiga xavfsiz kanal orqali yetkazing. Birinchi kirishda
+        parolni almashtirish so‘raladi.
       </p>
     </div>
   );
@@ -130,7 +135,9 @@ function ControlLogin() {
           <button
             type="button"
             className={styles.reveal}
-            aria-label={showPassword ? "Parolni yashirish" : "Parolni ko‘rsatish"}
+            aria-label={
+              showPassword ? "Parolni yashirish" : "Parolni ko‘rsatish"
+            }
             onClick={() => setShowPassword((v) => !v)}
           >
             {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
@@ -197,7 +204,9 @@ function ControlDashboard({ onOpenRequests }: { onOpenRequests: () => void }) {
             key={card.key}
             type="button"
             className={styles.statCard}
-            onClick={card.key === "pendingRequests" ? onOpenRequests : undefined}
+            onClick={
+              card.key === "pendingRequests" ? onOpenRequests : undefined
+            }
             disabled={card.key !== "pendingRequests"}
           >
             <card.icon size={19} />
@@ -273,6 +282,34 @@ function ControlDashboard({ onOpenRequests }: { onOpenRequests: () => void }) {
 function ControlAudit() {
   const [entries, setEntries] = useState<ControlAuditEntry[] | null>(null);
   const [error, setError] = useState("");
+  const [names, setNames] = useState<AuditNames>({});
+  const [group, setGroup] = useState<"all" | AuditGroup>("all");
+  const [since, setSince] = useState("");
+  const [openId, setOpenId] = useState<number | null>(null);
+
+  // Slugs come back as names, straight from the same staff lists the panels
+  // edit, so a renamed or archived book still reads correctly in old rows.
+  useEffect(() => {
+    let alive = true;
+    Promise.all([
+      api.control.pricing().catch(() => null),
+      api.control.stories().catch(() => null),
+    ]).then(([pricing, stories]) => {
+      if (!alive) return;
+      const plans: Record<string, string> = {};
+      const items: Record<string, string> = {};
+      for (const plan of pricing?.plans ?? []) plans[plan.slug] = plan.name;
+      for (const theme of pricing?.themes ?? []) items[theme.id] = theme.name;
+      for (const story of stories?.stories ?? []) {
+        items[story.id] = story.title;
+        if (story.slug) items[story.slug] = story.title;
+      }
+      setNames({ plans, items });
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     api.control
@@ -281,8 +318,53 @@ function ControlAudit() {
       .catch((cause) => setError(errorMessage(cause, "Jurnal yuklanmadi.")));
   }, []);
 
+  const rows = (entries ?? []).filter((entry) => {
+    if (group !== "all" && auditGroup(entry.action) !== group) return false;
+    if (
+      since &&
+      new Date(entry.createdAt).getTime() <
+        new Date(`${since}T00:00:00`).getTime()
+    )
+      return false;
+    return true;
+  });
+  const groups = Array.from(
+    new Set((entries ?? []).map((entry) => auditGroup(entry.action))),
+  );
+
   return (
     <section className={styles.section}>
+      <div className={styles.auditFilters}>
+        <div className={styles.filterRow} role="group" aria-label="Jurnal turi">
+          <button
+            type="button"
+            className={group === "all" ? styles.filterActive : ""}
+            aria-pressed={group === "all"}
+            onClick={() => setGroup("all")}
+          >
+            Hammasi{entries ? ` (${entries.length})` : ""}
+          </button>
+          {groups.map((value) => (
+            <button
+              key={value}
+              type="button"
+              className={group === value ? styles.filterActive : ""}
+              aria-pressed={group === value}
+              onClick={() => setGroup(value)}
+            >
+              {GROUP_NAMES[value]}
+            </button>
+          ))}
+        </div>
+        <label className={styles.dateFilter}>
+          <span>Sana</span>
+          <input
+            type="date"
+            value={since}
+            onChange={(event) => setSince(event.target.value)}
+          />
+        </label>
+      </div>
       {error && (
         <p className={styles.error} role="alert">
           {error}
@@ -291,42 +373,101 @@ function ControlAudit() {
       <div className={styles.panel}>
         <div className={styles.panelHead}>
           <h2>Amallar jurnali</h2>
+          <p className={styles.panelNote}>
+            Oxirgi 100 ta xodim amali. Har qatorni ochib «Batafsil»ni ko‘rish
+            mumkin.
+          </p>
         </div>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th>Vaqt</th>
-              <th>Kim</th>
-              <th>Amal</th>
-              <th>Kimga</th>
-              <th>Tafsilot</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(entries ?? []).map((entry) => (
-              <tr key={entry.id}>
-                <td>{formatDateTime(entry.createdAt)}</td>
-                <td>{entry.actor ?? "admin"}</td>
-                <td>
-                  <code className={styles.actionCode}>{entry.action}</code>
-                </td>
-                <td>{entry.targetUser ?? "—"}</td>
-                <td className={styles.detailCell}>
-                  {JSON.stringify(entry.detail)}
-                </td>
-              </tr>
-            ))}
-            {entries?.length === 0 && (
+        {!entries && !error ? (
+          <p className={styles.empty}>Yuklanmoqda…</p>
+        ) : rows.length === 0 ? (
+          <p className={styles.empty}>
+            {entries?.length
+              ? "Bu shartga mos yozuv yo‘q."
+              : "Hozircha amallar yo‘q."}
+          </p>
+        ) : (
+          <table className={`${styles.table} ${styles.auditTable}`}>
+            <thead>
               <tr>
-                <td colSpan={5} className={styles.empty}>
-                  Hozircha amallar yo‘q.
-                </td>
+                <th>Vaqt</th>
+                <th>Kim</th>
+                <th>Turi</th>
+                <th>Kimga</th>
+                <th>Nima bo‘ldi</th>
+                <th aria-label="Batafsil" />
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((entry) => (
+                <FragmentRow
+                  key={entry.id}
+                  entry={entry}
+                  names={names}
+                  open={openId === entry.id}
+                  onToggle={() =>
+                    setOpenId(openId === entry.id ? null : entry.id)
+                  }
+                />
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
     </section>
+  );
+}
+
+/** One journal row plus its collapsed raw payload. */
+function FragmentRow({
+  entry,
+  names,
+  open,
+  onToggle,
+}: {
+  entry: ControlAuditEntry;
+  names: AuditNames;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const who = auditTargetLabel(entry);
+  return (
+    <>
+      <tr>
+        <td className={styles.nowrap}>{formatAuditDate(entry.createdAt)}</td>
+        <td className={styles.whoCell}>{entry.actor ?? "admin"}</td>
+        <td>
+          <span
+            className={`${styles.actionChip} ${styles[`group_${auditGroup(entry.action)}`] ?? ""}`}
+          >
+            {GROUP_NAMES[auditGroup(entry.action)]}
+          </span>
+        </td>
+        <td className={styles.whoCell}>{who ?? "—"}</td>
+        <td className={styles.summaryCell}>{describeAudit(entry, names)}</td>
+        <td>
+          <button
+            type="button"
+            className={styles.detailToggle}
+            aria-expanded={open}
+            aria-controls={`audit-detail-${entry.id}`}
+            onClick={onToggle}
+          >
+            {open ? "Yopish" : "Batafsil"}
+          </button>
+        </td>
+      </tr>
+      {open && (
+        <tr className={styles.rawRow} id={`audit-detail-${entry.id}`}>
+          <td colSpan={6}>
+            <p className={styles.rawMeta}>
+              Kod: <code>{entry.action}</code>
+            </p>
+            <pre className={styles.rawJson}>{rawAuditDetail(entry.detail)}</pre>
+          </td>
+        </tr>
+      )}
+    </>
   );
 }
 

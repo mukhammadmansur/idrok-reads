@@ -64,6 +64,32 @@ def plan_days(plan, override=None):
     return 365 if plan.period == "/yil" else 30
 
 
+def target_ref(user):
+    """Who the action was about, copied into the audit payload.
+
+    The `target_user` foreign key already points at the family, but it goes
+    null when the account is deleted — and a journal line that says "an action
+    happened to nobody" is what made staff read the raw JSON instead. Keeping a
+    name/phone snapshot in `detail` means the row stays readable forever.
+    """
+    return {
+        "name": user.name or "",
+        "phone": user.phone,
+        "email": user.email,
+    }
+
+
+def target_label(row):
+    """Readable "Kimga" for both new rows (FK) and old ones (payload only)."""
+    user = row.target_user
+    if user is not None:
+        return user.name or user.phone or user.email
+    stored = (row.detail or {}).get("target")
+    if isinstance(stored, dict):
+        return stored.get("name") or stored.get("phone") or stored.get("email")
+    return None
+
+
 def approve_request_record(req, actor=None, days=None, note=""):
     """Shared by /control and the Django admin backup action.
 
@@ -97,7 +123,13 @@ def approve_request_record(req, actor=None, days=None, note=""):
             actor=actor,
             action="request.approve",
             target_user=req.user,
-            detail={"request": req.pk, "plan": req.plan.slug, "subscription": subscription.pk},
+            detail={
+                "request": req.pk,
+                "plan": req.plan.slug,
+                "planName": req.plan.name,
+                "subscription": subscription.pk,
+                "target": target_ref(req.user),
+            },
         )
     return subscription
 
@@ -291,7 +323,12 @@ class Control:
                 actor=staff.user,
                 action="request.reject",
                 target_user=req.user,
-                detail={"request": req.pk, "plan": req.plan.slug if req.plan else None},
+                detail={
+                    "request": req.pk,
+                    "plan": req.plan.slug if req.plan else None,
+                    "planName": req.plan.name if req.plan else None,
+                    "target": target_ref(req.user),
+                },
             )
         return {"request": self.store.public_request(req)}
 
@@ -342,7 +379,11 @@ class Control:
                     actor=staff.user,
                     action="user.create",
                     target_user=user,
-                    detail={"plan": plan.slug if plan else None},
+                    detail={
+                        "plan": plan.slug if plan else None,
+                        "planName": plan.name if plan else None,
+                        "target": target_ref(user),
+                    },
                 )
         except IntegrityError:
             raise ApiError(
@@ -364,16 +405,19 @@ class Control:
         if not plan:
             raise ApiError(404, "Tarif topilmadi.", "not_found")
         now = self.store.clock()
+        days = plan_days(plan, body.get("days"))
+        expires_at = now + days * 86400000
         with transaction.atomic():
             # «Obuna berish» means "this family's subscription is now this one",
             # so an earlier *staff* grant is closed instead of piling up. Rows the
             # family paid for themselves are never cancelled from here; if one is
             # still running it stays the current one and `takesEffect` is False.
-            replaced = list(
+            superseded = list(
                 Subscription.objects.filter(
                     user=user, provider="manual", expires_at__gt=now
-                ).values_list("pk", flat=True)
+                ).select_related("plan")
             )
+            replaced = [row.pk for row in superseded]
             if replaced:
                 Subscription.objects.filter(pk__in=replaced).update(expires_at=now)
             Subscription.objects.create(
@@ -381,13 +425,28 @@ class Control:
                 plan=plan,
                 provider="manual",
                 created_at=now,
-                expires_at=now + plan_days(plan, body.get("days")) * 86400000,
+                expires_at=expires_at,
             )
+            detail = {
+                "plan": plan.slug,
+                "planName": plan.name,
+                "days": days,
+                "expiresAt": iso(
+                    datetime.fromtimestamp(expires_at / 1000, tz=timezone.utc)
+                ),
+                "replaced": replaced,
+                "target": target_ref(user),
+            }
+            # Only a superseded staff grant is really a "replacement": the
+            # sentence must not claim one while a paid plan still wins.
+            if superseded:
+                detail["previousPlan"] = superseded[0].plan.slug
+                detail["previousPlanName"] = superseded[0].plan.name
             AuditLog.objects.create(
                 actor=staff.user,
                 action="subscription.grant",
                 target_user=user,
-                detail={"plan": plan.slug, "replaced": replaced},
+                detail=detail,
             )
         current = self.store.active_subscription(user)
         return {
@@ -421,7 +480,9 @@ class Control:
                 target_user=user,
                 detail={
                     "plans": [row.plan.slug for row in running],
+                    "planNames": [row.plan.name for row in running],
                     "subscriptions": [row.pk for row in running],
+                    "target": target_ref(user),
                 },
             )
         return {"subscription": self.store.active_subscription(user)}
@@ -507,29 +568,43 @@ class Control:
                 actor=staff.user,
                 action="user.reset_password",
                 target_user=user,
-                detail={},
+                detail={"target": target_ref(user)},
             )
         return {"tempPassword": secret}
 
     def audit(self, token):
         self.require_staff(token)
         rows = AuditLog.objects.select_related("actor", "target_user")[:100]
-        return {
-            "entries": [
+        entries = []
+        for row in rows:
+            target = target_label(row)
+            stored = (row.detail or {}).get("target")
+            stored = stored if isinstance(stored, dict) else {}
+            entries.append(
                 {
                     "id": row.pk,
                     "actor": (row.actor.email or row.actor.phone) if row.actor else None,
                     "action": row.action,
-                    "targetUser": (
-                        (row.target_user.email or row.target_user.phone)
-                        if row.target_user else None
-                    ),
+                    # `targetUser` keeps its old key and stays a single string
+                    # (name when known, otherwise phone/email); the panel also
+                    # gets the parts separately for the "Ism · telefon" cell.
+                    "targetUser": target,
+                    "targetName": (row.target_user.name if row.target_user else "")
+                    or stored.get("name")
+                    or "",
+                    "targetPhone": (
+                        row.target_user.phone if row.target_user else None
+                    )
+                    or stored.get("phone"),
+                    "targetEmail": (
+                        row.target_user.email if row.target_user else None
+                    )
+                    or stored.get("email"),
                     "detail": row.detail,
                     "createdAt": iso(row.created_at),
                 }
-                for row in rows
-            ]
-        }
+            )
+        return {"entries": entries}
 
     # -- entitlements ("Ruxsatlar") ---------------------------------------------
 
@@ -644,12 +719,14 @@ class Control:
                 detail={
                     "kind": kind,
                     "key": key,
+                    "title": self._item_title(kind, key),
                     "days": days,
                     "expiresAt": (
                         iso(datetime.fromtimestamp(expires_at / 1000, tz=timezone.utc))
                         if expires_at
                         else None
                     ),
+                    "target": target_ref(user),
                 },
             )
         return {"entitlement": self._entitlement(row, now)}
@@ -667,7 +744,12 @@ class Control:
                 actor=staff.user,
                 action="entitlement.revoke",
                 target_user=user,
-                detail={"kind": kind, "key": key},
+                detail={
+                    "kind": kind,
+                    "key": key,
+                    "title": self._item_title(kind, key),
+                    "target": target_ref(user),
+                },
             )
         return {"revoked": {"kind": kind, "key": key}}
 

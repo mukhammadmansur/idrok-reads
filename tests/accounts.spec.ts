@@ -289,6 +289,9 @@ test("a parent continues the same child on another device and logout revokes the
   page,
   browser,
 }) => {
+  // Two browsers, one registration, four page flips and a logout: 54s even when
+  // nothing else runs, so the shared 60s budget only ever failed the machine.
+  test.setTimeout(150_000);
   const email = address();
   const phone = phoneNumber();
   await register(page, phone, "Quyoshvoy", email);
@@ -330,6 +333,9 @@ test("switching siblings resets the reader and another parent cannot load their 
   browser,
   request,
 }) => {
+  // Two children, a second parent and a cross-account probe in one test: the
+  // 60s default measured the machine, not the app.
+  test.setTimeout(150_000);
   const familyPhone = phoneNumber();
   await register(page, familyPhone, "Birinchi");
   const first = (await session(page)).selectedChildId;

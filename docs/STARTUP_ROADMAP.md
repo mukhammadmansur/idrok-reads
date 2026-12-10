@@ -110,7 +110,7 @@ django/
   - `LibraryPage.tsx` — `CATEGORY_META` (5 chips, "Barchasi" + 4 kategoriya), `theme_{fairy,science,history,premium}` CSS.
   - `HomePage.tsx` — `CATEGORY_ICONS` va `<CategoryIcon icon>` yordamchisi.
 - **2 ta "wow" pullik mavzu:**
-  - **kitty** (pushti, qizlar uchun) — `--bg #fff0f6`, `--accent #d63384`, `Cat` glyph, `mascot-kitty.jpg`, `kitty-garden.jpg`, pink sparkles.
+  - **kitty** (pushti, qizlar uchun) — `--bg #fff0f6`, `--accent #c92a78`, `Cat` glyph, `mascot-kitty.jpg`, `KittyRoom.tsx` (chizilgan pushti kutubxona interyeri: polkalar, yumaloq deraza+parda, kreslo, choy stolchasi, valentinka/gulchambar), pink sparkles.
   - **ghost** (to'q, qo'rqinchli-arvoh, o'g'il bolalar uchun) — `--bg #05070d`, `--accent #34d399`, `Ghost` glyph, `mascot-ghost.jpg`, `ghost-sea.jpg`, `.fog` animatsiyasi, shooting-star o'chirilgan.
   - To'liq tegish fayllar: `src/content/{types.ts,themes.ts}`, `src/features/theme/{ThemeGlyph,WorldCritter,WorldStage}.{tsx,css}`, `src/styles/{tokens,global}.css`, `ChildLayout.module.css`, `django/core/{models,helpers}.py`, migration `0003_*`.
 - **"Muhit va oila" qayta tashkil qilindi:**

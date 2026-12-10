@@ -30,8 +30,12 @@
   object-position: center 40%;
 }
 
-.stage[data-world="kitty"] .backdrop {
-  object-position: center 46%;
+.stage[data-world="kitty"] .room {
+  position: absolute;
+  inset: -1%;
+  width: 102%;
+  height: 102%;
+  max-width: none;
 }
 
 .stage[data-world="ghost"] .backdrop {
@@ -79,12 +83,12 @@
 .stage[data-world="kitty"] .scrim {
   background:
     radial-gradient(
-      130% 100% at 50% 46%,
-      transparent 44%,
-      #f472b626 78%,
-      #9d174d59 100%
+      132% 104% at 50% 42%,
+      transparent 52%,
+      #f472b61f 80%,
+      #b0406f3d 100%
     ),
-    linear-gradient(180deg, #fdf2f833 0%, transparent 24%);
+    linear-gradient(180deg, #fff6ec33 0%, transparent 26%);
 }
 
 .stage[data-world="ghost"] .scrim {

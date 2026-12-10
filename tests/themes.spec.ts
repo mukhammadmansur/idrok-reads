@@ -830,4 +830,114 @@ test.describe("reader polish regressions", () => {
     await page.goto("/read/bulut-kemasi");
     await expect(book).toHaveAttribute("data-size", "2");
   });
+
+  test("the mushukcha world is a drawn pink library that stays behind the words", async ({
+    page,
+  }) => {
+    test.setTimeout(150000);
+    await seedTheme(page, "kitty");
+    type Rect = { x: number; y: number; width: number; height: number };
+    const overlap = (a: Rect, b: Rect) =>
+      Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) *
+      Math.max(
+        0,
+        Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y),
+      );
+
+    // Desktop: the room is drawn inline, so the photographed garden is gone.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/read/oy-dosti");
+    const room = page.locator('[data-room="kitty-library"]');
+    await expect(room).toBeVisible();
+    await expect(page.locator('img[src*="kitty-garden"]')).toHaveCount(0);
+    await expect(room.locator("img")).toHaveCount(0);
+    for (const part of [
+      "wall",
+      "floor",
+      "light",
+      "window",
+      "garland",
+      "sparks",
+    ]) {
+      await expect(
+        room.locator(`[data-room-part="${part}"]`),
+        part,
+      ).toHaveCount(1);
+    }
+    // the library itself: two shelves, an armchair and the tea table
+    await expect(room.locator('[data-room-part="shelf"]')).toHaveCount(2);
+    await expect(room.locator('[data-room-part="seat"]')).toHaveCount(1);
+    await expect(room.locator('[data-room-part="table"]')).toHaveCount(1);
+    // the world still twinkles, but a shooting star does not belong indoors
+    await expect(page.locator('[class*="sparkle"]')).toHaveCount(2);
+    await expect(page.locator('[class*="shooting"]')).toHaveCount(0);
+
+    // Nothing busy may sit under the paragraph the child is reading.
+    const prose = page.locator('[class*="prose"]').first();
+    await expect(prose).toBeVisible();
+    const text = (await prose.boundingBox())!;
+    const viewport = page.viewportSize()!;
+    const details = await room.locator("[data-room-detail]").all();
+    expect(details).toHaveLength(4);
+    for (const detail of details) {
+      const name = await detail.getAttribute("data-room-part");
+      const box = (await detail.boundingBox())!;
+      expect(overlap(text, box), `${name} covers the text`).toBe(0);
+      // and the composition rule behind it: furniture lives in the outer
+      // thirds or low on the floor, never in the quiet centre band
+      const centreX = (box.x + box.width / 2) / viewport.width;
+      const lowBand = (box.y + box.height / 2) / viewport.height > 0.72;
+      expect(
+        centreX < 0.25 || centreX > 0.75 || lowBand,
+        `${name} sits in the reading zone`,
+      ).toBe(true);
+    }
+
+    const desktop = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    expect(
+      desktop.violations.filter((item) =>
+        ["serious", "critical"].includes(item.impact ?? ""),
+      ),
+    ).toEqual([]);
+
+    // The picker previews the same room and the paid world stays paid.
+    await page.goto("/");
+    await page.getByRole("button", { name: /O‘qish muhiti:|Muhit:/ }).click();
+    const dialog = page.getByRole("dialog", { name: "O‘qish muhiti" });
+    const card = dialog.getByRole("button", { name: /Pushti mushukcha/ });
+    await expect(
+      card.locator('[data-room-mark="kitty-library"]'),
+    ).toBeVisible();
+    await expect(card.locator('img[src*="mascot-kitty"]')).toBeVisible();
+    await expect(card).toContainText("Pushti kutubxona");
+    await card.click();
+    await expect(dialog).not.toBeVisible();
+    const lock = page.getByRole("dialog", { name: "Premium olam!" });
+    await expect(lock).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "kitty");
+    await lock.getByRole("button", { name: "Yopish" }).click();
+    await expect(lock).not.toBeVisible();
+
+    // Phone: the portrait crop keeps the room, the page never scrolls sideways
+    // and the words sit on their own opaque paper.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/read/oy-dosti");
+    await expect(room).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+    const paper = await page
+      .locator('[class*="faceContent"]')
+      .first()
+      .evaluate((element) => getComputedStyle(element).backgroundColor);
+    expect(paper).not.toMatch(/rgba\([^)]*,\s*0(\.0+)?\)$/);
+    const mobile = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    expect(
+      mobile.violations.filter((item) =>
+        ["serious", "critical"].includes(item.impact ?? ""),
+      ),
+    ).toEqual([]);
+  });
 });

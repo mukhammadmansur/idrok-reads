@@ -6,6 +6,7 @@ import { isThemeLocked } from "../../content/premium";
 import { PremiumLockModal } from "../premium/PremiumLockModal";
 import { useProgress } from "../../lib/context";
 import { ThemeGlyph } from "./ThemeGlyph";
+import { KittyRoomMark } from "./KittyRoom";
 import { WORLD_MASCOT } from "./WorldCritter";
 import styles from "./ThemeSheet.module.css";
 
@@ -51,7 +52,16 @@ export function ThemeSheet({
             >
               <span className={styles.icon} aria-hidden="true">
                 {world ? (
-                  <img src={WORLD_MASCOT[world]} alt="" loading="lazy" />
+                  <>
+                    {/* the mushukcha card previews the new pink library behind its mascot */}
+                    {theme.id === "kitty" && <KittyRoomMark />}
+                    <img
+                      className={theme.id === "kitty" ? styles.roomMascot : ""}
+                      src={WORLD_MASCOT[world]}
+                      alt=""
+                      loading="lazy"
+                    />
+                  </>
                 ) : (
                   <ThemeGlyph theme={theme.id} size={24} />
                 )}

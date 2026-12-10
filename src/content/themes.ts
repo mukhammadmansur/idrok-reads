@@ -53,7 +53,7 @@ export const themes: Theme[] = [
     id: "kitty",
     name: "Pushti mushukcha",
     short: "Mushukcha",
-    description: "Pushti gullar, iliq choy va mo‘jaz mushukcha.",
+    description: "Pushti kutubxona, iliq choy va mo‘jaz mushukcha.",
     premium: true,
   },
   {

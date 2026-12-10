@@ -12,6 +12,7 @@ import {
 import { useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button, buttonClass } from "../../design-system/Button";
+import { Credit } from "../../design-system/Credit";
 import { useProgress } from "../../lib/context";
 import { GoogleButton, useGoogleAvailable } from "./GoogleButton";
 import styles from "./AuthCard.module.css";
@@ -413,6 +414,10 @@ export function AuthCard({
           Hozircha mehmon bo‘lib o‘qish
           <ArrowRight size={16} />
         </button>
+
+        {/* Login and register are the first pages a grown-up sees, so the
+            authorship line belongs here as much as in any footer. */}
+        <Credit />
           </>
         )}
       </section>

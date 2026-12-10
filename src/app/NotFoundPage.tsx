@@ -1,6 +1,7 @@
 import { ArrowLeft, Compass } from "lucide-react";
 import { Link } from "react-router-dom";
 import { buttonClass } from "../design-system/Button";
+import { Credit } from "../design-system/Credit";
 import styles from "./NotFoundPage.module.css";
 
 export function NotFoundPage() {
@@ -15,6 +16,7 @@ export function NotFoundPage() {
         <ArrowLeft size={20} />
         <span>Kutubxonaga qaytish</span>
       </Link>
+      <Credit />
     </div>
   );
 }

@@ -1,0 +1,15 @@
+/* One shared authorship line. Typography only — every host places it with its
+   own spacing, so the sentence always looks the same across themes.
+   --ink-soft clears WCAG AA (>=5.8:1) on --bg and --surface in all six
+   worlds, where --muted drops to 3.7:1 on the forest and 4.2:1 on mushukcha. */
+.credit {
+  margin: 0;
+  color: var(--ink-soft);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}

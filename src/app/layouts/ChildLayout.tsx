@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { Avatar } from "../../design-system/Avatar";
+import { Credit } from "../../design-system/Credit";
 import { ThemeSheet } from "../../features/theme/ThemeSheet";
 import { ThemeGlyph } from "../../features/theme/ThemeGlyph";
 import { themeById } from "../../content";
@@ -40,6 +41,7 @@ export function ChildLayout() {
     clearToast,
     premium,
     vip,
+    user,
   } = useProgress();
 
   const [themeOpen, setThemeOpen] = useState(false);
@@ -47,6 +49,11 @@ export function ChildLayout() {
   const currentSection = location.pathname.startsWith("/story/")
     ? "/library"
     : location.pathname;
+
+  // The sign-in card already carries the authorship line, so the shell keeps
+  // out of the way — but only while the card is actually on the page.
+  const creditInCard =
+    !user && /^\/account\/(login|register)$/.test(location.pathname);
 
   const child = profiles.find((profile) => profile.id === selectedChildId);
   const theme = themeById(progress.theme);
@@ -223,6 +230,13 @@ export function ChildLayout() {
         <main id="main-content" tabIndex={-1} className={styles.main}>
           <Outlet />
         </main>
+
+        {/* one credit line per page, whatever the route shows */}
+        {!creditInCard && (
+          <footer className={styles.siteFooter}>
+            <Credit />
+          </footer>
+        )}
 
         {/* MOBILE BOTTOM NAV - 4 ITEMS */}
         <nav className={styles.bottomNav} aria-label="Asosiy menyu">

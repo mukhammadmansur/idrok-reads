@@ -1,6 +1,7 @@
 import { ArrowLeft, BookOpen, ShieldCheck } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { Credit } from "../../design-system/Credit";
 import { useProgress } from "../../lib/context";
 import { api } from "../../lib/api";
 import { setParentSessionUnlocked } from "./ParentalGateModal";
@@ -10,6 +11,10 @@ export function ParentLayout() {
   const { user } = useProgress();
   const nav = useRef<HTMLElement>(null);
   const location = useLocation();
+  // The sign-in card already carries the authorship line, so the shell keeps
+  // out of the way — but only while the card is actually on the page.
+  const creditInCard =
+    !user && /^\/parent\/(login|register)$/.test(location.pathname);
 
   useEffect(() => {
     const container = nav.current;
@@ -91,7 +96,11 @@ export function ParentLayout() {
       <main id="parent-main" tabIndex={-1} className={styles.main}>
         <Outlet />
       </main>
-      <footer className={styles.footer}>Faqat ota-onalar uchun</footer>
+      <footer className={styles.footer}>
+        <span className={styles.footerNote}>Faqat ota-onalar uchun</span>
+        {/* one credit line per page: the sign-in card owns it while it shows */}
+        {!creditInCard && <Credit />}
+      </footer>
     </div>
   );
 }

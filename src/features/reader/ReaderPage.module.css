@@ -193,7 +193,14 @@
   gap: 8px;
   width: min(100%, 1120px);
   margin: 0 auto;
-  padding: 6px 16px calc(8px + env(safe-area-inset-bottom));
+  padding: 6px 16px 2px;
+}
+
+/* The authorship line shares the strip under the page controls. The footer
+   gives up its safe-area padding to it so the 100dvh column loses only the
+   height of one small line, and the narration keeps its fit. */
+.credit {
+  padding: 0 16px calc(7px + env(safe-area-inset-bottom));
 }
 
 .footer > :last-child {

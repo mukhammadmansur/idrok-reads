@@ -120,6 +120,15 @@
   background: var(--surface);
 }
 
+/* Authorship line under every child page. It keeps the same centred measure as
+   the content above it and reserves the nav's own height plus a little air, so
+   the fixed bottom bar never sits on top of the words. */
+.siteFooter {
+  width: min(100%, var(--content-max));
+  margin: 0 auto;
+  padding: 0 16px calc(var(--nav-h) + 10px + env(safe-area-inset-bottom));
+}
+
 .navLink {
   display: flex;
   flex: 1;
@@ -443,6 +452,11 @@
 
   .main {
     padding: 44px 44px 72px;
+  }
+
+  /* no fixed bar here, so the credit just closes the page */
+  .siteFooter {
+    padding: 0 44px 30px;
   }
 }
 

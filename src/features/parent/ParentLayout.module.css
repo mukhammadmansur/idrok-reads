@@ -117,12 +117,18 @@
 }
 
 .footer {
+  display: grid;
+  gap: 7px;
   width: min(100%, 1120px);
   margin: 0 auto;
   padding: 0 20px 30px;
   color: var(--muted);
   font-size: 11px;
   text-align: center;
+}
+
+.footerNote {
+  display: block;
 }
 
 @media (max-width: 620px) {

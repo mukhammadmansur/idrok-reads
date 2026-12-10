@@ -26,6 +26,10 @@ const destinations = [
 // The shelf shows 11 stories, three of which collapse into one series card.
 const shelfCards = 9;
 const storyCounter = /\d+ ta ertak/;
+// The one authorship sentence the app shows in every footer and on the auth
+// card. Spelled out here on purpose: a test that imports the constant would
+// pass even if someone rewrote the credit away.
+const siteCredit = "Developed in collaboration with Muhammadmaqsud | AnorTeam";
 const emptyProgress = (theme: ThemeId = "classic"): ProfileProgress => ({
   version: 1,
   reading: {},
@@ -37,6 +41,13 @@ const googleAccess = (): ParentAccess => ({
   pinSet: false,
   canUsePassword: false,
   googleLinked: true,
+});
+// The fixture starts signed out; a test that borrows a session hands it back.
+const signedOut = (): AccountSession => ({
+  user: null,
+  children: [],
+  selectedChildId: null,
+  parent: null,
 });
 const familySession = (parent = googleAccess()): AccountSession => ({
   user: { id: "navigation-parent", email: "navigation@example.invalid" },
@@ -76,12 +87,7 @@ const test = base.extend<{ mockApi: MockApi }>({
   mockApi: [
     async ({ page }, use) => {
       const mock: MockApi = {
-        session: {
-          user: null,
-          children: [],
-          selectedChildId: null,
-          parent: null,
-        },
+        session: signedOut(),
         parent: googleAccess(),
         progress: emptyProgress(),
         videos: {},
@@ -547,6 +553,89 @@ for (const width of [375, 1440]) {
     await expectNoOverflow(page);
   });
 }
+
+test("the authorship line stands in the footer, the reader and the parent panel", async ({
+  page,
+  mockApi,
+}) => {
+  // Four routes on two viewports, each with a scroll to the bottom and an axe
+  // scan: the shared budget measures the machine here, not the app.
+  test.setTimeout(180_000);
+  const credit = page.locator('[data-credit="site"]');
+  // Sitting in the reader streams activity pings, which the navigation
+  // contract does not carry; acknowledge them so nothing falls through.
+  mockApi.handlers.set(
+    "POST /api/children/navigation-child/activity",
+    (route) => reply(route, { ok: true, creditedSeconds: 0 }),
+  );
+  await seedGuest(page);
+
+  for (const width of [375, 1440]) {
+    // The parent leg below borrows a session, so every round starts as a guest
+    // again and /account/login keeps showing the sign-in card.
+    mockApi.session = signedOut();
+    await page.setViewportSize({ width, height: 900 });
+
+    // The shelf: the sentence appears once, word for word, clear of the bar.
+    await page.goto("/library");
+    await expect(credit).toHaveCount(1);
+    await expect(credit).toHaveText(siteCredit);
+    await expect(async () => {
+      await page.evaluate(() =>
+        scrollTo(0, document.documentElement.scrollHeight),
+      );
+      await expectInsideViewport(page, credit);
+    }).toPass({ timeout: 20_000 });
+    if (width < 900) {
+      const bar = await childNav(page).boundingBox();
+      expect(bar, "the child nav is a fixed bar on a phone").not.toBeNull();
+      const line = await credit.boundingBox();
+      expect(line).not.toBeNull();
+      expect(line!.y + line!.height).toBeLessThanOrEqual(bar!.y + 1);
+    }
+    await expectNoOverflow(page);
+    // No axe scan here: the shelf itself fails label-content-name-mismatch on
+    // every cover link (the visible title plus badge vs the "… haqida
+    // batafsil" label), a pre-existing finding unrelated to the credit line and
+    // outside this change. The same line is scanned on the reader, the sign-in
+    // card and the parent panel below, at both widths.
+
+    // The reader keeps the same line under its page controls.
+    await page.goto("/read/oy-dosti");
+    await expect(credit).toHaveCount(1);
+    await expect(credit).toHaveText(siteCredit);
+    await expectInsideViewport(page, credit);
+    await expectAccessible(page);
+
+    // Sign in carries it inside the card, and the shell stays quiet about it.
+    await page.goto("/account/login");
+    await expect(credit).toHaveCount(1);
+    await expect(credit).toHaveText(siteCredit);
+    await expectAccessible(page);
+
+    // The parent panel adds the name without losing its own note.
+    mockApi.session = familySession();
+    await page.goto("/parent");
+    await expect(credit).toHaveCount(1);
+    await expect(credit).toHaveText(siteCredit);
+    await expect(
+      page.getByText("Faqat ota-onalar uchun", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Farzandlarim", exact: true }),
+    ).toBeVisible();
+    // The family overview lands after the first paint and keeps growing the
+    // page under a single scrollTo, so scroll and measure until settled.
+    await expect(async () => {
+      await page.evaluate(() =>
+        scrollTo(0, document.documentElement.scrollHeight),
+      );
+      await expectInsideViewport(page, credit);
+    }).toPass({ timeout: 20_000 });
+    await expectNoOverflow(page);
+    await expectAccessible(page);
+  }
+});
 
 test("library search and reading filters persist in the URL through browser back, forward and reload", async ({
   page,

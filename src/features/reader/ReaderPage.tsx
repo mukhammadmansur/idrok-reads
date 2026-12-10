@@ -16,6 +16,7 @@ import { Link, useParams } from "react-router-dom";
 import { Avatar } from "../../design-system/Avatar";
 import { Button, buttonClass } from "../../design-system/Button";
 import { Confetti } from "../../design-system/Confetti";
+import { Credit } from "../../design-system/Credit";
 import { ProgressBar } from "../../design-system/ProgressBar";
 import { Sheet } from "../../design-system/Sheet";
 import {
@@ -421,6 +422,11 @@ function Reader({
           </Button>
         )}
       </footer>
+
+      {/* The same authorship line the shell and the parent panel carry. It
+          lives in the strip under the page controls, and the footer gives up
+          its own bottom padding for it, so the book keeps its measure. */}
+      <Credit className={styles.credit} />
 
       <Sheet
         open={settingsOpen}

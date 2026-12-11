@@ -94,4 +94,28 @@ describe("localProfiles - Local-First Multi-Child Support", () => {
     expect(list[0].id).toBe(madina.id);
     expect(getActiveLocalProfileId()).toBe(madina.id);
   });
+
+  it("folds a retired world id back on read and repairs the stored blob", () => {
+    store.set(
+      "iqro.local_profiles.v1",
+      JSON.stringify([
+        {
+          id: "old",
+          name: "Kitobxon",
+          avatarId: "sun",
+          createdAt: "2026-11-01T10:00:00.000Z",
+          progress: { version: 1, reading: {}, quizzes: {}, theme: "magic" },
+          activeReadingSeconds: 0,
+        },
+      ]),
+    );
+    setActiveLocalProfileId("old");
+
+    expect(getActiveLocalProfile()?.progress.theme).toBe("forest");
+    // The repaired id is written back once, so the legacy value cannot stick.
+    expect(
+      JSON.parse(store.get("iqro.local_profiles.v1") ?? "[]")[0].progress.theme,
+    ).toBe("forest");
+    expect(getLocalProfiles()[0].progress.theme).toBe("forest");
+  });
 });

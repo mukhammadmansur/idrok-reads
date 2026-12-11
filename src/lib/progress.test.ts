@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   emptyProgress,
+  normalizeProgress,
   readProgress,
   recordPage,
   completeStory,
@@ -47,6 +48,43 @@ describe("persistent reading state", () => {
       attempts: 2,
     });
     expect(readProgress(JSON.stringify(first))).toEqual(first);
+  });
+});
+describe("normalizeProgress", () => {
+  const server = (theme: unknown) => ({
+    version: 1,
+    theme,
+    reading: { "oy-dosti": { page: 2, startedAt: "2026-12-01T10:00:00.000Z" } },
+    quizzes: {},
+  });
+  it("folds the server world id onto the one the picker knows", () => {
+    // The API stores the forest world as "magic"; unnormalized it renders as
+    // the classic book and looks like the choice was never saved.
+    expect(normalizeProgress(server("magic")).theme).toBe("forest");
+    expect(normalizeProgress(server("ice")).theme).toBe("pirate");
+    expect(normalizeProgress(server("holo")).theme).toBe("cyber");
+  });
+  it("keeps a shipped id and its reading positions", () => {
+    const folded = normalizeProgress(server("forest"));
+    expect(folded.theme).toBe("forest");
+    expect(folded.reading["oy-dosti"].page).toBe(2);
+  });
+  it("falls back to the plain book for an unknown or missing world", () => {
+    for (const theme of ["sehrgar", "", null, 7, undefined])
+      expect(normalizeProgress(server(theme)).theme).toBe("classic");
+  });
+  it("survives a malformed payload", () => {
+    expect(normalizeProgress(null)).toEqual(emptyProgress());
+    expect(normalizeProgress("forest")).toEqual(emptyProgress());
+    expect(normalizeProgress({ theme: "forest" })).toEqual({
+      version: 1,
+      theme: "forest",
+      reading: {},
+      quizzes: {},
+    });
+  });
+  it("reads a legacy saved blob back onto the shipped id", () => {
+    expect(readProgress(JSON.stringify(server("magic"))).theme).toBe("forest");
   });
 });
 describe("published content", () => {

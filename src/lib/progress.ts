@@ -9,6 +9,35 @@ export const emptyProgress = (): ProfileProgress => ({
 });
 const object = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
+/**
+ * The API keeps its own world ids (`magic` for the forest world, `ice` for the
+ * sea), so a progress payload that arrives from the server — or from a profile
+ * saved by an older build — carries a theme the theme picker does not know.
+ * Handing that straight to `data-theme` silently lands on the classic styles,
+ * which is how a saved forest looked like a reset choice after a reload.
+ * Every boundary that reads progress folds the id onto the shipped one first.
+ */
+export function normalizeProgress(progress: unknown): ProfileProgress {
+  if (!object(progress)) return emptyProgress();
+  const theme = normalizeTheme(progress.theme) ?? "classic";
+  if (
+    theme === progress.theme &&
+    progress.version === 1 &&
+    object(progress.reading) &&
+    object(progress.quizzes)
+  )
+    return progress as unknown as ProfileProgress;
+  return {
+    version: 1,
+    theme,
+    reading: object(progress.reading)
+      ? (progress.reading as ProfileProgress["reading"])
+      : {},
+    quizzes: object(progress.quizzes)
+      ? (progress.quizzes as ProfileProgress["quizzes"])
+      : {},
+  };
+}
 export function readProgress(raw: string | null): ProfileProgress {
   try {
     const data: unknown = JSON.parse(raw || "null");

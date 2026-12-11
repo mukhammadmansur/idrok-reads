@@ -6,6 +6,7 @@ import {
   type LocalChildProfile,
 } from "./localProfiles";
 import { eventId } from "./outbox";
+import { normalizeTheme } from "../content/themes";
 import { stories, generalQuiz } from "../content/stories";
 
 export interface MergeResult {
@@ -23,12 +24,14 @@ function progressToEvents(profile: LocalChildProfile): ProgressEvent[] {
   const progress = profile.progress;
   if (!progress) return events;
 
-  // Theme event
-  if (progress.theme && progress.theme !== "classic") {
+  // Theme event — a guest profile created before the worlds were renamed can
+  // still hold a legacy id, and the server rejects anything it cannot fold.
+  const theme = normalizeTheme(progress.theme);
+  if (theme && theme !== "classic") {
     events.push({
       id: eventId(),
       type: "theme",
-      theme: progress.theme,
+      theme,
     });
   }
 

@@ -21,6 +21,21 @@ export function normalizeTheme(value: unknown): ThemeId | null {
   return legacyThemes[value] ?? null;
 }
 
+/**
+ * Entitlement lists come from the API with server world ids, so a purchased
+ * forest arrives as `magic` and would never match the `forest` card the picker
+ * renders. Folding the list through `normalizeTheme` keeps locks and ownership
+ * on the same ids the rest of the app uses.
+ */
+export function normalizeThemeIds(values: readonly unknown[]): ThemeId[] {
+  const ids = new Set<ThemeId>();
+  for (const value of values ?? []) {
+    const id = normalizeTheme(value);
+    if (id) ids.add(id);
+  }
+  return [...ids];
+}
+
 export const isDarkTheme = (theme: ThemeId) =>
   theme === "cyber" || theme === "ghost";
 

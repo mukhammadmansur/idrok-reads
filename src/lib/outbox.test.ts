@@ -46,4 +46,24 @@ describe("account synchronization", () => {
     expect(events[0]).not.toHaveProperty("startedAt");
     expect(applyPending(before, events).reading["oy-dosti"].page).toBe(3);
   });
+  it("folds a queued or server world id onto the shipped one", () => {
+    const theme = (id: string) =>
+      ({ id: "0123456789ab", type: "theme", theme: id }) as never;
+    const server = {
+      version: 1,
+      theme: "magic",
+      reading: {},
+      quizzes: {},
+    } as never;
+    // The API answers "magic" for the forest world; the picker knows "forest".
+    expect(applyPending(server, []).theme).toBe("forest");
+    expect(applyPending(emptyProgress(), [theme("magic")]).theme).toBe(
+      "forest",
+    );
+    expect(applyPending(emptyProgress(), [theme("holo")]).theme).toBe("cyber");
+    // An id nobody ships must never reach `data-theme`.
+    expect(applyPending(emptyProgress(), [theme("sehrgar")]).theme).toBe(
+      "classic",
+    );
+  });
 });

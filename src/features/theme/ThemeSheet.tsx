@@ -7,7 +7,7 @@ import { PremiumLockModal } from "../premium/PremiumLockModal";
 import { useProgress } from "../../lib/context";
 import { ThemeGlyph } from "./ThemeGlyph";
 import { KittyRoomMark } from "./KittyRoom";
-import { WORLD_MASCOT } from "./WorldCritter";
+import { WORLD_MASCOT } from "./worldArt";
 import styles from "./ThemeSheet.module.css";
 
 export function ThemeSheet({

@@ -2,7 +2,12 @@ import type { ProfileProgress } from "../content/types";
 import type { ProgressEvent } from "./api";
 import { generalQuiz, stories } from "../content/stories";
 import { normalizeTheme } from "../content/themes";
-import { completeStory, recordPage, recordQuiz } from "./progress";
+import {
+  completeStory,
+  normalizeProgress,
+  recordPage,
+  recordQuiz,
+} from "./progress";
 export function eventId() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
@@ -20,7 +25,8 @@ export function readOutbox(key: string): ProgressEvent[] {
             !/^[a-zA-Z0-9_-]{16,80}$/.test(event.id)
           )
             return false;
-          if (event.type === "theme") return normalizeTheme(event.theme) !== null;
+          if (event.type === "theme")
+            return normalizeTheme(event.theme) !== null;
           if (event.type === "reading") {
             const story = stories.find((s) => s.id === event.storyId);
             return (
@@ -105,12 +111,17 @@ export function applyPending(
   events: ProgressEvent[],
 ): ProfileProgress {
   return events.reduce((progress, event) => {
-    if (event.type === "theme") return { ...progress, theme: event.theme };
+    // Both the server payload and an event queued by an older build can name a
+    // world by its server id; the app only ever renders the shipped id.
+    if (event.type === "theme") {
+      const theme = normalizeTheme(event.theme);
+      return theme ? { ...progress, theme } : progress;
+    }
     if (event.type === "reading")
       return event.complete
         ? completeStory(progress, event.storyId, event.page)
         : recordPage(progress, event.storyId, event.page);
     const { score, total } = quizScore(event.quizId, event.answers);
     return recordQuiz(progress, event.quizId, score, total);
-  }, base);
+  }, normalizeProgress(base));
 }

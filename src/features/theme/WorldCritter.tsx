@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import type { ThemeId } from "../../content";
 import styles from "./WorldCritter.module.css";
+import { WORLD_MASCOT, type CritterWorld } from "./worldArt";
 
-export type CritterWorld = Exclude<ThemeId, "classic">;
+export type { CritterWorld } from "./worldArt";
 
 type Variant = "stage" | "home" | "shelf" | "reader" | "inline" | "preview";
 
@@ -12,14 +12,6 @@ interface WorldCritterProps {
   pulse?: number;
   className?: string;
 }
-
-export const WORLD_MASCOT: Record<CritterWorld, string> = {
-  forest: "/art/worlds/mascot-owl.jpg",
-  pirate: "/art/worlds/mascot-crow.jpg",
-  cyber: "/art/worlds/mascot-cat.jpg",
-  kitty: "/art/worlds/mascot-kitty.jpg",
-  ghost: "/art/worlds/mascot-ghost.jpg",
-};
 
 const reduceMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;

@@ -1,20 +1,8 @@
 import { useLocation } from "react-router-dom";
-import type { ThemeId } from "../../content";
 import { useProgress } from "../../lib/context";
 import { KittyRoom } from "./KittyRoom";
+import { WORLD_BACKDROP } from "./worldArt";
 import styles from "./WorldStage.module.css";
-
-/**
- * Photographed worlds still use a raster backdrop; the kitty world is drawn as
- * an inline room (`KittyRoom`) so the pink library stays light, crisp on every
- * screen and inspectable from the tests.
- */
-const BACKDROPS: Record<Exclude<ThemeId, "classic" | "kitty">, string> = {
-  forest: "/art/ambient-forest.webp",
-  pirate: "/art/worlds/pirate-sea.jpg",
-  cyber: "/art/worlds/space-nebula.jpg",
-  ghost: "/art/worlds/ghost-sea.jpg",
-};
 
 export function WorldStage() {
   const { progress } = useProgress();
@@ -27,7 +15,7 @@ export function WorldStage() {
       {world === "kitty" ? (
         <KittyRoom />
       ) : (
-        <img className={styles.backdrop} src={BACKDROPS[world]} alt="" />
+        <img className={styles.backdrop} src={WORLD_BACKDROP[world]} alt="" />
       )}
       <span className={styles.scrim} />
       {(world === "forest" || world === "cyber" || world === "kitty") && (

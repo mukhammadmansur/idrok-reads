@@ -1,5 +1,5 @@
 import type { ProfileProgress } from "../content/types";
-import { emptyProgress, STORAGE_KEY } from "./progress";
+import { emptyProgress, normalizeProgress, STORAGE_KEY } from "./progress";
 
 export type StorybookAvatarId =
   | "lion"
@@ -45,7 +45,21 @@ export function getLocalProfiles(): LocalChildProfile[] {
     const raw = localStorage.getItem(LOCAL_PROFILES_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    // A profile saved by an older build can hold the server's world id
+    // ("magic"); reading it back folded onto the shipped id keeps the theme
+    // picker, the world stage and `data-theme` agreeing after a reload. The
+    // repaired blob is written once so the legacy id cannot outlive the boot.
+    let repaired = false;
+    const profiles = parsed.map((profile) => {
+      if (!profile || typeof profile !== "object") return profile;
+      const progress = normalizeProgress(profile.progress);
+      if (progress === profile.progress) return profile;
+      repaired = true;
+      return { ...profile, progress };
+    });
+    if (repaired) saveLocalProfiles(profiles);
+    return profiles;
   } catch {
     return [];
   }
@@ -121,8 +135,9 @@ export function updateActiveProfileProgress(
     // If no active profile, fallback to legacy STORAGE_KEY
     try {
       const legacyRaw = localStorage.getItem(STORAGE_KEY);
-      const current = legacyRaw ? JSON.parse(legacyRaw) : emptyProgress();
-      const updated = change(current);
+      const updated = change(
+        normalizeProgress(legacyRaw ? JSON.parse(legacyRaw) : null),
+      );
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
       return updated;
     } catch {

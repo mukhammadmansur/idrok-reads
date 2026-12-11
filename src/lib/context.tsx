@@ -9,12 +9,13 @@ import {
 } from "react";
 import {
   emptyProgress,
+  normalizeProgress,
   readProgress,
   STORAGE_KEY,
   recordQuiz,
 } from "./progress";
 import type { ProfileProgress } from "../content/types";
-import { isDarkTheme } from "../content/themes";
+import { isDarkTheme, normalizeThemeIds } from "../content/themes";
 import { isPremiumPlan, isVipPlan } from "../content/premium";
 import {
   api,
@@ -220,11 +221,12 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       const current = live.current;
       if (result.revision < current.revision) return;
       const queue = pending(key);
+      const server = normalizeProgress(result.progress);
       publish({
         ...current,
-        remote: result.progress,
+        remote: server,
         revision: result.revision,
-        progress: applyPending(result.progress, queue),
+        progress: applyPending(server, queue),
         profileError: "",
         sessionError: "",
         sync: queue.length ? "saving" : "saved",
@@ -271,7 +273,9 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       if (stamp === generation.current) {
         const current = live.current;
         const newer = result.revision >= current.revision;
-        const remote = newer ? result.progress : current.remote;
+        const remote = newer
+          ? normalizeProgress(result.progress)
+          : current.remote;
         publish({
           ...current,
           remote,
@@ -397,12 +401,13 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         const result: ServerProgress = await api.progress(childId);
         if (stamp !== generation.current) return;
         const key = outboxKey(user.id, childId),
-          queue = pending(key);
+          queue = pending(key),
+          server = normalizeProgress(result.progress);
         publish({
           ...live.current,
-          remote: result.progress,
+          remote: server,
           revision: result.revision,
-          progress: applyPending(result.progress, queue),
+          progress: applyPending(server, queue),
           accountLoading: false,
           sync: queue.length ? "saving" : "saved",
         });
@@ -682,7 +687,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         premium: isPremiumPlan(state.subscription?.plan),
         vip: isVipPlan(state.subscription?.plan),
         ownedStories: state.entitlements?.stories ?? [],
-        ownedThemes: state.entitlements?.themes ?? [],
+        ownedThemes: normalizeThemeIds(state.entitlements?.themes ?? []),
         toastMessage,
         clearToast: () => setToastMessage(null),
         setToast: (msg: string | null) => setToastMessage(msg),

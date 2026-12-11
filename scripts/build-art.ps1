@@ -40,11 +40,12 @@ function Convert-Art {
 
 $img = Join-Path $root "vibe_images"
 
-Convert-Art "$img\world-magic-bg_1795633548179_ffef0f23.png" "magic-room" 1600 914 84
 Convert-Art "$img\world-pirate-bg_1795633569078_0f36c19f.png" "pirate-sea" 1600 914 84
 Convert-Art "$img\world-space-bg_1795633593056_be8079c6.png" "space-nebula" 1600 914 84
 
-Convert-Art "$img\mascot-magic-owl_1795633681878_8057e7c6.png" "mascot-owl" 512 512 88
+# The wizard world became "O‘rmon olami", so its owl mascot and room art were
+# dropped; the forest creature is the watercolour squirrel below.
+Convert-Art "$img\forest-mascot-a-squirrel_1796925637645_4afa34e3.png" "mascot-squirrel" 512 512 88
 Convert-Art "$img\mascot-pirate-crow_1795633702859_04f90c0c.png" "mascot-crow" 512 512 88
 Convert-Art "$img\mascot-space-cat_1795633724361_8c3e2f43.png" "mascot-cat" 512 512 88
 

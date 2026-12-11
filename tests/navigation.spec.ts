@@ -16,7 +16,11 @@ import type { ProfileProgress, ThemeId } from "../src/content/types";
 
 const startedAt = "2026-11-01T10:00:00.000Z";
 const completedAt = "2026-11-01T10:05:00.000Z";
-const themes: ThemeId[] = ["classic", "magic", "cyber", "pirate"];
+// The world ids the app actually ships. Seeding a retired server id (the old
+// `magic`) no longer survives normalization, and it never matched a CSS
+// selector either — the layout checks below were measuring the unstyled
+// fallback instead of the forest world.
+const themes: ThemeId[] = ["classic", "forest", "cyber", "pirate"];
 const destinations = [
   { label: "Bosh sahifa", path: "/" },
   { label: "Kutubxona", path: "/library" },

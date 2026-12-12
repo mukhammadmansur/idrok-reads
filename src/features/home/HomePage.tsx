@@ -15,7 +15,6 @@ import {
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { buttonClass } from "../../design-system/Button";
-import { PageIntro } from "../../design-system/PageIntro";
 import { ProgressBar } from "../../design-system/ProgressBar";
 import { ShimmerImage } from "../../design-system/ShimmerImage";
 import { stories } from "../../content";
@@ -120,41 +119,77 @@ export function HomePage() {
 
   return (
     <div className={styles.page}>
-      <PageIntro
-        eyebrow="SENING KICHIK KUTUBXONANG"
-        title={`Salom, ${child?.name ?? "Kitobxon"}!`}
-        description={"Har bir kitob — sen kashf qilgan yangi olam."}
-        actions={
-          count > 0 && (
-            <span className={styles.stat}>
-              <BookOpen size={17} aria-hidden="true" />
-              {count} ta kitob javoningda
-            </span>
-          )
-        }
-      />
-
-      {unfinished && (
-        <Link
-          to={`/read/${unfinished.slug}`}
-          className={styles.continueReading}
-        >
-          <ShimmerImage
-            src={unfinished.cover}
-            alt=""
-            sizes="56px"
-            frameClassName={styles.continueCover}
-            eager
-          />
-          <div>
-            <span>HIKOYANG SENI KUTYAPTI</span>
-            <strong>{unfinished.title}</strong>
-          </div>
-          <span className={styles.continueAction}>
-            Davom ettirish <ArrowRight size={18} aria-hidden="true" />
+      <header className={styles.journey} aria-labelledby="home-title">
+        <div className={styles.journeyHeading}>
+          <p className={styles.greeting}>Salom, {child?.name ?? "Kitobxon"}!</p>
+          <h1 id="home-title">Sening kitobxonlik yo‘ling</h1>
+        </div>
+        <div className={styles.journeyCopy}>
+          <span className={styles.levelIcon}>
+            <Medal size={28} aria-hidden="true" />
           </span>
-        </Link>
-      )}
+          <div>
+            <span className={styles.eyebrow}>HOZIRGI BOSQICHING</span>
+            <h2 id="reading-level-title">{journey.title}</h2>
+            <p>
+              {goal
+                ? `${goal.title} bo‘lishingga yana ${goal.count - count} ta kitob qoldi.`
+                : count
+                  ? "Har bir o‘qigan hikoyang — yangi kashfiyot."
+                  : "Birinchi hikoyangni tugat — u javoningdan joy oladi."}
+            </p>
+          </div>
+        </div>
+        <div className={styles.goal}>
+          {goal ? (
+            <>
+              <div className={styles.goalLabels}>
+                <span>Keyingi bosqich: {goal.title}</span>
+                <strong>
+                  {count} / {goal.count} kitob
+                </strong>
+              </div>
+              <ProgressBar
+                value={count}
+                max={goal.count}
+                label={`${goal.title} bosqichiga yetish`}
+              />
+              {goal.count === 5 && (
+                <div className={styles.firstSteps} aria-hidden="true">
+                  {Array.from({ length: 5 }, (_, index) => (
+                    <span
+                      key={index}
+                      className={index < count ? styles.stepDone : ""}
+                    >
+                      {index < count ? (
+                        <Check size={16} />
+                      ) : (
+                        <BookOpen size={16} />
+                      )}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : (
+            <span className={styles.achievement}>
+              <Check size={18} aria-hidden="true" /> {count} ta hikoyani
+              tugatding!
+            </span>
+          )}
+        </div>
+        <div className={styles.journeyFooter}>
+          <Link
+            to={unfinished ? `/read/${unfinished.slug}` : "/library"}
+            className={buttonClass({ size: "lg" })}
+          >
+            <BookOpen size={20} aria-hidden="true" />
+            {unfinished ? "Davom ettirish" : "Hikoya tanlash"}
+            <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+          {unfinished && <p>{unfinished.title}</p>}
+        </div>
+      </header>
 
       <section
         className={styles.shelfSection}
@@ -171,7 +206,7 @@ export function HomePage() {
             </p>
           </div>
           <Link to="/library" className={styles.libraryLink}>
-            Hikoya tanlash <ArrowRight size={17} aria-hidden="true" />
+            Kutubxonani ochish <ArrowRight size={17} aria-hidden="true" />
           </Link>
         </div>
         <div className={styles.cabinetArea}>
@@ -252,40 +287,6 @@ export function HomePage() {
             <Check size={16} aria-hidden="true" />
             Qayta o‘qisang ham kitobing va yutug‘ing shu yerda qoladi.
           </p>
-        )}
-      </section>
-
-      <section className={styles.journey} aria-labelledby="reading-level-title">
-        <div className={styles.journeyCopy}>
-          <span className={styles.levelIcon}>
-            <Medal size={28} aria-hidden="true" />
-          </span>
-          <div>
-            <span className={styles.eyebrow}>SENING KITOBXONLIK YO‘LING</span>
-            <h2 id="reading-level-title">{journey.title}</h2>
-            <p>
-              {goal
-                ? `${goal.title} bo‘lishingga yana ${goal.count - count} ta kitob qoldi.`
-                : count
-                  ? "O‘qigan hikoyalaringga qayt. Har safar yangi narsa topishing mumkin."
-                  : "Birinchi hikoyangni tugat — u shu javondan joy oladi."}
-            </p>
-          </div>
-        </div>
-        {goal && (
-          <div className={styles.goal}>
-            <div className={styles.goalLabels}>
-              <span>Keyingi bosqich</span>
-              <strong>
-                {count} / {goal.count} kitob
-              </strong>
-            </div>
-            <ProgressBar
-              value={count}
-              max={goal.count}
-              label={`${goal.title} bosqichiga yetish`}
-            />
-          </div>
         )}
       </section>
 

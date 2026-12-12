@@ -1272,7 +1272,7 @@ for (const theme of ["classic", "cyber"] as const) {
   for (const { path, heading, finish } of [
     {
       path: "/",
-      heading: "Salom, Kitobxon!",
+      heading: "Sening kitobxonlik yo‘ling",
       finish: false,
     },
     { path: "/story/oy-dosti", heading: "Oyga maktub", finish: false },
@@ -1283,7 +1283,7 @@ for (const theme of ["classic", "cyber"] as const) {
     },
     {
       path: "/rewards",
-      heading: "Salom, Kitobxon!",
+      heading: "Sening kitobxonlik yo‘ling",
       finish: false,
     },
     {

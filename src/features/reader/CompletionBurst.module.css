@@ -1,0 +1,65 @@
+.burst {
+  position: absolute;
+  inset: 0;
+  height: min(100dvh, 900px);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 4;
+}
+.burst i {
+  position: absolute;
+  left: var(--start);
+  top: 58%;
+  width: 8px;
+  height: 12px;
+  background: var(--color);
+  border-radius: 2px;
+  opacity: 0;
+  animation: scatter var(--duration) var(--delay)
+    cubic-bezier(0.12, 0.6, 0.25, 1) both;
+}
+.burst i:nth-child(3n) {
+  width: 11px;
+  height: 11px;
+  clip-path: polygon(
+    50% 0,
+    61% 35%,
+    100% 50%,
+    61% 65%,
+    50% 100%,
+    39% 65%,
+    0 50%,
+    39% 35%
+  );
+}
+.burst i:nth-child(4n) {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+@keyframes scatter {
+  0% {
+    transform: translate(0, 0) rotate(0);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  55% {
+    transform: translate(calc(var(--dx) * 0.7), var(--dy))
+      rotate(calc(var(--spin) * 0.6));
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), calc(var(--dy) + 180px)) rotate(var(--spin));
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .burst {
+    display: none;
+  }
+  .burst i {
+    animation: none;
+  }
+}

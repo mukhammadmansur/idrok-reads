@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Film,
-  Home,
   LockKeyhole,
   Medal,
   MessageCircleQuestion,
@@ -16,7 +15,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Avatar } from "../../design-system/Avatar";
 import { Button, buttonClass } from "../../design-system/Button";
-import { Confetti } from "../../design-system/Confetti";
+import { CompletionBurst } from "./CompletionBurst";
+import { ShimmerImage } from "../../design-system/ShimmerImage";
 import { Credit } from "../../design-system/Credit";
 import { ProgressBar } from "../../design-system/ProgressBar";
 import { Sheet } from "../../design-system/Sheet";
@@ -96,6 +96,7 @@ function Reader({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [lockOpen, setLockOpen] = useState(false);
   const [finished, setFinished] = useState(false);
+  const completionTitle = useRef<HTMLHeadingElement>(null);
   const [turning, setTurning] = useState(false);
   const [turnTarget, setTurnTarget] = useState<number | null>(null);
   const [videos, setVideos] = useState<StoryVideoMap>({});
@@ -196,6 +197,13 @@ function Reader({
     return () => window.removeEventListener("keydown", onKey);
   }, [finished, settingsOpen, turnPage]);
 
+  useEffect(() => {
+    if (finished) {
+      window.scrollTo(0, 0);
+      completionTitle.current?.focus({ preventScroll: true });
+    }
+  }, [finished]);
+
   const finish = () => {
     update((value) => completeStory(value, story.id, story.pages.length - 1));
     setFinished(true);
@@ -204,28 +212,44 @@ function Reader({
   if (finished)
     return (
       <main className={styles.done}>
+        <CompletionBurst />
         <div className={styles.doneLayout}>
           <div className={styles.doneHero}>
-            <Confetti />
-            <span className={styles.medal}>
-              <Medal size={48} strokeWidth={1.5} />
-            </span>
+            <div className={styles.earnedBook}>
+              <ShimmerImage
+                src={story.cover}
+                alt={`${story.title} muqovasi`}
+                sizes="140px"
+                frameClassName={styles.finishedCover}
+                eager
+              />
+              <span className={styles.medal}>
+                <Medal size={36} strokeWidth={1.5} aria-hidden="true" />
+              </span>
+            </div>
             <span className={styles.doneEyebrow}>HIKOYA TUGADI</span>
-            <h1>Barakalla{child ? `, ${child.name}` : ""}!</h1>
+            <h1 ref={completionTitle} tabIndex={-1}>
+              Barakalla{child ? `, ${child.name}` : ""}!
+            </h1>
             <p className={styles.doneLead}>
-              «{story.title}»ni o‘qib tugatding. «{story.reward}» nishoni endi
-              seniki. Kitobing bosh sahifadagi javoningda seni kutmoqda.
+              «{story.title}»ni o‘qib tugatding!
+            </p>
+            <span className={styles.rewardBadge}>
+              <Medal size={20} aria-hidden="true" /> {story.reward}
+            </span>
+            <p className={styles.shelfMessage}>
+              Kitobing javoningdan joy oldi. Bu yutug‘ing sen bilan qoladi.
             </p>
           </div>
           <div className={styles.doneActions}>
-            <Link to="/" className={buttonClass({ variant: "secondary", size: "lg" })}>
+            <Link to="/" className={buttonClass({ size: "lg" })}>
               <BookOpen size={20} />
               <span>Javonimni ko‘rish</span>
             </Link>
             {!progress.quizzes[story.id] ? (
               <Link
                 to={`/quiz/${story.id}`}
-                className={buttonClass({ size: "lg" })}
+                className={buttonClass({ variant: "secondary", size: "lg" })}
               >
                 <MessageCircleQuestion size={20} />
                 <span>Savol-javobni yechish</span>
@@ -236,28 +260,16 @@ function Reader({
                 className={buttonClass({ size: "lg" })}
               >
                 <span>
-                  {story.series &&
-                  nextStory?.series?.id === story.series.id
+                  {story.series && nextStory?.series?.id === story.series.id
                     ? "Keyingi qism"
                     : "Keyingi hikoya"}
                 </span>
                 <ChevronRight size={20} />
               </Link>
             ) : null}
-            {getBackOrigin() !== "world" && (
-              <Link
-                to={backDestination().to}
-                className={buttonClass({ variant: "secondary", size: "lg" })}
-              >
-                <Home size={20} />
-                <span>
-                  {backDestination().to === "/library" ? "Kutubxonaga" : "Bosh sahifa"}
-                </span>
-              </Link>
-            )}
             <button
               type="button"
-              className={buttonClass({ variant: "secondary", size: "lg" })}
+              className={styles.readAgain}
               onClick={() => {
                 setPage(0);
                 setFinished(false);
@@ -267,36 +279,40 @@ function Reader({
               <span>Yana o‘qish</span>
             </button>
           </div>
-          <div className={styles.doneVideo}>
-            {!videoLoading && !videoError && video ? (
-              <StoryVideoSection video={video} storyTitle={story.title} />
-            ) : (
-              <section
-                className={styles.videoNotice}
-                aria-labelledby="video-notice-title"
-                aria-busy={videoLoading}
-              >
-                <h2 id="video-notice-title">
-                  {videoLoading
-                    ? "Video tekshirilmoqda…"
-                    : videoError
-                      ? "Video yuklanmadi"
-                      : "Video hali qo‘shilmagan"}
-                </h2>
-                <p role={videoError ? "alert" : "status"}>
-                  {videoLoading
-                    ? "Ota-onang tanlagan videoni tekshiryapmiz."
-                    : videoError ||
-                      "Ota-onang video tanlaganda shu yerda ko‘rinadi. Hozir hikoya savollarini sinab ko‘rishing mumkin."}
-                </p>
-                {videoError && (
-                  <Button variant="secondary" onClick={() => void loadVideos()}>
-                    Videoni qayta tekshirish
-                  </Button>
-                )}
-              </section>
-            )}
-          </div>
+          {(video || videoLoading || videoError) && (
+            <div className={styles.doneVideo}>
+              {!videoLoading && !videoError && video ? (
+                <StoryVideoSection video={video} storyTitle={story.title} />
+              ) : (
+                <section
+                  className={styles.videoNotice}
+                  aria-labelledby="video-notice-title"
+                  aria-busy={videoLoading}
+                >
+                  <h2 id="video-notice-title">
+                    {videoLoading
+                      ? "Video tekshirilmoqda…"
+                      : videoError
+                        ? "Video yuklanmadi"
+                        : ""}
+                  </h2>
+                  <p role={videoError ? "alert" : "status"}>
+                    {videoLoading
+                      ? "Ota-onang tanlagan videoni tekshiryapmiz."
+                      : videoError || ""}
+                  </p>
+                  {videoError && (
+                    <Button
+                      variant="secondary"
+                      onClick={() => void loadVideos()}
+                    >
+                      Videoni qayta tekshirish
+                    </Button>
+                  )}
+                </section>
+              )}
+            </div>
+          )}
         </div>
       </main>
     );
@@ -312,7 +328,11 @@ function Reader({
         <Link
           to={getBackOrigin() === "world" ? "/" : `/story/${story.slug}`}
           className={styles.back}
-          aria-label={getBackOrigin() === "world" ? backDestination().label : "Hikoya sahifasiga qaytish"}
+          aria-label={
+            getBackOrigin() === "world"
+              ? backDestination().label
+              : "Hikoya sahifasiga qaytish"
+          }
         >
           <ArrowLeft size={22} />
         </Link>
@@ -490,8 +510,8 @@ function Reader({
           </div>
         </div>
         <p className={styles.note}>
-          Matn o‘lchami tanloving barcha kitoblarda saqlanadi — o‘zingga
-          eng qulayini tanla.
+          Matn o‘lchami tanloving barcha kitoblarda saqlanadi — o‘zingga eng
+          qulayini tanla.
         </p>
       </Sheet>
       <PremiumLockModal

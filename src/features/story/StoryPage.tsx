@@ -23,14 +23,8 @@ import styles from "./StoryPage.module.css";
 export function StoryPage() {
   const { slug } = useParams();
   const story = storyBySlug(slug);
-  const {
-    progress,
-    premium,
-    vip,
-    ownedStories,
-    children,
-    selectedChildId,
-  } = useProgress();
+  const { progress, premium, vip, ownedStories, children, selectedChildId } =
+    useProgress();
   const childName = children.find(
     (child) => child.id === selectedChildId,
   )?.name;
@@ -102,10 +96,6 @@ export function StoryPage() {
         </div>
 
         <div className={styles.detail}>
-          <p className={styles.description}>
-            {personalize(story.description, childName)}
-          </p>
-
           <div className={styles.meta}>
             <span>
               <BookOpen size={17} />
@@ -157,8 +147,15 @@ export function StoryPage() {
             )}
           </div>
 
+          <p className={styles.description}>
+            {personalize(story.description, childName)}
+          </p>
+
           {seriesParts.length > 1 && (
-            <section className={styles.shelf} aria-labelledby="more-books-title">
+            <section
+              className={styles.shelf}
+              aria-labelledby="more-books-title"
+            >
               <div className={styles.shelfHeading}>
                 <BookOpen size={19} />
                 <h2 id="more-books-title">Qo‘shimcha qismlar</h2>

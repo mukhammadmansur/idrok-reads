@@ -4,28 +4,70 @@
   width: min(100%, var(--content-max));
   margin: 0 auto;
 }
-.stat {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 8px 15px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--accent);
-  font-size: 13px;
-  font-weight: 700;
-}
+/* The first surface answers: where am I, what is next, how do I start? */
 .journey {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(180px, 280px);
+  grid-template-columns: minmax(0, 1fr) minmax(210px, 320px);
   align-items: center;
-  gap: 24px;
-  padding: 24px;
+  gap: 22px 32px;
+  padding: 28px 30px;
   border: 1px solid var(--line);
   border-radius: var(--radius-xl);
   background: var(--surface);
+  box-shadow: 0 8px 22px -20px #142d22;
+}
+.journeyHeading,
+.journeyFooter {
+  grid-column: 1 / -1;
+}
+.journeyHeading h1 {
+  margin: 6px 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(25px, 3.3vw, 38px);
+  line-height: 1.15;
+  letter-spacing: -0.7px;
+}
+.journey .greeting {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+.journeyFooter {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.journeyFooter > a {
+  flex: none;
+  min-height: 52px;
+}
+.journeyFooter > p {
+  overflow-wrap: anywhere;
+}
+.firstSteps {
+  display: flex;
+  gap: 8px;
+}
+.firstSteps > span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--surface-strong);
+  color: var(--ink-soft);
+}
+.firstSteps .stepDone {
+  background: var(--accent);
+  color: var(--on-accent, #fff);
+}
+.achievement {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+  font-weight: 700;
 }
 .journeyCopy {
   display: flex;
@@ -83,6 +125,10 @@
 .shelfSection {
   display: grid;
   gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
 }
 .sectionHead {
   display: flex;
@@ -114,19 +160,31 @@
   width: min(100%, var(--cabinet-width, 480px));
   margin-inline: auto;
   padding: 22px 18px 0;
-  border: 9px solid #a77349;
+  border: 9px solid #8e5f37;
   border-bottom-width: 14px;
   border-radius: 12px 12px 6px 6px;
-  background: #eadac2;
+  background:
+    linear-gradient(180deg, #3c221555, transparent 30%, #2c180b14),
+    repeating-linear-gradient(
+      91deg,
+      #b58d5c10 0 2px,
+      #422b1912 3px,
+      transparent 5px 11px
+    ),
+    linear-gradient(100deg, #bb986e, #dfc39c 30%, #c9a67b 75%, #b38b60);
   box-shadow:
-    inset 0 5px 16px #593b2224,
-    0 12px 24px -18px #3e2815a0;
+    inset 9px 7px 15px #3e241548,
+    inset -8px 0 12px #3e24152e,
+    0 1px 0 #f9d9a6,
+    0 9px 0 -3px #624022,
+    0 16px 22px -12px #3e281580;
 }
 .shelfBooks {
   display: grid;
-  grid-template-columns: repeat(5, minmax(48px, 1fr));
+  grid-template-columns: repeat(5, minmax(48px, 64px));
+  justify-content: start;
   grid-auto-rows: 220px;
-  column-gap: 10px;
+  column-gap: 7px;
   row-gap: 28px;
   padding: 0;
   margin: 0;
@@ -154,7 +212,7 @@
   align-items: center;
   flex-direction: column;
   width: 100%;
-  max-width: 80px;
+  max-width: 56px;
   min-width: 48px;
   height: var(--book-height, 190px);
   padding: 12px 5px 10px;
@@ -164,9 +222,11 @@
   background: #244c40;
   color: #fff6df;
   box-shadow:
-    inset 4px 0 6px #fff2c61a,
-    inset -5px 0 7px #061d2466,
-    5px 3px 6px #36250f38;
+    inset 3px 0 2px #fff2c65c,
+    inset 7px 0 6px #061d244a,
+    inset -5px 0 4px #061d2480,
+    4px 1px 2px #36250f4a,
+    8px 3px 9px #36250f45;
   cursor: pointer;
   transform-origin: bottom center;
   transform: rotate(var(--book-lean, 0deg));
@@ -186,21 +246,26 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: #174d3acc;
+  background:
+    linear-gradient(90deg, #071c2b66, transparent 28%, #071c2b55), #174d3ac4;
   border-left: 3px solid #f3dfb22b;
   border-right: 4px solid #061d2440;
 }
 .shelfSlot:nth-child(5n + 2) .spineShade {
-  background: #744333d9;
+  background:
+    linear-gradient(90deg, #30180a88, transparent 30%, #2a100a66), #744333cc;
 }
 .shelfSlot:nth-child(5n + 3) .spineShade {
-  background: #284d80d9;
+  background:
+    linear-gradient(90deg, #10254088, transparent 30%, #07182b88), #284d80cc;
 }
 .shelfSlot:nth-child(5n + 4) .spineShade {
-  background: #6e3d6cd9;
+  background:
+    linear-gradient(90deg, #2d173a88, transparent 30%, #210e3288), #6e3d6ccc;
 }
 .shelfSlot:nth-child(5n) .spineShade {
-  background: #715322e0;
+  background:
+    linear-gradient(90deg, #2c1b0e88, transparent 30%, #291a0b88), #715322d9;
 }
 
 .spineTitle {
@@ -440,7 +505,7 @@
     height: 48px;
   }
   .bookshelf {
-    padding: 18px 8px 0;
+    padding: 18px 2px 0;
     border-width: 8px;
     border-bottom-width: 12px;
   }
@@ -448,7 +513,20 @@
     gap: 4px;
   }
   .shelfBooks {
-    column-gap: 4px;
+    grid-template-columns: repeat(5, minmax(48px, 1fr));
+    column-gap: 3px;
+  }
+  .shelfSection {
+    padding: 18px 6px;
+  }
+  .journeyFooter {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .journeyFooter > a {
+    justify-content: center;
+    white-space: normal;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -473,55 +551,12 @@
   font-weight: 600;
   text-align: center;
 }
-.continueReading {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  padding: 13px 18px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  color: var(--ink);
-  text-decoration: none;
-}
-.continueCover {
-  width: 46px;
-  aspect-ratio: 3 / 4;
-  flex: none;
-  border-radius: 4px;
-}
-.continueCover img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.continueReading > div {
-  display: grid;
-  gap: 5px;
-  min-width: 0;
-}
-.continueReading > div > span {
-  color: var(--warm);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.7px;
-}
-.continueReading strong {
-  font-size: 15px;
-}
-.continueAction {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  flex: none;
-  margin-left: auto;
-  color: var(--accent);
-  font-size: 13px;
-  font-weight: 700;
-}
 .recommendations {
   display: grid;
   gap: 16px;
+  padding: 24px;
+  border-radius: var(--radius-xl);
+  background: var(--surface);
 }
 .recommendationList {
   display: grid;
@@ -578,19 +613,6 @@
 @media (max-width: 720px) {
   .recommendationList {
     grid-template-columns: 1fr;
-  }
-  .continueReading {
-    flex-wrap: wrap;
-    gap: 10px;
-    padding: 12px;
-  }
-  .continueReading > div {
-    flex: 1;
-  }
-  .continueAction {
-    width: 100%;
-    justify-content: flex-end;
-    min-height: 30px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

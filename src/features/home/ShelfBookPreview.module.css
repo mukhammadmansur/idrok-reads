@@ -11,8 +11,8 @@
   color: #fff8e9;
 }
 .dialog::backdrop {
-  background: #122019ce;
-  backdrop-filter: blur(7px);
+  background: #122019b8;
+  backdrop-filter: blur(3px);
   animation: backdrop-in 280ms ease-out;
 }
 .content {
@@ -38,11 +38,17 @@
   font-size: 13px;
   letter-spacing: 1px;
   margin-bottom: 24px;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: 100%;
+  padding: 7px 12px;
+  border-radius: 20px;
+  background: #203d32;
 }
 .scene {
   position: relative;
-  width: min(100%, 720px);
-  height: clamp(230px, 47vw, 400px);
+  width: min(100%, 620px);
+  height: clamp(230px, 43vw, 370px);
   margin: 0 auto;
   perspective: 1600px;
 }
@@ -53,7 +59,7 @@
   width: 45%;
   height: 100%;
   transform-style: preserve-3d;
-  transform: rotateX(8deg) rotateY(-8deg);
+  transform: rotateX(12deg) rotateY(-10deg);
   visibility: hidden;
 }
 .book[data-ready] {
@@ -78,7 +84,7 @@
     #fff7e4 1px 3px
   );
   transform: translateZ(-6px);
-  box-shadow: 5px 5px 0 #dcc9a7;
+  box-shadow: 3px 3px 4px #43321c66;
 }
 .page {
   position: absolute;
@@ -134,7 +140,7 @@
   inset: 0;
   transform-origin: left center;
   transform-style: preserve-3d;
-  transform: rotateY(-158deg);
+  transform: rotateY(-152deg);
 }
 .book[data-ready] .cover {
   animation: open-cover 1000ms 450ms cubic-bezier(0.25, 0.65, 0.25, 1) both;
@@ -244,7 +250,7 @@
     transform: translateX(-30%) scale(1.04) rotateX(4deg) rotateY(-22deg);
   }
   100% {
-    transform: rotateX(8deg) rotateY(-8deg);
+    transform: rotateX(12deg) rotateY(-10deg);
   }
 }
 @keyframes open-cover {
@@ -252,7 +258,7 @@
     transform: rotateY(0deg);
   }
   to {
-    transform: rotateY(-158deg);
+    transform: rotateY(-152deg);
   }
 }
 @keyframes turn-leaf {
@@ -307,4 +313,64 @@
   background: #203d32;
   padding: 8px 16px;
   border-radius: 24px;
+}
+
+/* Printed paper and a curved gutter, rather than two flat cream panels. */
+.page::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    url("/art/paper-grain.png") repeat,
+    linear-gradient(
+      90deg,
+      #674e3330,
+      transparent 18%,
+      transparent 82%,
+      #63472b14
+    );
+  opacity: 0.28;
+}
+.page {
+  background:
+    radial-gradient(ellipse at 5% 50%, #b6a07b5c, transparent 50%),
+    linear-gradient(
+      90deg,
+      #c6b48f,
+      #f7efd9 12%,
+      #fff9ec 45%,
+      #f5ecd7 92%,
+      #d7c6a2
+    );
+}
+.coverInside {
+  border-width: 2px;
+  box-shadow: inset -14px 0 20px -14px #49351dcc;
+  background-image:
+    url("/art/paper-grain.png"),
+    linear-gradient(90deg, #eee5d0, #fff6e5 65%, #c4b18a);
+}
+.coverInside img {
+  width: 100%;
+  max-height: 78%;
+  object-fit: cover;
+  box-shadow: 1px 2px 3px #49351d40;
+}
+.coverInside::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    #fffc 0,
+    transparent 5%,
+    transparent 82%,
+    #49351d2a
+  );
+}
+.page h2 {
+  font-size: clamp(19px, 3vw, 30px);
 }

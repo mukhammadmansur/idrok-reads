@@ -3,7 +3,6 @@ import {
   BookOpen,
   Check,
   Medal,
-  MessageCircleQuestion,
   Sparkles,
   Cat,
   CloudSun,
@@ -13,12 +12,11 @@ import {
   Sun,
   Waves,
 } from "lucide-react";
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { buttonClass } from "../../design-system/Button";
 import { PageIntro } from "../../design-system/PageIntro";
 import { ProgressBar } from "../../design-system/ProgressBar";
-import { Sheet } from "../../design-system/Sheet";
 import { ShimmerImage } from "../../design-system/ShimmerImage";
 import { stories } from "../../content";
 import { smallImage } from "../../content/images";
@@ -33,6 +31,7 @@ import {
   shelfLayout,
 } from "../rewards/readingJourney";
 import { getChildAge } from "../../lib/childPrefs";
+import { ShelfBookPreview, type ShelfBookOrigin } from "./ShelfBookPreview";
 import styles from "./HomePage.module.css";
 
 function StoryEmblem({ id }: { id: string }) {
@@ -65,6 +64,8 @@ export function HomePage() {
   } = useProgress();
   const [params, setParams] = useSearchParams();
   const [lockedTitle, setLockedTitle] = useState<string | null>(null);
+  const [bookOrigin, setBookOrigin] = useState<ShelfBookOrigin>();
+  const spineRefs = useRef(new Map<string, HTMLButtonElement>());
   const child = profiles.find((profile) => profile.id === selectedChildId);
   const books = shelfBooks(stories, progress.reading);
   const count = books.length;
@@ -103,6 +104,14 @@ export function HomePage() {
   }, []);
 
   const selectBook = (id?: string) => {
+    if (id) {
+      const rect = spineRefs.current.get(id)?.getBoundingClientRect();
+      setBookOrigin(
+        rect
+          ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
+          : undefined,
+      );
+    }
     const next = new URLSearchParams(params);
     if (id) next.set("book", id);
     else next.delete("book");
@@ -180,6 +189,10 @@ export function HomePage() {
                   <li key={story.id} className={styles.shelfSlot}>
                     <button
                       type="button"
+                      ref={(node) => {
+                        if (node) spineRefs.current.set(story.id, node);
+                        else spineRefs.current.delete(story.id);
+                      }}
                       className={`${styles.bookSpine} ${selected?.id === story.id ? styles.bookSelected : ""}`}
                       style={
                         {
@@ -384,56 +397,21 @@ export function HomePage() {
         </details>
       )}
 
-      <Sheet
-        open={!!selected}
-        onClose={() => selectBook()}
-        title={selected?.title ?? "Javondagi kitob"}
-        description="Bu hikoya sening javoningdan joy olgan."
-      >
-        {selected && (
-          <div className={styles.selectedBook}>
-            <ShimmerImage
-              src={selected.cover}
-              alt={`${selected.title} muqovasi`}
-              sizes="160px"
-              frameClassName={styles.selectedCover}
-              eager
-            />
-            <span className={styles.earnedReward}>
-              <Medal size={17} aria-hidden="true" />
-              {selected.reward}
-            </span>
-            <p>{selected.subtitle}</p>
-            <div className={styles.bookActions}>
-              <Link
-                to={`/read/${selected.slug}`}
-                className={buttonClass({ size: "lg", full: true })}
-                onClick={(event) => {
-                  if (isStoryLocked(selected, { premium, vip, ownedStories })) {
-                    event.preventDefault();
-                    selectBook();
-                    setLockedTitle(selected.title);
-                  }
-                }}
-              >
-                <BookOpen size={20} aria-hidden="true" />
-                Qayta o‘qish
-              </Link>
-              <Link
-                to={`/quiz/${selected.id}`}
-                className={buttonClass({
-                  variant: "secondary",
-                  size: "lg",
-                  full: true,
-                })}
-              >
-                <MessageCircleQuestion size={20} aria-hidden="true" />
-                Savollar bilan mustahkamlash
-              </Link>
-            </div>
-          </div>
-        )}
-      </Sheet>
+      {selected && (
+        <ShelfBookPreview
+          key={selected.id}
+          story={selected}
+          origin={bookOrigin}
+          onClose={() => selectBook()}
+          onRead={(event) => {
+            if (isStoryLocked(selected, { premium, vip, ownedStories })) {
+              event.preventDefault();
+              selectBook();
+              setLockedTitle(selected.title);
+            }
+          }}
+        />
+      )}
       <PremiumLockModal
         open={lockedTitle !== null}
         onClose={() => setLockedTitle(null)}

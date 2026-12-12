@@ -1,0 +1,310 @@
+.dialog {
+  width: min(920px, 100%);
+  max-width: 100%;
+  max-height: 100dvh;
+  margin: auto;
+  padding: 0;
+  overflow-x: clip;
+  overflow-y: auto;
+  border: 0;
+  background: transparent;
+  color: #fff8e9;
+}
+.dialog::backdrop {
+  background: #122019ce;
+  backdrop-filter: blur(7px);
+  animation: backdrop-in 280ms ease-out;
+}
+.content {
+  position: relative;
+  padding: 52px 24px 28px;
+}
+.close {
+  position: absolute;
+  right: 20px;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid #ffefd273;
+  border-radius: 50%;
+  background: #203d32;
+  color: #fff8e9;
+  cursor: pointer;
+}
+.kicker {
+  text-align: center;
+  font-size: 13px;
+  letter-spacing: 1px;
+  margin-bottom: 24px;
+}
+.scene {
+  position: relative;
+  width: min(100%, 720px);
+  height: clamp(230px, 47vw, 400px);
+  margin: 0 auto;
+  perspective: 1600px;
+}
+.book {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 45%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(8deg) rotateY(-8deg);
+  visibility: hidden;
+}
+.book[data-ready] {
+  visibility: visible;
+  animation: take-out 800ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.backCover {
+  position: absolute;
+  inset: -5px -6px -6px -3px;
+  border-radius: 3px 10px 10px 3px;
+  background: #27513f;
+  transform: translateZ(-14px);
+  box-shadow: 12px 24px 35px #0007;
+}
+.pageEdges {
+  position: absolute;
+  inset: 2px -5px -3px 2px;
+  border-radius: 1px 7px 7px 1px;
+  background: repeating-linear-gradient(
+    to bottom,
+    #e5d7b9 0 1px,
+    #fff7e4 1px 3px
+  );
+  transform: translateZ(-6px);
+  box-shadow: 5px 5px 0 #dcc9a7;
+}
+.page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 22px 22px 30px;
+  border-radius: 1px 6px 6px 1px;
+  background: linear-gradient(
+    90deg,
+    #cdbc99 0,
+    #ede1c7 5%,
+    #fff8e7 16%,
+    #faf0d9 95%,
+    #e8d9b9
+  );
+  color: #3c3022;
+  text-align: center;
+  box-shadow: inset 1px 0 3px #49351d66;
+}
+.page h2 {
+  font-family: var(--font-display);
+  font-size: clamp(18px, 3.3vw, 32px);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.page p {
+  font-size: clamp(12px, 1.8vw, 16px);
+  line-height: 1.5;
+}
+.pageKicker {
+  font-size: 9px;
+  letter-spacing: 2px;
+  font-weight: 700;
+}
+.pageMeta,
+.pageNumber {
+  font-size: 11px;
+}
+.ornament {
+  color: #805b27;
+  font-size: 25px;
+}
+.pageNumber {
+  position: absolute;
+  bottom: 12px;
+}
+.cover {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transform: rotateY(-158deg);
+}
+.book[data-ready] .cover {
+  animation: open-cover 1000ms 450ms cubic-bezier(0.25, 0.65, 0.25, 1) both;
+}
+.coverFront,
+.coverInside {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 2px 7px 7px 2px;
+  backface-visibility: hidden;
+  background: #214a3c;
+}
+.coverFront {
+  transform: translateZ(2px);
+  box-shadow:
+    inset 8px 0 8px #0006,
+    3px 4px 8px #0004;
+}
+.coverFront img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.coverFront::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  border-left: 8px solid #122f2766;
+  box-shadow: inset 1px 0 #fff4;
+}
+.coverTitle {
+  position: absolute;
+  right: 10px;
+  left: 14px;
+  bottom: 20px;
+  padding: 12px;
+  background: #17382de8;
+  font-family: var(--font-display);
+  font-size: clamp(15px, 2.5vw, 26px);
+  color: #fff4d5;
+  text-align: center;
+}
+.coverInside {
+  transform: rotateY(180deg);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  align-items: center;
+  background: linear-gradient(90deg, #f8edda, #eee0c2 90%, #c3b18c);
+  border: 4px solid #285341;
+  color: #3c3022;
+}
+.coverInside img {
+  width: 100%;
+  max-height: 74%;
+  object-fit: cover;
+  border-radius: 2px;
+  box-shadow: 0 2px 5px #49351d40;
+}
+.coverInside span {
+  font-family: var(--font-display);
+  font-size: clamp(13px, 2.2vw, 20px);
+  text-align: center;
+}
+.turningLeaf {
+  position: absolute;
+  inset: 2px;
+  transform-origin: left;
+  background: linear-gradient(90deg, #d6c6a5, #fff6e2 12%, #f4e8ce);
+  transform: rotateY(-145deg);
+  backface-visibility: hidden;
+  pointer-events: none;
+}
+.book[data-ready] .turningLeaf {
+  animation: turn-leaf 900ms 650ms ease-in-out both;
+}
+.actions {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin-top: 36px;
+  position: relative;
+}
+.actions > a:first-child {
+  min-width: min(250px, 100%);
+  min-height: 52px;
+}
+.quiz {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  color: #fff4db;
+  text-align: center;
+  font-size: 13px;
+}
+@keyframes take-out {
+  0% {
+    transform: translate3d(var(--from-x), var(--from-y), 0)
+      scale(var(--from-scale)) rotateY(78deg);
+  }
+  55% {
+    transform: translateX(-30%) scale(1.04) rotateX(4deg) rotateY(-22deg);
+  }
+  100% {
+    transform: rotateX(8deg) rotateY(-8deg);
+  }
+}
+@keyframes open-cover {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(-158deg);
+  }
+}
+@keyframes turn-leaf {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(-145deg);
+  }
+}
+@keyframes backdrop-in {
+  from {
+    background: #12201900;
+    backdrop-filter: blur(0);
+  }
+}
+@media (max-width: 720px) {
+  .content {
+    padding: 54px 12px 18px;
+  }
+  .close {
+    right: 12px;
+  }
+  .scene {
+    height: clamp(230px, 56vw, 360px);
+  }
+  .page {
+    padding: 14px 10px 26px;
+    gap: 10px;
+  }
+  .coverInside {
+    padding: 10px;
+    gap: 10px;
+  }
+  .kicker {
+    margin-bottom: 20px;
+  }
+  .actions {
+    margin-top: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dialog::backdrop,
+  .book[data-ready],
+  .book[data-ready] .cover,
+  .book[data-ready] .turningLeaf {
+    animation: none;
+  }
+}
+
+.quiz {
+  background: #203d32;
+  padding: 8px 16px;
+  border-radius: 24px;
+}

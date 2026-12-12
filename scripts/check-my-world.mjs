@@ -144,7 +144,7 @@ try {
     );
   }
 
-  for (const width of [320, 390, 1440]) {
+  for (const width of [320, 390, 768, 1440]) {
     const { context, page, errors } = await open(width);
     const books = page.getByRole("button", { name: /javondan olish/ });
     assert.equal(await books.count(), 5);
@@ -171,18 +171,33 @@ try {
     await dialog.waitFor({ state: "visible" });
     assert.equal(
       await dialog
-        .getByRole("link", { name: "Qayta o‘qish", exact: true })
+        .getByRole("link", { name: "O‘qish", exact: true })
         .getAttribute("href"),
       `/read/${catalog[0].slug}`,
     );
     await noOverflow(page);
     await accessible(page);
-    if (width === 390)
-      await page.screenshot({
-        path: resolve(captureDir, "selected-book-390.png"),
-        fullPage: true,
-        animations: "disabled",
-      });
+    assert.equal(
+      await books.first().evaluate((el) => getComputedStyle(el).opacity),
+      "0",
+      "The selected book leaves its shelf place empty",
+    );
+    await page.screenshot({
+      path: resolve(captureDir, `selected-book-${width}.png`),
+      fullPage: true,
+      animations: "disabled",
+    });
+    const openedCover = await dialog
+      .locator("[data-book-cover]")
+      .evaluate(
+        (el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m11,
+      );
+    assert(openedCover < -0.8, "The cover opens past 150 degrees in 3D");
+    const scene = await dialog.locator("[data-book-scene]").boundingBox();
+    assert(
+      scene.x >= 0 && scene.x + scene.width <= width + 1,
+      "The book scene fits the viewport",
+    );
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "hidden" });
     assert.equal(
@@ -193,6 +208,14 @@ try {
       "Escape restores focus to the spine",
     );
     assert.deepEqual(errors, []);
+    await books.first().click();
+    await dialog.getByRole("button", { name: "Javonga qaytarish" }).click();
+    await dialog.waitFor({ state: "hidden" });
+    assert.equal(
+      await books.first().evaluate((el) => getComputedStyle(el).opacity),
+      "1",
+      "Returning the book fills its original place",
+    );
     checks += 1;
     console.log(`Scenario ${checks} passed`);
     await context.close();
@@ -207,7 +230,7 @@ try {
       .click();
     await page
       .getByRole("dialog")
-      .getByRole("link", { name: "Qayta o‘qish", exact: true })
+      .getByRole("link", { name: "O‘qish", exact: true })
       .click();
     await page.waitForURL(`**/read/${moon.slug}`);
     await page
@@ -326,6 +349,29 @@ try {
         .evaluate((element) => getComputedStyle(element).transform),
       "none",
     );
+    await page
+      .getByRole("button", { name: /javondan olish/ })
+      .first()
+      .click();
+    const reducedDialog = page.getByRole("dialog");
+    assert.equal(
+      await reducedDialog
+        .locator("[data-book-cover]")
+        .evaluate((el) => getComputedStyle(el).animationName),
+      "none",
+    );
+    assert(
+      await reducedDialog
+        .locator("[data-book-cover]")
+        .evaluate(
+          (el) =>
+            new DOMMatrixReadOnly(getComputedStyle(el).transform).m11 < -0.8,
+        ),
+    );
+    await reducedDialog
+      .getByRole("button", { name: "Javonga qaytarish" })
+      .click();
+    await reducedDialog.waitFor({ state: "hidden" });
     checks += 1;
     console.log(`Scenario ${checks} passed`);
     await context.close();
@@ -348,7 +394,7 @@ try {
     await page.getByRole("button", { name: /javondan olish/ }).click();
     await page
       .getByRole("dialog")
-      .getByRole("link", { name: "Qayta o‘qish", exact: true })
+      .getByRole("link", { name: "O‘qish", exact: true })
       .click();
     await page
       .getByRole("dialog", { name: "Premium olam!", exact: true })

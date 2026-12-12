@@ -423,48 +423,6 @@
   font-weight: 700;
   cursor: pointer;
 }
-.selectedBook {
-  display: grid;
-  justify-items: center;
-  gap: 16px;
-}
-.selectedCover {
-  width: 152px;
-  aspect-ratio: 3 / 4;
-  border-radius: 3px 8px 8px 3px;
-  box-shadow:
-    6px 7px 0 -3px #d8c6a4,
-    0 12px 24px -12px #14251f88;
-}
-.selectedCover img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.earnedReward {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--warm);
-  font-size: 13px;
-  font-weight: 700;
-}
-.selectedBook > p {
-  color: var(--ink-soft);
-  font-size: 14px;
-  text-align: center;
-}
-.bookActions {
-  display: grid;
-  width: 100%;
-  gap: 10px;
-  padding-top: 3px;
-}
-.bookActions a {
-  min-height: 52px;
-  white-space: normal;
-  text-align: center;
-}
 @media (max-width: 720px) {
   .page {
     gap: 22px;
@@ -488,9 +446,6 @@
   }
   .sectionHead {
     gap: 4px;
-  }
-  .selectedCover {
-    width: 132px;
   }
   .shelfBooks {
     column-gap: 4px;
@@ -646,4 +601,10 @@
     transform: none;
     transition: none;
   }
+}
+
+/* Keep the earned place while its physical book is out of the cabinet. */
+.bookSelected {
+  opacity: 0;
+  pointer-events: none;
 }

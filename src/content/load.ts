@@ -1,18 +1,20 @@
 import { applyLibrary, type AuthoredLibrary } from "./stories";
 import { applyWorldPrices } from "./premium";
+import { readCachedLibrary, writeCachedLibrary } from "./cache";
 
 /**
  * Loads the library from the API before the app renders.
  *
  * Rendering only after this settles is deliberate: swapping the library while
  * a page is on screen would re-wrap the reader's text and re-deal the shelf.
- * If the API is missing, slow or malformed, the bundled `library.json` stays
- * in place and the app boots exactly as it did before.
+ * Nothing is bundled, so the last payload the server sent is hydrated from the
+ * browser cache first — that is what keeps already-opened books readable on an
+ * offline reload. A failed fetch keeps that cache; a fresh answer replaces it.
  *
  * The API sleeps on a free Render instance, so a cold start can take half a
  * minute. The skeleton in index.html covers the wait, one retry rides out a
  * dropped connection, and the timeout is generous enough for a waking server
- * to answer instead of silently serving stale bundled content.
+ * to answer instead of silently serving stale cached content.
  */
 const TIMEOUT_MS = 9000;
 const RETRY_DELAY_MS = 700;
@@ -69,10 +71,23 @@ function isLibrary(value: unknown): value is AuthoredLibrary {
   );
 }
 
-export async function loadContent(): Promise<"api" | "bundled"> {
+export async function loadContent(): Promise<"api" | "cached" | "empty"> {
+  let cached: AuthoredLibrary | null = null;
+  const stored = readCachedLibrary();
+  if (isLibrary(stored)) {
+    cached = stored;
+    applyLibrary(stored);
+  }
+
+  // A device that already knows it is offline should not spend the boot
+  // timeout waiting for a request that cannot succeed.
+  if (typeof navigator !== "undefined" && navigator.onLine === false)
+    return cached ? "cached" : "empty";
+
   const data = await getJsonWithRetry("/api/content");
-  if (!isLibrary(data)) return "bundled";
+  if (!isLibrary(data)) return cached ? "cached" : "empty";
   applyLibrary(data);
+  writeCachedLibrary(data);
   return "api";
 }
 

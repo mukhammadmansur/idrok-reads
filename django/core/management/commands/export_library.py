@@ -1,4 +1,4 @@
-"""Write the current content tables back to src/content/library.json."""
+"""Write the current content tables back to core/seed/library.json."""
 
 from django.core.management.base import BaseCommand
 

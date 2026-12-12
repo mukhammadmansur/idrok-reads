@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import bundled from "./library.json";
+import seed from "../../django/core/seed/library.json";
+import { clearCachedLibrary, readCachedLibrary, writeCachedLibrary } from "./cache";
 import { loadContent, loadPricing } from "./load";
 import { isPremiumTheme, themeShopPrice } from "./premium";
 import {
@@ -8,6 +9,10 @@ import {
   stories,
   type AuthoredLibrary,
 } from "./stories";
+import { MemoryStorage } from "../test/memoryStorage";
+
+const library = seed as unknown as AuthoredLibrary;
+const paid = library.stories.find((story) => story.id === "kitty-bogi")!;
 
 const apiStory = {
   id: "api-kitob",
@@ -34,8 +39,13 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
+function cachedLibrary() {
+  return readCachedLibrary() as AuthoredLibrary;
+}
+
 beforeEach(() => {
-  applyLibrary(bundled as unknown as AuthoredLibrary);
+  vi.stubGlobal("localStorage", new MemoryStorage());
+  applyLibrary(library);
 });
 
 afterEach(() => {
@@ -43,7 +53,8 @@ afterEach(() => {
 });
 
 describe("loadContent", () => {
-  it("replaces the bundled library with the API library", async () => {
+  it("replaces the catalogue with the API library and caches the payload", async () => {
+    expect(readCachedLibrary()).toBeNull();
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
@@ -66,40 +77,78 @@ describe("loadContent", () => {
     expect(stories[0].pages[0].id).toBe("api-kitob-0");
     expect(stories[0].age).toEqual([4, 8]);
     expect(generalQuiz).toHaveLength(1);
+    expect(cachedLibrary().stories.map((story) => story.id)).toEqual([
+      "api-kitob",
+    ]);
   });
 
-  it("keeps the bundled library when the API is unavailable", async () => {
+  it("hydrates the last server payload when the API is unavailable", async () => {
+    writeCachedLibrary({ stories: [apiStory], generalQuiz: [] });
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => {
         throw new Error("offline");
       }),
     );
-    const before = stories.map((story) => story.id);
-    await expect(loadContent()).resolves.toBe("bundled");
-    expect(stories.map((story) => story.id)).toEqual(before);
+    await expect(loadContent()).resolves.toBe("cached");
+    expect(stories.map((story) => story.id)).toEqual(["api-kitob"]);
   });
 
-  it("keeps the bundled library on an error or a malformed payload", async () => {
-    const before = stories.map((story) => story.id);
+  it("boots from the cache without a request when the device is offline", async () => {
+    writeCachedLibrary({ stories: [apiStory], generalQuiz: [] });
+    const fetch = vi.fn(async () => jsonResponse({}));
+    vi.stubGlobal("fetch", fetch);
+    vi.stubGlobal("navigator", { onLine: false });
+    await expect(loadContent()).resolves.toBe("cached");
+    expect(fetch).not.toHaveBeenCalled();
+    expect(stories.map((story) => story.id)).toEqual(["api-kitob"]);
+  });
+
+  it("stays empty when there is neither an API answer nor a cache", async () => {
+    stories.length = 0;
+    generalQuiz.length = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("offline");
+      }),
+    );
+    await expect(loadContent()).resolves.toBe("empty");
+    expect(stories).toEqual([]);
+    expect(generalQuiz).toEqual([]);
+  });
+
+  it("ignores a malformed cache instead of trusting it", async () => {
+    stories.length = 0;
+    localStorage.setItem("iqro.library.v1", "{not json");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse({ stories: [{ id: "x" }], generalQuiz: [] })),
+    );
+    await expect(loadContent()).resolves.toBe("empty");
+    expect(stories).toEqual([]);
+  });
+
+  it("keeps the cached library on an error or a malformed payload", async () => {
+    writeCachedLibrary({ stories: [apiStory], generalQuiz: [] });
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => jsonResponse({}, 500)),
     );
-    await expect(loadContent()).resolves.toBe("bundled");
+    await expect(loadContent()).resolves.toBe("cached");
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
         jsonResponse({ stories: [{ id: "x" }], generalQuiz: [] }),
       ),
     );
-    await expect(loadContent()).resolves.toBe("bundled");
+    await expect(loadContent()).resolves.toBe("cached");
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => jsonResponse({ stories: [], generalQuiz: [] })),
     );
-    await expect(loadContent()).resolves.toBe("bundled");
-    expect(stories.map((story) => story.id)).toEqual(before);
+    await expect(loadContent()).resolves.toBe("cached");
+    expect(stories.map((story) => story.id)).toEqual(["api-kitob"]);
   });
 
   it("drops drafts the API sends and keeps the published ones", async () => {
@@ -119,14 +168,14 @@ describe("loadContent", () => {
     expect(stories.map((story) => story.id)).toEqual(["api-kitob"]);
   });
 
-  it("keeps the bundled text when the API sends a locked preview", async () => {
-    const bundledPaid = stories.find((story) => story.id === "kitty-bogi")!;
+  it("keeps cached full text for the session but caches only the preview", async () => {
+    writeCachedLibrary({ stories: [paid], generalQuiz: [] });
     const preview = {
-      ...bundledPaid,
+      ...paid,
       locked: true,
-      pageCount: bundledPaid.pages.length,
-      pages: bundledPaid.pages.slice(0, 1),
-      quiz: bundledPaid.quiz.map(({ id, prompt, options }) => ({
+      pageCount: paid.pages.length,
+      pages: paid.pages.slice(0, 1),
+      quiz: paid.quiz.map(({ id, prompt, options }) => ({
         id,
         prompt,
         options,
@@ -134,18 +183,35 @@ describe("loadContent", () => {
     };
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        jsonResponse({ stories: [preview], generalQuiz: [] }),
-      ),
+      vi.fn(async () => jsonResponse({ stories: [preview], generalQuiz: [] })),
     );
     await expect(loadContent()).resolves.toBe("api");
     const story = stories.find((item) => item.id === "kitty-bogi")!;
     expect(story.locked).toBe(true);
-    expect(story.pageCount).toBe(bundledPaid.pages.length);
+    expect(story.pageCount).toBe(paid.pages.length);
     // The paywall still gates the book through entitlements, so the reader
     // keeps the copy already in memory instead of a one-page preview.
-    expect(story.pages).toHaveLength(bundledPaid.pages.length);
-    expect(story.quiz[0].answer).toBe(bundledPaid.quiz[0].answer);
+    expect(story.pages).toHaveLength(paid.pages.length);
+    expect(story.quiz[0].answer).toBe(paid.quiz[0].answer);
+    // The new answer — the one a visitor without a grant may see — replaces
+    // the device cache, so paid pages do not linger after an expired session.
+    const stored = cachedLibrary();
+    expect(stored.stories[0].pages).toHaveLength(1);
+    expect(JSON.stringify(stored)).not.toContain(paid.pages[1].text);
+  });
+
+  it("leaves the cache untouched when a request fails", async () => {
+    writeCachedLibrary({ stories: [apiStory], generalQuiz: [] });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("offline");
+      }),
+    );
+    await loadContent();
+    expect(cachedLibrary().stories).toHaveLength(1);
+    clearCachedLibrary();
+    expect(readCachedLibrary()).toBeNull();
   });
 });
 

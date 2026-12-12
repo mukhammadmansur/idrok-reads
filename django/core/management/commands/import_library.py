@@ -1,4 +1,4 @@
-"""Seed the content tables from src/content/library.json."""
+"""Seed the content tables from the server-only core/seed/library.json."""
 
 from django.core.management.base import BaseCommand
 
@@ -6,7 +6,7 @@ from core import content
 
 
 class Command(BaseCommand):
-    help = "Import library.json into the Story / StoryPage / Question tables."
+    help = "Import core/seed/library.json into the Story / StoryPage / Question tables."
 
     def handle(self, *args, **options):
         counts = content.import_library()

@@ -17,6 +17,7 @@ import {
 import type { ProfileProgress } from "../content/types";
 import { isDarkTheme, normalizeThemeIds } from "../content/themes";
 import { isPremiumPlan, isVipPlan } from "../content/premium";
+import { clearCachedLibrary } from "../content/cache";
 import {
   api,
   ApiError,
@@ -557,6 +558,9 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     await api.logout();
+    // The cached library was filtered for the session that is now gone; the
+    // next visitor boots from the server instead of someone else's grants.
+    clearCachedLibrary();
     generation.current++;
     singleStep.current = false;
     setParentSessionUnlocked(false);

@@ -391,7 +391,7 @@ class ActivityLog(models.Model):
 
 # -- content management (P2: Django admin) ------------------------------------
 # The founder edits these tables through /admin; the app regenerates
-# src/content/library.json from them (core/content.py) and grades from them
+# server-only seed (core/seed/library.json) from them and grades from them
 # (core/catalog.py), so no code change is needed to publish a book, tweak a
 # price, post news, add a guide or change the subscription plans.
 

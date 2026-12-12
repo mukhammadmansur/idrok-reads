@@ -83,7 +83,7 @@ Continuity is the whole job. Before every generation:
 | Format | PNG masters with clean names (`cover.png`, `page-01.png`, …) |
 | Location | `public/art/<story-slug>/` |
 | Production encoding | WebP preferred for shipped page art — see `docs/ASSETS.md` for settings |
-| Alt text | Every shipped image needs a descriptive Uzbek `alt` in `src/content/library.json` |
+| Alt text | Every shipped image needs a descriptive Uzbek `alt` in `django/core/seed/library.json` |
 
 Naming and folder layout are enforced by convention and by `src/lib/progress.test.ts`, which fails if any `cover` or `pages[].image` path does not exist under `public/art/`.
 

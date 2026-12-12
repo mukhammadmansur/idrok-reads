@@ -66,6 +66,9 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    # Outermost so every response (API, admin, WhiteNoise static) carries the
+    # baseline security headers.
+    "core.middleware.SecurityHeadersMiddleware",
     # WhiteNoise serves /static (Django admin CSS/JS) even with DEBUG=0,
     # where runserver's static helper is disabled. Must stay near the top.
     "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -162,6 +165,21 @@ WBOOKS_RESET_LIMIT = int(os.environ.get("WBOOKS_RESET_LIMIT", "5"))
 # its sign-in gets its own, tighter bucket so a leaked link cannot be ground
 # through at the family-login rate.
 WBOOKS_STAFF_LOGIN_LIMIT = int(os.environ.get("WBOOKS_STAFF_LOGIN_LIMIT", "10"))
+
+# Which address a rate-limit bucket belongs to. Render's proxy appends the
+# address it actually saw to X-Forwarded-For, so only the rightmost entry is
+# trustworthy — everything to its left came from the caller and can be
+# forged. Raise WBOOKS_TRUSTED_PROXY_HOPS when another trusted proxy (a CDN)
+# sits in front and also appends. WBOOKS_TRUSTED_IP_HEADER names a single
+# header that such a proxy overwrites (e.g. "cf-connecting-ip"); keep it empty
+# unless the deployment is actually behind that proxy, or the header becomes
+# just another spoofable claim.
+WBOOKS_TRUSTED_PROXY_HOPS = max(
+    1, int(os.environ.get("WBOOKS_TRUSTED_PROXY_HOPS", "1"))
+)
+WBOOKS_TRUSTED_IP_HEADER = os.environ.get(
+    "WBOOKS_TRUSTED_IP_HEADER", ""
+).strip().lower()
 
 # Public base URL used to build admin-generated password-reset links.
 WBOOKS_SITE_URL = os.environ.get(

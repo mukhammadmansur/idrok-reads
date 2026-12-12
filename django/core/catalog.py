@@ -3,15 +3,16 @@
 Port of server/catalog.mjs: published stories contribute {pages, answers,
 options}; the general quiz contributes its own grading facts.
 
-The database is the source of truth so admin edits are graded immediately;
-`library.json` is only a fallback for a fresh checkout whose tables have not
-been seeded yet (and for the very first import, before migrations run).
+The database is the source of truth so admin edits are graded immediately.
+The seed `core/seed/library.json` is only a fallback for a fresh checkout whose
+tables have not been seeded yet (and for the very first import, before
+migrations run). It is server-only: the browser bundle no longer contains it.
 """
 
 import json
 from pathlib import Path
 
-LIBRARY_PATH = Path(__file__).resolve().parent.parent.parent / "src" / "content" / "library.json"
+LIBRARY_PATH = Path(__file__).resolve().parent / "seed" / "library.json"
 
 
 def grading(quiz):

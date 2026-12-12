@@ -42,8 +42,9 @@ class ErrorBoundary extends Component<
 }
 
 // The library and the world prices come from the API so a staff edit reaches
-// the site without a rebuild; the bundled JSON and the shipped prices are the
-// fallback. Rendering waits for both so no page ever re-wraps after it is shown.
+// the site without a rebuild; the last payload the server allowed this browser
+// to see is the offline fallback. Rendering waits for both so no page ever
+// re-wraps after it is shown.
 void Promise.all([loadContent(), loadPricing()]).finally(() => {
   createRoot(document.getElementById("root")!).render(
     <StrictMode>

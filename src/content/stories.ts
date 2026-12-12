@@ -1,11 +1,12 @@
-import bundled from "./library.json";
 import type { Question, Story } from "./types";
 
 /**
  * The library is served by the API (`/api/content`) so a staff edit in the
- * panel reaches the site without a rebuild. `library.json` stays in the
- * bundle as the fallback for an offline or unseeded server, and as the
- * baseline the unit tests run against.
+ * panel reaches the site without a rebuild. Nothing is bundled: the seed JSON
+ * lives in the Django app (`django/core/seed/library.json`) and only the server
+ * reads it. The browser caches the last payload it was allowed to see, which
+ * keeps already-opened books readable offline without shipping paid text to
+ * every visitor.
  */
 type AuthoredStory = Omit<Story, "pages" | "age" | "status"> & {
   age: number[];
@@ -49,8 +50,9 @@ export function applyLibrary(library: AuthoredLibrary): void {
       .map((story) => {
         // The API shortens a book this reader may not open to a preview: one
         // page and questions without answers. Keep the copy already in memory
-        // (bundled, or fetched while a plan was active) so an entitled reader
-        // never loses text mid-session; the paywall still reads entitlements.
+        // (hydrated from the browser cache, or fetched while a plan was active)
+        // so an entitled reader never loses text mid-session; the paywall still
+        // reads entitlements.
         const old = previous.get(story.id);
         if (
           story.locked &&
@@ -64,8 +66,6 @@ export function applyLibrary(library: AuthoredLibrary): void {
   generalQuiz.length = 0;
   generalQuiz.push(...library.generalQuiz);
 }
-
-applyLibrary(bundled as unknown as AuthoredLibrary);
 
 export const storyBySlug = (slug: string | undefined) =>
   stories.find((story) => story.slug === slug);

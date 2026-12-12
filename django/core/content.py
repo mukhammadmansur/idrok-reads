@@ -1,8 +1,10 @@
-"""Bridge between src/content/library.json and the Django content tables.
+"""Bridge between the server-only seed and the Django content tables.
 
-`import_library` seeds the database from the JSON the frontend ships with;
-`export_library` writes the current database back to that same JSON so the
-browser bundle and the server grading catalog stay in sync with admin edits.
+`import_library` seeds the database from `core/seed/library.json`;
+`export_library` writes the current database back to that same file so the
+server grading catalog and a fresh checkout stay in sync with admin edits. The
+seed is never bundled for the browser: the public API is the only source of
+story text.
 
 Both are idempotent and safe to run repeatedly. `story_payload` is the single
 serializer used by the public content API and by the export, so what the

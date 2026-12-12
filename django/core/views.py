@@ -169,13 +169,30 @@ def int_param(request, name, default, lo, hi):
 
 
 def client_ip(request):
-    # Every request reaches Django through Render's (and Vercel's) proxy, so
-    # REMOTE_ADDR is the proxy's IP; the leftmost X-Forwarded-For entry is the
-    # visitor. Direct callers could spoof it to dodge rate buckets, which only
-    # weakens fairness limits, not authentication.
+    """The address a rate-limit bucket belongs to.
+
+    Every request reaches Django through a proxy chain (Render, optionally a
+    CDN/Vercel), so `REMOTE_ADDR` is the nearest proxy. `X-Forwarded-For` is
+    caller-controlled on the left: a client can send any list it likes. The
+    entries our own proxies append — from the right — are the only ones that
+    describe a connection they actually saw, so the bucket key comes from
+    `WBOOKS_TRUSTED_PROXY_HOPS` entries from the end (default: the rightmost).
+    A deployment behind a proxy that overwrites a single header (Cloudflare's
+    `CF-Connecting-IP`) can name it in `WBOOKS_TRUSTED_IP_HEADER`; empty means
+    that header is ignored, because otherwise it is just another claim.
+    """
+    trusted = getattr(settings, "WBOOKS_TRUSTED_IP_HEADER", "")
+    if trusted:
+        value = request.headers.get(trusted)
+        if value and value.strip():
+            return value.strip()
+
     forwarded = request.headers.get("x-forwarded-for")
     if forwarded:
-        return forwarded.split(",")[0].strip() or forwarded
+        parts = [part.strip() for part in forwarded.split(",") if part.strip()]
+        if parts:
+            hops = max(1, int(getattr(settings, "WBOOKS_TRUSTED_PROXY_HOPS", 1)))
+            return parts[-min(hops, len(parts))]
     return request.META.get("REMOTE_ADDR") or "unknown"
 
 
@@ -183,6 +200,60 @@ def content_access(token):
     """The entitlement map the content API should honour for this request."""
     current = store.session(token)
     return store.access_level(current.user) if current else {}
+
+
+# Routes a user whose password was minted by staff may still reach. Everything
+# else waits: the UI already replaces the app with the change-password form,
+# and now a direct API call cannot skip it either.
+APP_PASSWORD_CHANGE_ALLOWED = {
+    ("GET", "/api/session"),
+    ("GET", "/api/auth/options"),
+    ("POST", "/api/auth/login"),
+    ("POST", "/api/auth/register"),
+    ("POST", "/api/auth/google"),
+    ("POST", "/api/auth/logout"),
+    ("POST", "/api/auth/password-change"),
+    ("POST", "/api/auth/password-reset/confirm"),
+}
+STAFF_PASSWORD_CHANGE_ALLOWED = {
+    ("GET", "/api/control/session"),
+    ("POST", "/api/control/password"),
+    ("POST", "/api/control/logout"),
+}
+
+
+def enforce_password_change(token, staff_token, method, full_path):
+    """A temporary password is temporary on the server too.
+
+    The family app and the panel are separate credentials, so each is checked
+    against its own allow-list. A flagged session gets one answer — 403 with
+    `password_change_required` — from every other route, which is exactly what
+    the client-side form pretends is already true.
+    """
+    if token and not full_path.startswith("/api/control/"):
+        current = store.session(token)
+        if (
+            current
+            and current.user.must_change_password
+            and (method, full_path) not in APP_PASSWORD_CHANGE_ALLOWED
+        ):
+            raise ApiError(
+                403,
+                "Avval parolni almashtiring.",
+                "password_change_required",
+            )
+    if staff_token and full_path.startswith("/api/control/"):
+        current = store.session(staff_token, scope=Session.STAFF_SCOPE)
+        if (
+            current
+            and current.user.must_change_password
+            and (method, full_path) not in STAFF_PASSWORD_CHANGE_ALLOWED
+        ):
+            raise ApiError(
+                403,
+                "Avval parolni almashtiring.",
+                "password_change_required",
+            )
 
 
 def dispatch(request, path):
@@ -195,6 +266,8 @@ def dispatch(request, path):
 
     if method == "GET" and full_path == "/api/health":
         return json_response(200, {"ok": True})
+
+    enforce_password_change(token, staff_token, method, full_path)
 
     if method == "GET" and full_path == "/api/auth/options":
         nonce = store.family.google_challenge() if settings.GOOGLE_CLIENT_ID else None

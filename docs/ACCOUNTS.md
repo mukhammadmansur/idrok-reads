@@ -51,7 +51,7 @@ SQLite stores parent email/password hash, optional PIN hash, Google subject link
 
 Registration/login have persistent IP-based limits (10 registrations/hour and 20 login attempts/15 minutes). The server uses the socket address, not an untrusted forwarded IP. Behind one reverse proxy, users therefore share that proxy's rate bucket; configure trusted proxy-aware limiting before a larger public rollout.
 
-`server/catalog.mjs` derives story page counts and quiz answer/option counts from `src/content/library.json`, the same file the browser reads. Editing that one file updates both; a unit test confirms the derivation. Browser answer keys are visible for supportive immediate feedback; quiz secrecy/anti-cheating is not claimed.
+`django/core/catalog.py` derives story page counts and quiz answer/option counts from the server-side tables, with `django/core/seed/library.json` as the seed/fallback. The seed is never shipped to the browser: story text arrives through `/api/content`, filtered by entitlement. Browser answer keys are visible for supportive immediate feedback; quiz secrecy/anti-cheating is not claimed.
 
 ## Event synchronization
 

@@ -1,8 +1,8 @@
 """Django Admin for IdrokReads content management (P2).
 
 Content editors manage stories, pages, quiz questions, news, guides and
-subscription plans here. Saving exports library.json so the browser and the
-grading catalog stay in sync.
+subscription plans here. Saving exports the server-only seed so the
+grading catalog and a fresh checkout stay in sync.
 
 The parent User admin also handles forgotten passwords (no SMTP needed):
 either generate a one-time reset link and send it over Telegram, or set a

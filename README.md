@@ -12,7 +12,7 @@ Live: <https://idrok-reads.vercel.app> (frontend) → `/api/*` → Django on Ren
 | --- | --- | --- |
 | Frontend | `src/` | React 19, Vite 7, TypeScript, CSS Modules, `lucide-react` |
 | API | `django/` | Django 6, SQLite locally / Postgres when `DATABASE_URL` is set |
-| Content | `src/content/library.json` | Seed for `import_library`; the API is the source of truth at runtime |
+| Content | `django/core/seed/library.json` | Server-only seed for `import_library`; never bundled — the API is the only source of story text |
 | Static art | `public/art`, `public/worlds` | WebP/JPEG + `-sm` 480px siblings for `srcset` |
 
 ## Requirements
@@ -28,7 +28,7 @@ npm ci
 python3 -m venv django/.venv
 django/.venv/bin/pip install -r django/requirements.txt
 django/.venv/bin/python django/manage.py migrate
-django/.venv/bin/python django/manage.py import_library   # seed from src/content/library.json
+django/.venv/bin/python django/manage.py import_library   # seed from django/core/seed/library.json
 npm run dev                                                # Vite :5173 + Django :3001
 ```
 
@@ -50,6 +50,8 @@ for the frontend.
 | `GOOGLE_CLIENT_ID` | Enables Google sign-in; unset hides the button |
 | `WBOOKS_COOKIE_SECURE=1` | Secure session cookie (auto on Render) |
 | `WBOOKS_REGISTER_LIMIT`, `WBOOKS_LOGIN_LIMIT`, `WBOOKS_RESET_LIMIT` | Rate limits |
+| `WBOOKS_TRUSTED_PROXY_HOPS` | How many proxies append `X-Forwarded-For` (default `1`; only the rightmost hop is trusted). Set `2` when Vercel rewrites `/api/*` to Render, so both edges are skipped |
+| `WBOOKS_TRUSTED_IP_HEADER` | Optional header a proxy overwrites, e.g. `cf-connecting-ip`; empty means ignore it |
 | `WBOOKS_SITE_URL` | Canonical base for account links |
 
 ## Tests
@@ -57,7 +59,8 @@ for the frontend.
 ```sh
 npm run typecheck
 npm run lint
-npm test                     # Vitest: content, progress, outbox, meta, PWA helpers
+npm test                     # Vitest: content/cache, progress, outbox, meta, PWA, headers
+npm run build && npm run check:bundle   # fails if any story text reached dist/
 django/.venv/bin/python django/manage.py test core
 npm run test:e2e             # Playwright; starts its own API on port 3101
 ```
@@ -73,11 +76,21 @@ of git; `django/db.sqlite3` is ignored.
 - Manual subscription/shop flow: plans and single stories/themes are granted by
   staff after payment via Telegram (`@idrok_admin`); checkout endpoints
   intentionally answer `402 manual_payment`.
-- Staff panel at `/control`: overview, users, requests, books (CRUD +
-  import/export), pricing, audit journal.
-- Paywall enforced by the API: anonymous and unentitled readers receive a
-  preview (cover, blurb, first page, questions without answers). Only a plan,
-  VIP or a purchased story returns the whole book.
+- Staff panel at its own secret path (`/anor-panel-7k3q`), on its own
+  cookie: overview, users, requests, books (CRUD + import/export), pricing,
+  audit journal.
+- Content only from the API: no story text ships in the JS bundle. Anonymous
+  and unentitled readers receive a preview (cover, blurb, first page,
+  questions without answers); a plan, VIP or a purchased story returns the
+  whole book. The last answer the server allowed is cached in `localStorage`,
+  so an already-opened book still opens offline.
+- Server-enforced gates: the parent area (`require_parent`) and the temporary
+  `must_change_password` flag both answer `403` from the API, not just from
+  the UI. Login/panel rate limits key on the proxy-appended
+  `X-Forwarded-For` hop, so a forged prefix cannot reset the bucket.
+- Security headers on both halves: `vercel.json` sets CSP, `X-Frame-Options`,
+  `Referrer-Policy` and `nosniff` for the SPA; `core/middleware.py` does the
+  same for the API and `/admin` (strict `default-src 'none'` for JSON).
 - SEO: per-route `<title>`, description, Open Graph, canonical and `noindex` for
   private areas (`src/app/meta.ts`, `src/app/PageMeta.tsx`).
 - PWA: `public/manifest.webmanifest` + `public/sw.js` cache the shell and static

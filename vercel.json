@@ -27,12 +27,7 @@
     { "source": "/account/register", "destination": "/index.html" },
     { "source": "/profile", "destination": "/index.html" },
     { "source": "/parent", "destination": "/index.html" },
-    { "source": "/parent/login", "destination": "/index.html" },
-    { "source": "/parent/register", "destination": "/index.html" },
-    { "source": "/parent/children", "destination": "/index.html" },
-    { "source": "/parent/shop", "destination": "/index.html" },
-    { "source": "/parent/news", "destination": "/index.html" },
-    { "source": "/parent/settings", "destination": "/index.html" },
+    { "source": "/parent/:tab", "destination": "/index.html" },
     { "source": "/control", "destination": "/index.html" }
   ],
   "trailingSlash": false

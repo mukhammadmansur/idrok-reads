@@ -40,11 +40,26 @@ export const stories: Story[] = [];
 export const generalQuiz: Question[] = [];
 
 export function applyLibrary(library: AuthoredLibrary): void {
+  const previous = new Map(stories.map((story) => [story.id, story]));
   stories.length = 0;
   stories.push(
     ...library.stories
       .filter((story) => story.status === "published")
-      .map(toStory),
+      .map(toStory)
+      .map((story) => {
+        // The API shortens a book this reader may not open to a preview: one
+        // page and questions without answers. Keep the copy already in memory
+        // (bundled, or fetched while a plan was active) so an entitled reader
+        // never loses text mid-session; the paywall still reads entitlements.
+        const old = previous.get(story.id);
+        if (
+          story.locked &&
+          old &&
+          old.pages.length > story.pages.length
+        )
+          return { ...story, pages: old.pages, quiz: old.quiz };
+        return story;
+      }),
   );
   generalQuiz.length = 0;
   generalQuiz.push(...library.generalQuiz);

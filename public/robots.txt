@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /account/
+Disallow: /parent/
+Disallow: /control
+
+Sitemap: https://idrok-reads.vercel.app/sitemap.xml

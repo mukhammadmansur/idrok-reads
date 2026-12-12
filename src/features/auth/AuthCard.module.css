@@ -312,6 +312,13 @@
     padding-bottom: 20px;
   }
 
+  /* On a phone the form comes first: with the fixed bottom nav, the hero
+     pushed the submit button under the bar on a 390x844 screen. The copy
+     still follows the card for anyone who scrolls. */
+  .panel {
+    order: -1;
+  }
+
   .aside {
     gap: 8px;
     text-align: left;

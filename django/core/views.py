@@ -81,8 +81,12 @@ def json_response(status, body, retry_after=None):
     return response
 
 
-def set_session_cookie(response, token):
+def set_session_cookie(response, token, remember=False):
     if token:
+        # The cookie must live exactly as long as the session row, otherwise a
+        # "remember me" login silently stops working when the browser drops the
+        # cookie before the server forgets the session.
+        days = store.remember_days if remember else store.session_days
         response.set_cookie(
             COOKIE_NAME,
             token,
@@ -90,7 +94,7 @@ def set_session_cookie(response, token):
             httponly=True,
             samesite="Lax",
             secure=settings.WBOOKS_COOKIE_SECURE,
-            max_age=store.session_days * 86400,
+            max_age=days * 86400,
         )
     else:
         response.delete_cookie(COOKIE_NAME, path="/api")
@@ -153,6 +157,12 @@ def client_ip(request):
     return request.META.get("REMOTE_ADDR") or "unknown"
 
 
+def content_access(token):
+    """The entitlement map the content API should honour for this request."""
+    current = store.session(token)
+    return store.access_level(current.user) if current else {}
+
+
 def dispatch(request, path):
     method = request.method
     full_path = "/api" + (path or "")
@@ -183,10 +193,15 @@ def dispatch(request, path):
         return json_response(200, {"videos": store.video_overrides(token)})
 
     if method == "GET" and full_path == "/api/content":
-        return json_response(200, content_library.public_library())
+        return json_response(200, content_library.public_library(content_access(token)))
     content_story_match = CONTENT_STORY_RE.fullmatch(full_path)
     if method == "GET" and content_story_match:
-        return json_response(200, content_library.public_story(content_story_match.group(1)))
+        return json_response(
+            200,
+            content_library.public_story(
+                content_story_match.group(1), content_access(token)
+            ),
+        )
 
     if method == "GET" and full_path == "/api/pricing":
         return json_response(200, pricing.public_pricing())
@@ -291,8 +306,9 @@ def dispatch(request, path):
         if body.get("link"):
             return json_response(200, result)
         session_token = result.pop("token")
+        remember = result.pop("remember", False)
         response = json_response(200, result)
-        set_session_cookie(response, session_token)
+        set_session_cookie(response, session_token, remember)
         return response
 
     if method == "POST" and full_path == "/api/parent/unlock":
@@ -412,15 +428,17 @@ def dispatch(request, path):
             else store.login(body, client_ip(request))
         )
         session_token = result.pop("token")
+        remember = result.pop("remember", False)
         response = json_response(200, result)
-        set_session_cookie(response, session_token)
+        set_session_cookie(response, session_token, remember)
         return response
 
     if method == "POST" and full_path == "/api/auth/password-reset/confirm":
         result = store.confirm_password_reset(json_body(request), client_ip(request))
         session_token = result.pop("token")
+        remember = result.pop("remember", False)
         response = json_response(200, result)
-        set_session_cookie(response, session_token)
+        set_session_cookie(response, session_token, remember)
         return response
 
     if method == "POST" and full_path == "/api/auth/logout":

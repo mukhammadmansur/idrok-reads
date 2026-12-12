@@ -118,6 +118,35 @@ describe("loadContent", () => {
     await expect(loadContent()).resolves.toBe("api");
     expect(stories.map((story) => story.id)).toEqual(["api-kitob"]);
   });
+
+  it("keeps the bundled text when the API sends a locked preview", async () => {
+    const bundledPaid = stories.find((story) => story.id === "kitty-bogi")!;
+    const preview = {
+      ...bundledPaid,
+      locked: true,
+      pageCount: bundledPaid.pages.length,
+      pages: bundledPaid.pages.slice(0, 1),
+      quiz: bundledPaid.quiz.map(({ id, prompt, options }) => ({
+        id,
+        prompt,
+        options,
+      })),
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse({ stories: [preview], generalQuiz: [] }),
+      ),
+    );
+    await expect(loadContent()).resolves.toBe("api");
+    const story = stories.find((item) => item.id === "kitty-bogi")!;
+    expect(story.locked).toBe(true);
+    expect(story.pageCount).toBe(bundledPaid.pages.length);
+    // The paywall still gates the book through entitlements, so the reader
+    // keeps the copy already in memory instead of a one-page preview.
+    expect(story.pages).toHaveLength(bundledPaid.pages.length);
+    expect(story.quiz[0].answer).toBe(bundledPaid.quiz[0].answer);
+  });
 });
 
 describe("loadPricing", () => {

@@ -583,7 +583,11 @@ export function LibraryPage() {
                 : record
                   ? Math.min(
                       99,
-                      Math.round(((record.page + 1) / story.pages.length) * 100),
+                      Math.round(
+                        ((record.page + 1) /
+                          (story.pageCount ?? story.pages.length)) *
+                          100,
+                      ),
                     )
                   : 0;
               const locked = isStoryLocked(story, {
@@ -637,7 +641,7 @@ export function LibraryPage() {
                         </p>
                       </Link>
                       <span className={styles.pageMeta}>
-                        {story.pages.length} sahifa · {story.age[0]}–
+                        {story.pageCount ?? story.pages.length} sahifa · {story.age[0]}–
                         {story.age[1]} yosh
                       </span>
                       <Link

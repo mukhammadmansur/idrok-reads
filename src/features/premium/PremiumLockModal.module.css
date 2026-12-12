@@ -136,6 +136,11 @@
   padding: 4rem 1.5rem;
   text-align: center;
   color: #fff;
+  /* The full-page paywall is its own route, so it cannot rely on the shelf's
+     dark card: without this backdrop the yellow heading sat on the light page
+     background at 1.29:1. The gradient matches the modal card (8:1+ with the
+     heading colour). */
+  background: linear-gradient(160deg, #4c2a86, #2b1b52 60%, #241646);
 }
 
 .screen h1 {
@@ -147,7 +152,7 @@
   max-width: 460px;
   margin: 0 0 0.8rem;
   line-height: 1.6;
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.92);
 }
 
 .screen .cta {

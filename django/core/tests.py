@@ -1026,3 +1026,51 @@ class PremiumGatingTests(ApiBase):
             client, "/api/subscribe/checkout", "POST", {"plan": "oilaviy"}
         )
         self.assertEqual(response.status_code, 403)
+
+    def test_anonymous_content_is_a_preview_without_answers(self):
+        response, data = self.request(Client(), "/api/content")
+        self.assertEqual(response.status_code, 200)
+        by_id = {item["id"]: item for item in data["stories"]}
+        paid = by_id["kitty-bogi"]
+        self.assertTrue(paid["locked"])
+        self.assertEqual(len(paid["pages"]), 1)
+        self.assertGreater(paid["pageCount"], 1)
+        self.assertTrue(paid["quiz"])
+        for question in paid["quiz"]:
+            self.assertNotIn("answer", question)
+            self.assertNotIn("explanation", question)
+
+        free = by_id["oy-dosti"]
+        self.assertNotIn("locked", free)
+        self.assertGreater(len(free["pages"]), 1)
+        self.assertTrue(all("answer" in question for question in free["quiz"]))
+
+        response, story = self.request(
+            Client(), f"/api/content/stories/{paid['slug']}"
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(story["pages"]), 1)
+        self.assertNotIn("answer", story["quiz"][0])
+
+    def test_entitled_readers_receive_the_whole_book(self):
+        client = Client()
+        self.register(client)
+        self.grant_plan(client)
+        response, data = self.request(client, "/api/content")
+        paid = {item["id"]: item for item in data["stories"]}["kitty-bogi"]
+        self.assertNotIn("locked", paid)
+        self.assertGreater(len(paid["pages"]), 1)
+        self.assertTrue(all("answer" in question for question in paid["quiz"]))
+
+        bought = Client()
+        self.register(bought, "buyer@example.invalid")
+        user = User.objects.get(email="buyer@example.invalid")
+        now = int(time_module.time() * 1000)
+        Purchase.objects.create(
+            user=user, kind="story", item_key="kitty-bogi", price=19000,
+            provider="test", created_at=now,
+        )
+        response, data = self.request(bought, "/api/content")
+        paid = {item["id"]: item for item in data["stories"]}["kitty-bogi"]
+        self.assertNotIn("locked", paid)
+        self.assertGreater(len(paid["pages"]), 1)

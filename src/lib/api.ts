@@ -379,16 +379,38 @@ export class ApiError extends Error {
     super(message);
   }
 }
+/** One GET may be retried: a sleeping API instance is not a user error. */
+const retryable = (method: string, error: unknown) =>
+  method === "GET" &&
+  error instanceof ApiError &&
+  (error.status === 0 || error.status === 502 || error.status === 503 || error.status === 504);
+
 async function request<T>(
   path: string,
   body?: unknown,
   keepalive = false,
   method?: string,
 ): Promise<T> {
+  const verb = method ?? (body === undefined ? "GET" : "POST");
+  try {
+    return await perform<T>(path, body, keepalive, verb);
+  } catch (error) {
+    if (!retryable(verb, error)) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    return perform<T>(path, body, keepalive, verb);
+  }
+}
+
+async function perform<T>(
+  path: string,
+  body: unknown,
+  keepalive: boolean,
+  method: string,
+): Promise<T> {
   let response: Response;
   try {
     response = await fetch("/api" + path, {
-      method: method ?? (body === undefined ? "GET" : "POST"),
+      method,
       credentials: "same-origin",
       signal: AbortSignal.timeout(15000),
       keepalive,

@@ -15,6 +15,25 @@
   ],
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://idrok-reads.onrender.com/api/:path*" },
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
-  ]
+    { "source": "/", "destination": "/index.html" },
+    { "source": "/library", "destination": "/index.html" },
+    { "source": "/quiz", "destination": "/index.html" },
+    { "source": "/quiz/:id", "destination": "/index.html" },
+    { "source": "/rewards", "destination": "/index.html" },
+    { "source": "/story/:slug", "destination": "/index.html" },
+    { "source": "/read/:slug", "destination": "/index.html" },
+    { "source": "/account", "destination": "/index.html" },
+    { "source": "/account/login", "destination": "/index.html" },
+    { "source": "/account/register", "destination": "/index.html" },
+    { "source": "/profile", "destination": "/index.html" },
+    { "source": "/parent", "destination": "/index.html" },
+    { "source": "/parent/login", "destination": "/index.html" },
+    { "source": "/parent/register", "destination": "/index.html" },
+    { "source": "/parent/children", "destination": "/index.html" },
+    { "source": "/parent/shop", "destination": "/index.html" },
+    { "source": "/parent/news", "destination": "/index.html" },
+    { "source": "/parent/settings", "destination": "/index.html" },
+    { "source": "/control", "destination": "/index.html" }
+  ],
+  "trailingSlash": false
 }

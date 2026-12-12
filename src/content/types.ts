@@ -54,6 +54,10 @@ export interface Story {
   price?: number;
   series?: StorySeries;
   pages: StoryPage[];
+  /** Set by the API when the reader may not open the whole book. */
+  locked?: boolean;
+  /** Real page count for a locked preview (its `pages` holds only page one). */
+  pageCount?: number;
   video?: StoryVideo;
   quiz: Question[];
   status: "published" | "draft";

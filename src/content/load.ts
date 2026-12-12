@@ -8,8 +8,41 @@ import { applyWorldPrices } from "./premium";
  * a page is on screen would re-wrap the reader's text and re-deal the shelf.
  * If the API is missing, slow or malformed, the bundled `library.json` stays
  * in place and the app boots exactly as it did before.
+ *
+ * The API sleeps on a free Render instance, so a cold start can take half a
+ * minute. The skeleton in index.html covers the wait, one retry rides out a
+ * dropped connection, and the timeout is generous enough for a waking server
+ * to answer instead of silently serving stale bundled content.
  */
-const TIMEOUT_MS = 2500;
+const TIMEOUT_MS = 9000;
+const RETRY_DELAY_MS = 700;
+
+const delay = (ms: number) =>
+  new Promise((resolve) => setTimeout(resolve, ms));
+
+async function getJson(path: string): Promise<unknown | null> {
+  try {
+    const response = await fetch(path, {
+      credentials: "same-origin",
+      headers: { Accept: "application/json" },
+      ...(typeof AbortSignal.timeout === "function"
+        ? { signal: AbortSignal.timeout(TIMEOUT_MS) }
+        : {}),
+    });
+    if (!response.ok) return null;
+    return await response.json();
+  } catch {
+    return null;
+  }
+}
+
+/** GET with a single backoff retry; `null` means "keep the bundled copy". */
+async function getJsonWithRetry(path: string): Promise<unknown | null> {
+  const first = await getJson(path);
+  if (first !== null) return first;
+  await delay(RETRY_DELAY_MS);
+  return getJson(path);
+}
 
 function isStory(value: unknown): boolean {
   if (!value || typeof value !== "object") return false;
@@ -37,22 +70,10 @@ function isLibrary(value: unknown): value is AuthoredLibrary {
 }
 
 export async function loadContent(): Promise<"api" | "bundled"> {
-  try {
-    const response = await fetch("/api/content", {
-      credentials: "same-origin",
-      headers: { Accept: "application/json" },
-      ...(typeof AbortSignal.timeout === "function"
-        ? { signal: AbortSignal.timeout(TIMEOUT_MS) }
-        : {}),
-    });
-    if (!response.ok) return "bundled";
-    const data: unknown = await response.json();
-    if (!isLibrary(data)) return "bundled";
-    applyLibrary(data);
-    return "api";
-  } catch {
-    return "bundled";
-  }
+  const data = await getJsonWithRetry("/api/content");
+  if (!isLibrary(data)) return "bundled";
+  applyLibrary(data);
+  return "api";
 }
 
 function isPricing(value: unknown): boolean {
@@ -77,22 +98,10 @@ function isPricing(value: unknown): boolean {
  * must not flip a lock open or shut while the parent is looking at it.
  */
 export async function loadPricing(): Promise<boolean> {
-  try {
-    const response = await fetch("/api/pricing", {
-      credentials: "same-origin",
-      headers: { Accept: "application/json" },
-      ...(typeof AbortSignal.timeout === "function"
-        ? { signal: AbortSignal.timeout(TIMEOUT_MS) }
-        : {}),
-    });
-    if (!response.ok) return false;
-    const data: unknown = await response.json();
-    if (!isPricing(data)) return false;
-    applyWorldPrices(
-      (data as { themes: { id: string; price: number }[] }).themes,
-    );
-    return true;
-  } catch {
-    return false;
-  }
+  const data = await getJsonWithRetry("/api/pricing");
+  if (!isPricing(data)) return false;
+  applyWorldPrices(
+    (data as { themes: { id: string; price: number }[] }).themes,
+  );
+  return true;
 }

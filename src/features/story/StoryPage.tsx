@@ -107,7 +107,7 @@ export function StoryPage() {
           <div className={styles.meta}>
             <span>
               <BookOpen size={17} />
-              {story.pages.length} sahifa
+              {story.pageCount ?? story.pages.length} sahifa
             </span>
             <span>
               <Users size={17} />

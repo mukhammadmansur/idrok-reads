@@ -109,8 +109,36 @@ def import_library() -> dict:
     return {"stories": stories, "pages": pages, "questions": questions}
 
 
-def story_payload(story: Story) -> dict:
-    """A story in the exact shape the frontend consumes (library.json entry)."""
+def story_locked(story: Story, access: dict | None) -> bool:
+    """Whether this visitor may read the whole book.
+
+    `access` is `store.access_level()` for the current session, or an empty
+    dict for anonymous readers. A premium plan opens premium books, VIP opens
+    everything, and a one-off purchase opens that single story.
+    """
+    if not story.premium and not story.price:
+        return False
+    access = access or {}
+    if access.get("vip"):
+        return False
+    if story.story_id in access.get("stories", ()):
+        return False
+    if story.premium:
+        return not access.get("premium")
+    return True
+
+
+def story_payload(story: Story, access: dict | None = None) -> dict:
+    """A story in the exact shape the frontend consumes (library.json entry).
+
+    Without `access` the payload is the full book; that is what the export
+    writes and what the staff editor receives. The public API always passes
+    the reader's access level, so a locked book leaves the server as a honest
+    preview: cover, blurb, the first page and the questions without their
+    answers. Locked quiz answers must never reach a browser that cannot open
+    the quiz anyway (the client gates it behind finishing the story).
+    """
+    locked = access is not None and story_locked(story, access)
     entry = {
         "id": story.story_id,
         "slug": story.slug,
@@ -133,21 +161,38 @@ def story_payload(story: Story) -> dict:
             "poster": story.video_poster,
             "source": story.video_source or "library",
         }
-    entry["quiz"] = [
-        {
-            "id": q.qid,
-            "prompt": q.prompt,
-            "options": q.options,
-            "answer": q.answer,
-            "explanation": q.explanation,
-        }
-        for q in story.questions.filter(is_general=False).order_by("order", "qid")
-    ]
+    questions = story.questions.filter(is_general=False).order_by("order", "qid")
+    if locked:
+        entry["locked"] = True
+        entry["quiz"] = [
+            {"id": q.qid, "prompt": q.prompt, "options": q.options}
+            for q in questions
+        ]
+    else:
+        entry["quiz"] = [
+            {
+                "id": q.qid,
+                "prompt": q.prompt,
+                "options": q.options,
+                "answer": q.answer,
+                "explanation": q.explanation,
+            }
+            for q in questions
+        ]
     entry["status"] = story.status
-    entry["pages"] = [
-        {"text": p.text, "image": p.image, "alt": p.alt}
-        for p in story.pages.order_by("order")
-    ]
+    pages = story.pages.order_by("order")
+    if locked:
+        first = pages.first()
+        entry["pages"] = (
+            [{"text": first.text, "image": first.image, "alt": first.alt}]
+            if first
+            else []
+        )
+        entry["pageCount"] = pages.count()
+    else:
+        entry["pages"] = [
+            {"text": p.text, "image": p.image, "alt": p.alt} for p in pages
+        ]
     if story.price:
         entry["price"] = story.price
     if story.series:
@@ -177,19 +222,23 @@ def published_stories():
     )
 
 
-def public_library() -> dict:
-    """Everything the browser needs to render the shelf, reader and quizzes."""
+def public_library(access: dict | None = None) -> dict:
+    """Everything the browser needs to render the shelf, reader and quizzes.
+
+    `access` is the reader's entitlement map (`{}` for anonymous). Locked
+    books are shortened to their preview in `story_payload`.
+    """
     return {
-        "stories": [story_payload(story) for story in published_stories()],
+        "stories": [story_payload(story, access) for story in published_stories()],
         "generalQuiz": general_quiz_payload(),
     }
 
 
-def public_story(slug: str) -> dict:
+def public_story(slug: str, access: dict | None = None) -> dict:
     story = published_stories().filter(slug=slug).first()
     if not story:
         raise ApiError(404, "Kitob topilmadi.", "not_found")
-    return story_payload(story)
+    return story_payload(story, access)
 
 
 def _story_to_json(story: Story, preserved_series: dict | None = None) -> dict:

@@ -351,7 +351,9 @@ class Store:
         )
         User.objects.filter(pk=user.pk).update(last_login_at=now_dt())
         self.family.unlock_session(token)
-        return {**self.session_view(token), "token": token}
+        # `remember` travels back to the view so the cookie's lifetime matches
+        # the session row (7 days, or 30 when "Meni eslab qol" was ticked).
+        return {**self.session_view(token), "token": token, "remember": remember}
 
     # -- auth -----------------------------------------------------------------
 

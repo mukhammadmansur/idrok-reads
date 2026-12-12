@@ -13,10 +13,65 @@
     />
     <title>IdrokReads — Hikoyalar olami</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      /* Shown until the first render. The API may be waking up, and an empty
+         white page reads as "broken" on a demo. React replaces this node. */
+      .boot {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        gap: 14px;
+        padding: 24px;
+        background: #fbf7ee;
+        color: #214d3d;
+        font-family: "Segoe UI", system-ui, sans-serif;
+        text-align: center;
+      }
+      .boot-mark {
+        width: 56px;
+        height: 56px;
+        margin: 0 auto;
+        border-radius: 16px;
+        background: linear-gradient(160deg, #2f6b56, #214d3d);
+        box-shadow: 0 10px 24px rgba(33, 77, 61, 0.28);
+        animation: boot-pulse 1.4s ease-in-out infinite;
+      }
+      .boot-title {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 700;
+      }
+      .boot-line {
+        height: 10px;
+        border-radius: 999px;
+        background: #e6dfd0;
+        animation: boot-shimmer 1.4s ease-in-out infinite;
+      }
+      .boot-line:nth-of-type(1) { width: 180px; }
+      .boot-line:nth-of-type(2) { width: 140px; animation-delay: 0.15s; }
+      @keyframes boot-pulse {
+        50% { transform: scale(0.94); }
+      }
+      @keyframes boot-shimmer {
+        50% { opacity: 0.45; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-mark,
+        .boot-line { animation: none; }
+      }
+    </style>
   </head>
   <body>
     <div class="ambient-background" aria-hidden="true"></div>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot" role="status" aria-live="polite">
+        <div class="boot-mark" aria-hidden="true"></div>
+        <p class="boot-title">IdrokReads yuklanmoqda…</p>
+        <div class="boot-line" aria-hidden="true"></div>
+        <div class="boot-line" aria-hidden="true"></div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

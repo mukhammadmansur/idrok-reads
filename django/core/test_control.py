@@ -108,11 +108,21 @@ class PhoneAuthTests(ControlBase):
         self.assertEqual(data["error"], "Telefon yoki parol noto‘g‘ri.")
 
         normal = Client()
-        self.request(normal, "/api/auth/login", "POST", {"phone": PHONE, "password": PASSWORD})
+        normal_response, _ = self.request(
+            normal, "/api/auth/login", "POST", {"phone": PHONE, "password": PASSWORD}
+        )
         remembered = Client()
-        self.request(
+        remembered_response, _ = self.request(
             remembered, "/api/auth/login", "POST",
             {"phone": PHONE, "password": PASSWORD, "remember": True},
+        )
+        # The cookie's own lifetime must match the session row; otherwise
+        # "Meni eslab qol" stops working when the browser drops the cookie.
+        self.assertEqual(
+            normal_response.cookies["wbooks_session"]["max-age"], 7 * 86400
+        )
+        self.assertEqual(
+            remembered_response.cookies["wbooks_session"]["max-age"], 30 * 86400
         )
         now = int(time_module.time() * 1000)
         normal_exp = Session.objects.get(

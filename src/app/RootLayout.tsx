@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect } from "react";
+import { Suspense, useEffect, useLayoutEffect } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { RefreshCw } from "lucide-react";
 import { Button } from "../design-system/Button";
@@ -9,6 +9,8 @@ import { WorldStage } from "../features/theme/WorldStage";
 import { ForcePasswordChange } from "../features/auth/ForcePasswordChange";
 import { setParentSessionUnlocked } from "../features/parent/ParentalGateModal";
 import { LoadingScreen } from "./LoadingScreen";
+import { PageMeta } from "./PageMeta";
+import { UpdateBanner } from "./UpdateBanner";
 import styles from "./RootLayout.module.css";
 
 export function RootLayout() {
@@ -92,10 +94,14 @@ export function RootLayout() {
 
   return (
     <>
+      <PageMeta />
       <WorldStage />
-      <div key={location.pathname} className={styles.routeView}>
-        <Outlet />
-      </div>
+      <Suspense fallback={<LoadingScreen title="Sahifa ochilmoqda…" />}>
+        <div key={location.pathname} className={styles.routeView}>
+          <Outlet />
+        </div>
+      </Suspense>
+      <UpdateBanner />
     </>
   );
 }

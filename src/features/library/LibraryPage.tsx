@@ -19,6 +19,7 @@ import {
 import { Link, useSearchParams } from "react-router-dom";
 import { personalize, stories } from "../../content";
 import type { Story } from "../../content/types";
+import { imageSrcSet, smallImage } from "../../content/images";
 import { isStoryLocked } from "../../content/premium";
 import { useProgress } from "../../lib/context";
 import { PremiumLockModal } from "../premium/PremiumLockModal";
@@ -476,7 +477,14 @@ export function LibraryPage() {
                         >
                           <h3 className={styles.pageBookTitle}>{entry.name}</h3>
                           <span className={styles.pageArt}>
-                            <img src={nextPart.cover} alt="" loading="lazy" />
+                            <img
+                              src={smallImage(nextPart.cover)}
+                              srcSet={imageSrcSet(nextPart.cover)}
+                              sizes="(max-width: 640px) 42vw, 220px"
+                              alt=""
+                              loading="lazy"
+                              decoding="async"
+                            />
                           </span>
                         </Link>
                         <span className={styles.partsKicker}>Qismlar</span>
@@ -530,6 +538,7 @@ export function LibraryPage() {
                           <ShimmerImage
                             src={nextPart.cover}
                             alt={`${entry.name} muqovasi`}
+                            sizes="(max-width: 640px) 42vw, 240px"
                             imgClassName={styles.coverImage}
                             frameClassName={styles.coverShimmer}
                             eager
@@ -634,7 +643,14 @@ export function LibraryPage() {
                       >
                         <h3 className={styles.pageBookTitle}>{story.title}</h3>
                         <span className={styles.pageArt}>
-                          <img src={story.cover} alt="" loading="lazy" />
+                          <img
+                            src={smallImage(story.cover)}
+                            srcSet={imageSrcSet(story.cover)}
+                            sizes="(max-width: 640px) 42vw, 220px"
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                          />
                         </span>
                         <p className={styles.pageText}>
                           {personalize(story.description, child?.name)}
@@ -677,6 +693,7 @@ export function LibraryPage() {
                         <ShimmerImage
                           src={story.cover}
                           alt={`${story.title} muqovasi`}
+                          sizes="(max-width: 640px) 42vw, 240px"
                           imgClassName={styles.coverImage}
                           frameClassName={styles.coverShimmer}
                           eager

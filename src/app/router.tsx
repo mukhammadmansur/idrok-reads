@@ -1,29 +1,72 @@
+import { Suspense, lazy } from "react";
 import { createBrowserRouter, Link, Navigate } from "react-router-dom";
 import { ChildLayout } from "./layouts/ChildLayout";
 import { RootLayout } from "./RootLayout";
 import { RequireProfile } from "./RequireProfile";
 import { NotFoundPage } from "./NotFoundPage";
 import { HomePage } from "../features/home/HomePage";
-import { LibraryPage } from "../features/library/LibraryPage";
-import { StoryPage } from "../features/story/StoryPage";
-import { ReaderPage } from "../features/reader/ReaderPage";
-import { QuizLibraryPage } from "../features/quiz/QuizLibraryPage";
-import { QuizPage } from "../features/quiz/QuizPage";
-import { RewardsPage } from "../features/rewards/RewardsPage";
-import { AccountPage } from "../features/account/AccountPage";
-import { MyProfilePage } from "../features/profile/MyProfilePage";
-import { ParentLayout } from "../features/parent/ParentLayout";
-import { ParentGate } from "../features/parent/ParentGate";
-import { ParentDashboard } from "../features/parent/ParentDashboard";
-import { ParentChildrenTab } from "../features/parent/ParentChildrenTab";
-import { ParentShopTab } from "../features/parent/ParentShopTab";
-import { ParentNewsTab } from "../features/parent/ParentNewsTab";
-import { ParentSettingsTab } from "../features/parent/ParentSettingsTab";
-import { ParentLogin } from "../features/parent/ParentLogin";
-import { AdminLayout } from "../features/control/AdminLayout";
 import { ADMIN_PATH } from "../features/control/adminPath";
+import { LoadingScreen } from "./LoadingScreen";
 import { buttonClass } from "../design-system/Button";
 import styles from "./RouteError.module.css";
+
+/**
+ * Everything past the home screen is split into its own chunk. The shelf is
+ * the first thing a visitor sees, so it stays in the entry bundle; the reader,
+ * quiz, parent panel and staff control panel only download when opened. The
+ * fallback lives in RootLayout's Suspense boundary.
+ */
+const LibraryPage = lazy(() =>
+  import("../features/library/LibraryPage").then((m) => ({ default: m.LibraryPage })),
+);
+const StoryPage = lazy(() =>
+  import("../features/story/StoryPage").then((m) => ({ default: m.StoryPage })),
+);
+const ReaderPage = lazy(() =>
+  import("../features/reader/ReaderPage").then((m) => ({ default: m.ReaderPage })),
+);
+const QuizLibraryPage = lazy(() =>
+  import("../features/quiz/QuizLibraryPage").then((m) => ({ default: m.QuizLibraryPage })),
+);
+const QuizPage = lazy(() =>
+  import("../features/quiz/QuizPage").then((m) => ({ default: m.QuizPage })),
+);
+const RewardsPage = lazy(() =>
+  import("../features/rewards/RewardsPage").then((m) => ({ default: m.RewardsPage })),
+);
+const AccountPage = lazy(() =>
+  import("../features/account/AccountPage").then((m) => ({ default: m.AccountPage })),
+);
+const MyProfilePage = lazy(() =>
+  import("../features/profile/MyProfilePage").then((m) => ({ default: m.MyProfilePage })),
+);
+const ParentLayout = lazy(() =>
+  import("../features/parent/ParentLayout").then((m) => ({ default: m.ParentLayout })),
+);
+const ParentGate = lazy(() =>
+  import("../features/parent/ParentGate").then((m) => ({ default: m.ParentGate })),
+);
+const ParentDashboard = lazy(() =>
+  import("../features/parent/ParentDashboard").then((m) => ({ default: m.ParentDashboard })),
+);
+const ParentChildrenTab = lazy(() =>
+  import("../features/parent/ParentChildrenTab").then((m) => ({ default: m.ParentChildrenTab })),
+);
+const ParentShopTab = lazy(() =>
+  import("../features/parent/ParentShopTab").then((m) => ({ default: m.ParentShopTab })),
+);
+const ParentNewsTab = lazy(() =>
+  import("../features/parent/ParentNewsTab").then((m) => ({ default: m.ParentNewsTab })),
+);
+const ParentSettingsTab = lazy(() =>
+  import("../features/parent/ParentSettingsTab").then((m) => ({ default: m.ParentSettingsTab })),
+);
+const ParentLogin = lazy(() =>
+  import("../features/parent/ParentLogin").then((m) => ({ default: m.ParentLogin })),
+);
+const AdminLayout = lazy(() =>
+  import("../features/control/AdminLayout").then((m) => ({ default: m.AdminLayout })),
+);
 
 function RouteError() {
   return (
@@ -123,6 +166,10 @@ export const router = createBrowserRouter([
     // way in — nothing in the public UI links here, and the former `/control`
     // path is deliberately absent so it lands on the 404 above like any typo.
     path: ADMIN_PATH,
-    element: <AdminLayout />,
+    element: (
+      <Suspense fallback={<LoadingScreen title="Panel ochilmoqda…" />}>
+        <AdminLayout />
+      </Suspense>
+    ),
   },
 ]);

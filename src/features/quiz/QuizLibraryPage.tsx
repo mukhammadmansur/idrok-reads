@@ -114,6 +114,7 @@ export function QuizLibraryPage() {
                   <ShimmerImage
                     src={story.cover}
                     alt=""
+                    sizes="(max-width: 640px) 45vw, 240px"
                     imgClassName={styles.cardArt}
                     frameClassName={styles.cardShimmer}
                   />

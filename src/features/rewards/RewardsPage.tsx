@@ -189,6 +189,7 @@ export function RewardsPage() {
                 <div className={styles.badgeTop}>
                   <ShimmerImage
                     src={story.cover}
+                    sizes="180px"
                     alt=""
                     frameClassName={styles.badgeShimmer}
                     loadedOpacity={0.9}

@@ -60,6 +60,7 @@ function Artwork({ page, storyId }: { page: StoryPage; storyId: string }) {
         <span className={styles.sceneHalo} aria-hidden="true" />
         <ShimmerImage
           src={page.image}
+          sizes="(max-width: 800px) 92vw, 720px"
           alt={page.alt}
           imgClassName={styles.sceneImage}
           frameClassName={styles.sceneShimmer}

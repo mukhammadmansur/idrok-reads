@@ -12,6 +12,7 @@ import { useState } from "react";
 import { buttonClass } from "../../design-system/Button";
 import { ShimmerImage } from "../../design-system/ShimmerImage";
 import { personalize, stories, storyBySlug } from "../../content";
+import { imageSrcSet, smallImage } from "../../content/images";
 import { isStoryLocked } from "../../content/premium";
 import { useProgress } from "../../lib/context";
 import { PremiumLockModal } from "../premium/PremiumLockModal";
@@ -74,6 +75,7 @@ export function StoryPage() {
                 <ShimmerImage
                   src={story.cover}
                   alt={`${story.title} muqovasi`}
+                  sizes="(max-width: 700px) 70vw, 320px"
                   imgClassName={styles.cover}
                   eager
                 />
@@ -174,9 +176,12 @@ export function StoryPage() {
                   >
                     <span className={styles.shelfCover}>
                       <img
-                        src={part.cover}
+                        src={smallImage(part.cover)}
+                        srcSet={imageSrcSet(part.cover)}
+                        sizes="96px"
                         alt={`${part.title} muqovasi`}
                         loading="lazy"
+                        decoding="async"
                       />
                       <span className={styles.shelfNum}>
                         {progress.reading[part.id]?.completedAt ? (

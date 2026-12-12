@@ -134,6 +134,7 @@ export function HomePage() {
             <ShimmerImage
               src={inProgressStory.cover}
               alt=""
+              sizes="130px"
               imgClassName={styles.continueCover}
             />
             <div className={styles.continueBody}>
@@ -174,6 +175,7 @@ export function HomePage() {
             <ShimmerImage
               src={featuredStory.cover}
               alt={featuredStory.title}
+              sizes="(max-width: 700px) 92vw, 520px"
               imgClassName={styles.heroArt}
               frameClassName={styles.heroShimmer}
             />
@@ -218,6 +220,7 @@ export function HomePage() {
                   <ShimmerImage
                     src={story.cover}
                     alt={story.title}
+                    sizes="220px"
                     imgClassName={styles.shelfCover}
                   />
                   <span className={styles.shelfCardTitle}>{story.title}</span>

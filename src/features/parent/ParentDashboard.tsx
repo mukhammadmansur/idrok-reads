@@ -734,6 +734,7 @@ export function ParentDashboard() {
                   <article key={story.id} className={styles.bookRow}>
                     <ShimmerImage
                       src={story.cover}
+                      sizes="72px"
                       alt=""
                       frameClassName={styles.bookShimmer}
                     />

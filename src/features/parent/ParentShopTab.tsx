@@ -544,6 +544,7 @@ export function ParentShopTab() {
                   <article key={story.id} className={styles.itemCard}>
                     <ShimmerImage
                       src={story.cover}
+                      sizes="150px"
                       alt={`${story.title} muqovasi`}
                       imgClassName={styles.itemCover}
                     />

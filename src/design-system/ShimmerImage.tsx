@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { imageSrcSet } from "../content/images";
 import styles from "./ShimmerImage.module.css";
 
 /**
@@ -14,6 +15,7 @@ export function ShimmerImage({
   eager = false,
   draggable = false,
   loadedOpacity,
+  sizes,
   onLoad,
 }: {
   src: string;
@@ -24,6 +26,8 @@ export function ShimmerImage({
   draggable?: boolean;
   /** Opacity to settle at once loaded (defaults to 1). */
   loadedOpacity?: number;
+  /** CSS width hint for the 480/1100 srcset; omit for fixed-size covers. */
+  sizes?: string;
   /** Reports the natural size once the bytes arrive. */
   onLoad?: (size: { naturalWidth: number; naturalHeight: number }) => void;
 }) {
@@ -33,6 +37,8 @@ export function ShimmerImage({
     <span className={`${styles.frame} ${frameClassName ?? ""}`}>
       <img
         src={fallback ? src.replace(/\.webp$/, ".jpg") : src}
+        srcSet={fallback ? undefined : imageSrcSet(src)}
+        sizes={fallback ? undefined : sizes}
         alt={alt}
         draggable={draggable}
         decoding="async"

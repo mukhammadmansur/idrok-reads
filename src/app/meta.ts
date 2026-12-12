@@ -29,8 +29,8 @@ const STATIC: Record<string, { title: string; description?: string; noindex?: bo
       "Har bir hikoyadan keyin qiziqarli savollar: o‘qilganini mustahkamlaymiz va yulduz yig‘amiz.",
   },
   "/rewards": {
-    title: "Yutuqlarim — IdrokReads",
-    description: "Yulduzlar, nishonlar va o‘qish seriyalari — bolangizning butun sayohati.",
+    title: "Mening olamim — IdrokReads",
+    description: "O‘qilgan kitoblar javoni, kitobxonlik bosqichlari va sevimli hikoyalarga qaytish.",
   },
   "/account": { title: "Akkaunt — IdrokReads", noindex: true },
   "/account/login": { title: "Kirish — IdrokReads", noindex: true },

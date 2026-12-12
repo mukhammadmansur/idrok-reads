@@ -4,7 +4,6 @@ import {
   BookOpen,
   Gem,
   Home,
-  Medal,
   MessageCircleQuestion,
   Palette,
   ShieldCheck,
@@ -19,12 +18,11 @@ import { themeById } from "../../content";
 import { useProgress } from "../../lib/context";
 import styles from "./ChildLayout.module.css";
 
-// 4 PRIMARY NAV ITEMS for Child World
+// Three primary destinations; the personal shelf lives on Home.
 const navItems = [
   { to: "/", label: "Bosh sahifa", icon: Home, end: true },
   { to: "/library", label: "Kutubxona", icon: BookOpen },
   { to: "/quiz", label: "Savol-javob", icon: MessageCircleQuestion },
-  { to: "/rewards", label: "Yutuqlarim", icon: Medal },
 ];
 
 function navClass({ isActive }: { isActive: boolean }) {
@@ -120,7 +118,7 @@ export function ChildLayout() {
         </Link>
         <p className={styles.brandNote}>Kichik kitobxonlar olami</p>
 
-        {/* ONLY 3 ITEMS */}
+        {/* PRIMARY DESTINATIONS */}
         <nav className={styles.sideNav} aria-label="Asosiy menyu">
           {navigation(21)}
         </nav>
@@ -238,7 +236,7 @@ export function ChildLayout() {
           </footer>
         )}
 
-        {/* MOBILE BOTTOM NAV - 4 ITEMS */}
+        {/* Three primary items plus profile */}
         <nav className={styles.bottomNav} aria-label="Asosiy menyu">
           {navigation(24)}
           <Link

@@ -621,10 +621,6 @@
   }
 }
 
-.bookOpen:not(.bookLocked) .giftWrap {
-  opacity: 0;
-}
-
 @keyframes tagSway {
   0%,
   100% {
@@ -777,11 +773,6 @@
 }
 
 /* Muqova ochilishi — faqat yon qirra chap o‘q atrofida 90° ga buriladi. */
-.bookOpen .bookCover {
-  transform: rotateY(-82deg);
-  pointer-events: none;
-}
-
 @media (hover: hover) {
   .bookCard:hover .bookCover,
   .bookCard:focus-within .bookCover {
@@ -852,25 +843,19 @@
   width: 100%;
 }
 
-.spreadClose {
-  position: absolute;
-  z-index: 20;
-  top: 6px;
-  right: 7px;
+.touchDetails {
   display: none;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border: none;
-  border-radius: 50%;
-  background: rgba(90, 66, 34, 0.14);
-  color: #6b573b;
-  cursor: pointer;
 }
 
 @media (hover: none) {
-  .bookOpen .spreadClose {
-    display: grid;
+  .touchDetails {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    color: var(--accent);
+    font-weight: 700;
+    text-underline-offset: 4px;
   }
 }
 

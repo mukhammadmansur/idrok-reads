@@ -1,47 +1,79 @@
-import { useEffect, useMemo } from "react";
-import { Link } from "react-router-dom";
 import {
   ArrowRight,
-  Film,
-  Flame,
-  HelpCircle,
-  Play,
+  BookOpen,
+  Check,
+  Medal,
+  MessageCircleQuestion,
   Sparkles,
-  Target,
-  Trophy,
+  Cat,
+  CloudSun,
+  Compass,
+  Moon,
+  Shield,
+  Sun,
+  Waves,
 } from "lucide-react";
-import { stories } from "../../content/stories";
-import type { Story } from "../../content/types";
-import { storyVideo } from "../../content/videos";
-import { useProgress } from "../../lib/context";
-import { getChildAge } from "../../lib/childPrefs";
-import { Avatar } from "../../design-system/Avatar";
+import { type CSSProperties, useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { buttonClass } from "../../design-system/Button";
+import { PageIntro } from "../../design-system/PageIntro";
 import { ProgressBar } from "../../design-system/ProgressBar";
+import { Sheet } from "../../design-system/Sheet";
 import { ShimmerImage } from "../../design-system/ShimmerImage";
-import { AhaMomentBanner } from "../onboarding/AhaMomentBanner";
-import { WorldCritter } from "../theme/WorldCritter";
+import { stories } from "../../content";
+import { smallImage } from "../../content/images";
+import { isStoryLocked } from "../../content/premium";
 import { rememberBackOrigin } from "../../lib/backNav";
-import { shuffle } from "../../lib/shuffle";
+import { useProgress } from "../../lib/context";
+import { PremiumLockModal } from "../premium/PremiumLockModal";
+import {
+  readingJourney,
+  READING_LEVELS,
+  shelfBooks,
+  shelfLayout,
+} from "../rewards/readingJourney";
+import { getChildAge } from "../../lib/childPrefs";
 import styles from "./HomePage.module.css";
 
+function StoryEmblem({ id }: { id: string }) {
+  const Icon = id.includes("oy-")
+    ? Moon
+    : id.includes("bulut")
+      ? CloudSun
+      : id.includes("dengiz")
+        ? Waves
+        : id.includes("temur")
+          ? Shield
+          : id.includes("kitty")
+            ? Cat
+            : id.includes("quyon")
+              ? Sun
+              : /qaroqchi|pirate|xazina|qoya/.test(id)
+                ? Compass
+                : Sparkles;
+  return <Icon size={19} />;
+}
+
 export function HomePage() {
-  const { user, children: profileList, selectedChildId, progress } = useProgress();
-
-  useEffect(() => {
-    rememberBackOrigin("home");
-  }, []);
-
-  const child = profileList.find((p) => p.id === selectedChildId);
-  const childName = child?.name || "Kitobxon";
-  const childAvatar = child?.avatar || "lion";
-  const world = progress.theme === "classic" ? null : progress.theme;
-
-  // Tanlanish va javon har yangi ochilishda qayta taxlanadi; yosh va
-  // o‘qilmaganlik mezonlari ustunlik qilaveradi, tartib esa takrorlanmaydi.
-  const shelved = useMemo(() => shuffle(stories), []);
-
-  // In-progress story
-  const inProgressStory = stories
+  const {
+    progress,
+    children: profiles,
+    selectedChildId,
+    premium,
+    vip,
+    ownedStories,
+  } = useProgress();
+  const [params, setParams] = useSearchParams();
+  const [lockedTitle, setLockedTitle] = useState<string | null>(null);
+  const child = profiles.find((profile) => profile.id === selectedChildId);
+  const books = shelfBooks(stories, progress.reading);
+  const count = books.length;
+  const catalogCount = new Set(stories.map((story) => story.id)).size;
+  const journey = readingJourney(count, catalogCount);
+  const selected = books.find((story) => story.id === params.get("book"));
+  const goal = journey.nextAvailable;
+  const layout = shelfLayout(count);
+  const unfinished = stories
     .filter(
       (story) =>
         progress.reading[story.id] && !progress.reading[story.id].completedAt,
@@ -51,213 +83,363 @@ export function HomePage() {
         Date.parse(progress.reading[b.id].startedAt) -
         Date.parse(progress.reading[a.id].startedAt),
     )[0];
-
-  // Stats
-  const completedCount = stories.filter(
-    (story) => progress.reading[story.id]?.completedAt,
-  ).length;
-  const badgesCount = completedCount;
-
-  // Featured spotlight story (first non-completed story or first story)
-  const featuredStory =
-    shelved.find((s) => !progress.reading[s.id]?.completedAt) || shelved[0];
-
-  // "For you" shelf: age-matched, unread stories first (3-4 covers).
-  const ageGroup = getChildAge(child?.id);
-  const ageRange = ageGroup ? ageGroup.split("-").map(Number) : null;
-  const matchesAge = (story: Story) =>
-    !ageRange || (story.age[0] <= ageRange[1] && story.age[1] >= ageRange[0]);
-  const shelfBooks = shelved
-    .filter((story) => story.id !== featuredStory?.id)
+  const ageRange = getChildAge(child?.id)?.split("-").map(Number);
+  const recommendations = stories
+    .filter(
+      (story) =>
+        !progress.reading[story.id]?.completedAt && story.id !== unfinished?.id,
+    )
     .sort((a, b) => {
-      const rank = (story: Story) =>
-        (matchesAge(story) ? 2 : 0) +
-        (progress.reading[story.id]?.completedAt ? 0 : 1);
-      return rank(b) - rank(a);
+      const score = (story: typeof a) =>
+        (ageRange && story.age[0] <= ageRange[1] && story.age[1] >= ageRange[0]
+          ? 2
+          : 0) + (isStoryLocked(story, { premium, vip, ownedStories }) ? 0 : 1);
+      return score(b) - score(a);
     })
-    .slice(0, 4);
+    .slice(0, 3);
+
+  useEffect(() => {
+    rememberBackOrigin("world");
+  }, []);
+
+  const selectBook = (id?: string) => {
+    const next = new URLSearchParams(params);
+    if (id) next.set("book", id);
+    else next.delete("book");
+    setParams(next, { replace: true });
+  };
 
   return (
     <div className={styles.page}>
-      {/* 1. GREETING HEADER */}
-      <header className={styles.greetingWrap}>
-        <div className={styles.greetingLeft}>
-          <Avatar avatar={childAvatar} size={58} />
-          <div className={styles.greetingText}>
-            <h1>Salom, {childName}!</h1>
-            <p>
-              {world
-                ? "Bugun qaysi olamga sayohat qilamiz?"
-                : "Bugun qaysi hikoyani kashf qilamiz?"}
-            </p>
-          </div>
-          {world && (
-            <WorldCritter
-              world={world}
-              variant="inline"
-              className={styles.greetingBuddy}
-            />
-          )}
-        </div>
-
-        <div className={styles.statsRow}>
-          <span className={styles.statBadge}>
-            <Sparkles size={15} style={{ color: "#d97706" }} />
-            {completedCount} ta tugatilgan
-          </span>
-          <span className={styles.statBadge}>
-            <Trophy size={15} style={{ color: "#2563eb" }} />
-            {badgesCount} ta nishon
-          </span>
-        </div>
-      </header>
-
-      {/* Post-story Aha-moment prompt for unauthenticated families */}
-      {!user && completedCount > 0 && (
-        <AhaMomentBanner childName={childName} />
-      )}
-
-      {/* 2. CONTINUE READING (IF ACTIVE) */}
-      {inProgressStory && (
-        <section className={styles.continueSection} aria-label="O‘qishni davom ettirish">
-          <div className={styles.shelfHeader}>
-            <h2 className={styles.shelfTitle}>
-              <Flame size={20} style={{ color: "var(--warm)" }} />
-              O‘qishni davom ettiramiz!
-            </h2>
-          </div>
-
-          <Link
-            to={`/read/${inProgressStory.slug}`}
-            className={styles.continueCard}
-          >
-            <ShimmerImage
-              src={inProgressStory.cover}
-              alt=""
-              sizes="130px"
-              imgClassName={styles.continueCover}
-            />
-            <div className={styles.continueBody}>
-              <span className={styles.continueEyebrow}>QAYTIB KELGANING BILAN!</span>
-              <h3 className={styles.continueTitle}>{inProgressStory.title}</h3>
-              {storyVideo(inProgressStory) && (
-                <span className={styles.videoBadge}>
-                  <Film size={11} />
-                  Oxirida multfilm sovg‘a
-                </span>
-              )}
-              <div className={styles.continueProgressWrap}>
-                <ProgressBar
-                  value={progress.reading[inProgressStory.id].page + 1}
-                  max={inProgressStory.pages.length}
-                  label={`${inProgressStory.title} jarayoni`}
-                />
-              </div>
-            </div>
-            <span className={styles.continueActionBtn}>
-              Davom ettirish <ArrowRight size={17} />
+      <PageIntro
+        eyebrow="SENING KICHIK KUTUBXONANG"
+        title={`Salom, ${child?.name ?? "Kitobxon"}!`}
+        description={"Har bir kitob — sen kashf qilgan yangi olam."}
+        actions={
+          count > 0 && (
+            <span className={styles.stat}>
+              <BookOpen size={17} aria-hidden="true" />
+              {count} ta kitob javoningda
             </span>
-          </Link>
-        </section>
-      )}
+          )
+        }
+      />
 
-      {/* 3. HERO FEATURED STORY */}
-      {featuredStory && (
+      {unfinished && (
         <Link
-          to={`/story/${featuredStory.slug}`}
-          className={styles.heroSpotlight}
+          to={`/read/${unfinished.slug}`}
+          className={styles.continueReading}
         >
-          <div className={styles.heroArtWrap}>
-            <span className={styles.heroBadge}>
-              <Sparkles size={13} />
-              Kunning ertagi
-            </span>
-            <ShimmerImage
-              src={featuredStory.cover}
-              alt={featuredStory.title}
-              sizes="(max-width: 700px) 92vw, 520px"
-              imgClassName={styles.heroArt}
-              frameClassName={styles.heroShimmer}
-            />
+          <ShimmerImage
+            src={unfinished.cover}
+            alt=""
+            sizes="56px"
+            frameClassName={styles.continueCover}
+            eager
+          />
+          <div>
+            <span>HIKOYANG SENI KUTYAPTI</span>
+            <strong>{unfinished.title}</strong>
           </div>
-
-          <div className={styles.heroContent}>
-            <div className={styles.heroMeta}>
-              <span>
-                <Target size={14} /> {featuredStory.age[0]}–{featuredStory.age[1]} yosh
-              </span>
-              <span>•</span>
-              <span>{featuredStory.category}</span>
-            </div>
-            <h2 className={styles.heroTitle}>{featuredStory.title}</h2>
-            <p className={styles.heroSubtitle}>{featuredStory.description}</p>
-            <span className={styles.heroCta}>
-              <Play size={18} fill="currentColor" />
-              Birga o‘qiymiz!
-            </span>
-          </div>
+          <span className={styles.continueAction}>
+            Davom ettirish <ArrowRight size={18} aria-hidden="true" />
+          </span>
         </Link>
       )}
 
-      {/* 4. "FOR YOU" SHELF */}
-      {shelfBooks.length > 0 && (
-        <section className={styles.shelfSection} aria-label="Senga mos hikoyalar">
-          <div className={styles.shelfHeader}>
-            <h2 className={styles.shelfTitle}>
-              <Sparkles size={20} style={{ color: "#d97706" }} />
-              Senga mos hikoyalar
-            </h2>
+      <section
+        className={styles.shelfSection}
+        aria-labelledby="my-shelf-title"
+        style={{ "--cabinet-width": `${layout.width}px` } as CSSProperties}
+      >
+        <div className={styles.sectionHead}>
+          <div>
+            <h2 id="my-shelf-title">Mening kitob javonim</h2>
+            <p>
+              {count
+                ? "Bir kitobni tanla: yana o‘qi yoki savollarini esla."
+                : "Katta sarguzashtlar bitta kitobdan boshlanadi."}
+            </p>
           </div>
-          <div className={styles.shelf}>
-            {shelfBooks.map((story) => {
-              const hasVideo = !!storyVideo(story);
-              return (
-                <Link
-                  key={story.id}
-                  to={`/story/${story.slug}`}
-                  className={styles.shelfCard}
-                >
-                  <ShimmerImage
-                    src={story.cover}
-                    alt={story.title}
-                    sizes="220px"
-                    imgClassName={styles.shelfCover}
-                  />
-                  <span className={styles.shelfCardTitle}>{story.title}</span>
-                  <span className={styles.shelfMeta}>
-                    <span>{story.age[0]}–{story.age[1]} yosh</span>
-                    {hasVideo && (
-                      <span className={styles.videoBadge}>
-                        <Film size={11} />
-                        Multfilm
+          <Link to="/library" className={styles.libraryLink}>
+            Hikoya tanlash <ArrowRight size={17} aria-hidden="true" />
+          </Link>
+        </div>
+        <div className={styles.cabinetArea}>
+          <div
+            className={styles.bookshelf}
+            data-capacity={layout.capacity}
+            data-shelf-rows={layout.rows}
+          >
+            {count ? (
+              <ul
+                className={styles.shelfBooks}
+                aria-label="O‘qib tugatilgan kitoblar"
+              >
+                {books.map((story, index) => (
+                  <li key={story.id} className={styles.shelfSlot}>
+                    <button
+                      type="button"
+                      className={`${styles.bookSpine} ${selected?.id === story.id ? styles.bookSelected : ""}`}
+                      style={
+                        {
+                          "--book-height": `${174 + (index % 4) * 8}px`,
+                          "--book-lean": `${[-2, 0, 1, -1, 2][index % 5]}deg`,
+                        } as CSSProperties
+                      }
+                      onClick={() => selectBook(story.id)}
+                      aria-label={`${story.title} — javondan olish`}
+                      aria-haspopup="dialog"
+                      aria-expanded={selected?.id === story.id}
+                    >
+                      <img
+                        className={styles.spineArtwork}
+                        src={smallImage(story.cover)}
+                        alt=""
+                        loading="lazy"
+                        draggable={false}
+                      />
+                      <span className={styles.spineShade} aria-hidden="true" />
+                      <span className={styles.spineCrest} aria-hidden="true">
+                        <StoryEmblem id={story.id} />
                       </span>
-                    )}
-                  </span>
+                      <span className={styles.spineTitle}>{story.title}</span>
+                      <BookOpen
+                        className={styles.spineMark}
+                        size={16}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className={styles.emptyShelf}>
+                <BookOpen size={42} strokeWidth={1.4} aria-hidden="true" />
+                <h3>Birinchi kitobingni kutyapmiz</h3>
+                <p>
+                  Hikoyani o‘qib, «Yakunlash»ni bosganingda kitobing javonga
+                  qo‘shiladi.
+                </p>
+                <Link to="/library" className={buttonClass({ size: "lg" })}>
+                  Birinchi hikoyani tanlash{" "}
+                  <ArrowRight size={18} aria-hidden="true" />
                 </Link>
-              );
-            })}
+              </div>
+            )}
+          </div>
+          <p className={styles.cabinetLabel}>
+            {layout.capacity === 5
+              ? "Birinchi tokchang · 5 ta kitob uchun"
+              : "Javoning kitoblaring bilan birga o‘smoqda"}
+          </p>
+        </div>
+        {count > 0 && (
+          <p className={styles.shelfNote}>
+            <Check size={16} aria-hidden="true" />
+            Qayta o‘qisang ham kitobing va yutug‘ing shu yerda qoladi.
+          </p>
+        )}
+      </section>
+
+      <section className={styles.journey} aria-labelledby="reading-level-title">
+        <div className={styles.journeyCopy}>
+          <span className={styles.levelIcon}>
+            <Medal size={28} aria-hidden="true" />
+          </span>
+          <div>
+            <span className={styles.eyebrow}>SENING KITOBXONLIK YO‘LING</span>
+            <h2 id="reading-level-title">{journey.title}</h2>
+            <p>
+              {goal
+                ? `${goal.title} bo‘lishingga yana ${goal.count - count} ta kitob qoldi.`
+                : count
+                  ? "O‘qigan hikoyalaringga qayt. Har safar yangi narsa topishing mumkin."
+                  : "Birinchi hikoyangni tugat — u shu javondan joy oladi."}
+            </p>
+          </div>
+        </div>
+        {goal && (
+          <div className={styles.goal}>
+            <div className={styles.goalLabels}>
+              <span>Keyingi bosqich</span>
+              <strong>
+                {count} / {goal.count} kitob
+              </strong>
+            </div>
+            <ProgressBar
+              value={count}
+              max={goal.count}
+              label={`${goal.title} bosqichiga yetish`}
+            />
+          </div>
+        )}
+      </section>
+
+      {recommendations.length > 0 && (
+        <section
+          className={styles.recommendations}
+          aria-labelledby="next-stories-title"
+        >
+          <div className={styles.sectionHead}>
+            <div>
+              <h2 id="next-stories-title">Keyingi sarguzashting</h2>
+              <p>Javoningga qaysi hikoya qo‘shiladi?</p>
+            </div>
+          </div>
+          <div className={styles.recommendationList}>
+            {recommendations.map((story) => (
+              <Link
+                key={story.id}
+                to={`/read/${story.slug}`}
+                className={styles.recommendationCard}
+                onClick={(event) => {
+                  if (isStoryLocked(story, { premium, vip, ownedStories })) {
+                    event.preventDefault();
+                    setLockedTitle(story.title);
+                  }
+                }}
+              >
+                <ShimmerImage
+                  src={story.cover}
+                  alt=""
+                  sizes="72px"
+                  frameClassName={styles.recommendationCover}
+                />
+                <div>
+                  <strong>{story.title}</strong>
+                  <span>
+                    {story.age[0]}–{story.age[1]} yosh · {story.category}
+                  </span>
+                </div>
+                <ArrowRight size={17} aria-hidden="true" />
+              </Link>
+            ))}
           </div>
         </section>
       )}
 
-      {/* 5. INTERACTIVE QUIZ TEASER */}
-      <section className={styles.quizTeaser} aria-label="Savol-javob">
-        <div className={styles.quizTeaserLeft}>
-          <div className={styles.quizIconBox}>
-            <HelpCircle size={28} />
+      <details className={styles.levels}>
+        <summary>
+          <Sparkles size={18} aria-hidden="true" />
+          Kitobxonlik bosqichlari
+        </summary>
+        <p className={styles.levelsNote}>
+          Bosqichlar jami o‘qib tugatilgan turli kitoblar bo‘yicha ochiladi.
+        </p>
+        <ol className={styles.levelList}>
+          {READING_LEVELS.map((level) => {
+            const reached = count >= level.count;
+            return (
+              <li
+                key={level.count}
+                className={reached ? styles.levelReached : ""}
+              >
+                <span className={styles.levelState}>
+                  {reached ? (
+                    <Check size={18} aria-label="Erishilgan" />
+                  ) : (
+                    <span aria-hidden="true">{level.count}</span>
+                  )}
+                </span>
+                <div>
+                  <h3>{level.title}</h3>
+                  <p>
+                    Jami {level.count} ta kitob
+                    {!reached && level.count > catalogCount
+                      ? " · yangi kitoblar qo‘shilganda"
+                      : ""}
+                  </p>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </details>
+
+      {count > 0 && (
+        <details className={styles.earnedBadges}>
+          <summary>
+            <Medal size={18} aria-hidden="true" />
+            Nishonlarim <span>{count}</span>
+          </summary>
+          <ul className={styles.badgeList}>
+            {books.map((story) => (
+              <li key={story.id}>
+                <Medal size={19} aria-hidden="true" />
+                <div>
+                  <strong>{story.reward}</strong>
+                  <span>{story.title}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => selectBook(story.id)}
+                  aria-label={`${story.title} kitobini ko‘rish`}
+                >
+                  Ko‘rish <ArrowRight size={16} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      <Sheet
+        open={!!selected}
+        onClose={() => selectBook()}
+        title={selected?.title ?? "Javondagi kitob"}
+        description="Bu hikoya sening javoningdan joy olgan."
+      >
+        {selected && (
+          <div className={styles.selectedBook}>
+            <ShimmerImage
+              src={selected.cover}
+              alt={`${selected.title} muqovasi`}
+              sizes="160px"
+              frameClassName={styles.selectedCover}
+              eager
+            />
+            <span className={styles.earnedReward}>
+              <Medal size={17} aria-hidden="true" />
+              {selected.reward}
+            </span>
+            <p>{selected.subtitle}</p>
+            <div className={styles.bookActions}>
+              <Link
+                to={`/read/${selected.slug}`}
+                className={buttonClass({ size: "lg", full: true })}
+                onClick={(event) => {
+                  if (isStoryLocked(selected, { premium, vip, ownedStories })) {
+                    event.preventDefault();
+                    selectBook();
+                    setLockedTitle(selected.title);
+                  }
+                }}
+              >
+                <BookOpen size={20} aria-hidden="true" />
+                Qayta o‘qish
+              </Link>
+              <Link
+                to={`/quiz/${selected.id}`}
+                className={buttonClass({
+                  variant: "secondary",
+                  size: "lg",
+                  full: true,
+                })}
+              >
+                <MessageCircleQuestion size={20} aria-hidden="true" />
+                Savollar bilan mustahkamlash
+              </Link>
+            </div>
           </div>
-          <div className={styles.quizTeaserText}>
-            <h2>Zukko kitobxon viktorinasi!</h2>
-            <p>
-              Ertaklarni qanchalik eslab qolding? Savollarga javob ber va
-              yulduzchalarni to‘pla!
-            </p>
-          </div>
-        </div>
-        <Link to="/quiz" className={styles.quizTeaserCta}>
-          Savol-javobni boshlash <ArrowRight size={18} />
-        </Link>
-      </section>
+        )}
+      </Sheet>
+      <PremiumLockModal
+        open={lockedTitle !== null}
+        onClose={() => setLockedTitle(null)}
+        kind="story"
+        title={lockedTitle ?? undefined}
+      />
     </div>
   );
 }

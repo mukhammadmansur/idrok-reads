@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  BookOpen,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -19,20 +20,18 @@ import { Confetti } from "../../design-system/Confetti";
 import { Credit } from "../../design-system/Credit";
 import { ProgressBar } from "../../design-system/ProgressBar";
 import { Sheet } from "../../design-system/Sheet";
-import {
-  nextStoryOf,
-  personalize,
-  storyBySlug,
-  themes,
-} from "../../content";
+import { nextStoryOf, personalize, storyBySlug, themes } from "../../content";
 import { isStoryLocked, isThemeLocked } from "../../content/premium";
 import { storyVideo } from "../../content/videos";
 import { api, type StoryVideoMap } from "../../lib/api";
 import { useProgress } from "../../lib/context";
 import { completeStory, recordPage } from "../../lib/progress";
-import { backDestination } from "../../lib/backNav";
+import { backDestination, getBackOrigin } from "../../lib/backNav";
 import { useReadingActivity } from "../../lib/useReadingActivity";
-import { PremiumLockModal, PremiumLockScreen } from "../premium/PremiumLockModal";
+import {
+  PremiumLockModal,
+  PremiumLockScreen,
+} from "../premium/PremiumLockModal";
 import { ThemeGlyph } from "../theme/ThemeGlyph";
 import { WorldCritter } from "../theme/WorldCritter";
 import { NotFoundPage } from "../../app/NotFoundPage";
@@ -125,14 +124,6 @@ function Reader({
 
   useReadingActivity(story.id, finished);
 
-  // Preload every illustration so a page never turns onto blank art.
-  useEffect(() => {
-    personalized.pages.forEach((storyPage) => {
-      const image = new Image();
-      image.src = storyPage.image;
-    });
-  }, [personalized]);
-
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const change = () => setMotion(!preference.matches);
@@ -223,10 +214,14 @@ function Reader({
             <h1>Barakalla{child ? `, ${child.name}` : ""}!</h1>
             <p className={styles.doneLead}>
               «{story.title}»ni o‘qib tugatding. «{story.reward}» nishoni endi
-              seniki.
+              seniki. Kitobing bosh sahifadagi javoningda seni kutmoqda.
             </p>
           </div>
           <div className={styles.doneActions}>
+            <Link to="/" className={buttonClass({ variant: "secondary", size: "lg" })}>
+              <BookOpen size={20} />
+              <span>Javonimni ko‘rish</span>
+            </Link>
             {!progress.quizzes[story.id] ? (
               <Link
                 to={`/quiz/${story.id}`}
@@ -249,15 +244,17 @@ function Reader({
                 <ChevronRight size={20} />
               </Link>
             ) : null}
-            <Link
-              to={backDestination().to}
-              className={buttonClass({ variant: "secondary", size: "lg" })}
-            >
-              <Home size={20} />
-              <span>
-                {backDestination().to === "/library" ? "Kutubxonaga" : "Bosh sahifa"}
-              </span>
-            </Link>
+            {getBackOrigin() !== "world" && (
+              <Link
+                to={backDestination().to}
+                className={buttonClass({ variant: "secondary", size: "lg" })}
+              >
+                <Home size={20} />
+                <span>
+                  {backDestination().to === "/library" ? "Kutubxonaga" : "Bosh sahifa"}
+                </span>
+              </Link>
+            )}
             <button
               type="button"
               className={buttonClass({ variant: "secondary", size: "lg" })}
@@ -313,9 +310,9 @@ function Reader({
     >
       <header className={styles.header}>
         <Link
-          to={`/story/${story.slug}`}
+          to={getBackOrigin() === "world" ? "/" : `/story/${story.slug}`}
           className={styles.back}
-          aria-label="Hikoya sahifasiga qaytish"
+          aria-label={getBackOrigin() === "world" ? backDestination().label : "Hikoya sahifasiga qaytish"}
         >
           <ArrowLeft size={22} />
         </Link>
@@ -459,7 +456,10 @@ function Reader({
           <div className={styles.themeGrid}>
             {themes.map((theme) => {
               const active = progress.theme === theme.id;
-              const themeLocked = isThemeLocked(theme.id, { premium, ownedThemes });
+              const themeLocked = isThemeLocked(theme.id, {
+                premium,
+                ownedThemes,
+              });
               return (
                 <button
                   key={theme.id}

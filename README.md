@@ -71,6 +71,13 @@ of git; `django/db.sqlite3` is ignored.
 ## What ships today
 
 - Library, story pages, reader with six themes, quiz, rewards, profile.
+- The personal bookshelf is the main Home (`/`) experience. It starts as a
+  compact five-place cabinet, widens after five books, and adds rows as the
+  collection grows. Illustrated spine emblems, earned badges and cumulative
+  5/15/30/50-book levels use existing completion records without a migration.
+  Rereading preserves the original completion and never adds another copy.
+  Old `/rewards` links redirect to Home, preserving selected-book parameters;
+  no separate My World navigation item is needed.
 - Phone or e-mail + password accounts (scrypt hashes), HttpOnly session cookies,
   parent PIN/password gate, per-child progress, offline event outbox.
 - Manual subscription/shop flow: plans and single stories/themes are granted by
@@ -97,6 +104,22 @@ of git; `django/db.sqlite3` is ignored.
   art only. `/api` is never cached, so reader sync and progress are unaffected.
   A waiting worker shows the "Yangi versiya tayyor" banner instead of reloading
   mid-story.
+
+## Personal bookshelf checks
+
+`npm run test:world` starts its own local Vite preview and exercises the child
+flow with fixture content and local test profiles. It never calls a production
+API, creates an account or modifies the development database. A Playwright
+Chromium installation is required; an existing compatible browser can instead
+be supplied through `MY_WORLD_BROWSER_EXECUTABLE` and, if needed,
+`MY_WORLD_BROWSER_ARGS` (a JSON array of launch arguments).
+
+The check covers 320px, 390px and desktop layouts; visible touch targets; dialog
+focus and Escape; accessibility; rereading and quiz navigation; first completion;
+reload persistence; one-tap library opening; reduced motion; five-place cabinet
+growth; old-link redirects; and resuming an unfinished story from Home. Screenshots are
+written to `docs/visual-review/my-world/`, or `MY_WORLD_CAPTURE_DIR` when set.
+These use test progress and do not describe real children or production speed.
 
 ## Deploy
 

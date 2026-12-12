@@ -25,7 +25,6 @@ const destinations = [
   { label: "Bosh sahifa", path: "/" },
   { label: "Kutubxona", path: "/library" },
   { label: "Savol-javob", path: "/quiz" },
-  { label: "Yutuqlarim", path: "/rewards" },
 ];
 // The shelf shows 11 stories, three of which collapse into one series card.
 const shelfCards = 9;
@@ -297,7 +296,7 @@ async function visitChildDestinations(
       ).toBeVisible();
     if (path === "/rewards")
       await expect(
-        page.getByRole("heading", { name: "Har bir sahifa — yangi yulduz" }),
+        page.getByRole("heading", { name: "Mening olamim" }),
       ).toBeVisible();
     await expectNoOverflow(page);
   }
@@ -381,7 +380,7 @@ for (const viewport of [
         expect(
           await element.evaluate((node) => getComputedStyle(node).flexShrink),
         ).toBe("0");
-      await visitChildDestinations(page, false, 4);
+      await visitChildDestinations(page, false, 3);
 
       await sidebar.evaluate((element) => {
         element.scrollTop = 0;
@@ -458,7 +457,7 @@ for (const viewport of [
   { width: 844, height: 390 },
 ]) {
   for (const theme of themes) {
-    test(`${theme} mobile bottom navigation reaches all four destinations without overflow at ${viewport.width}x${viewport.height}`, async ({
+    test(`${theme} mobile bottom navigation reaches all three destinations without overflow at ${viewport.width}x${viewport.height}`, async ({
       page,
     }) => {
       test.setTimeout(60000);
@@ -470,14 +469,14 @@ for (const viewport of [
         page.getByRole("complementary", { name: "Kutubxona boshqaruvi" }),
       ).toHaveCount(0);
       await expect(childNav(page)).toBeVisible();
-      await expect(childNav(page).getByRole("link")).toHaveCount(5);
+      await expect(childNav(page).getByRole("link")).toHaveCount(4);
       for (const link of await childNav(page).getByRole("link").all()) {
         await expectInsideViewport(page, link);
         const box = (await link.boundingBox())!;
         expect(box.width).toBeGreaterThanOrEqual(44);
         expect(box.height).toBeGreaterThanOrEqual(44);
       }
-      await visitChildDestinations(page, true, 5);
+      await visitChildDestinations(page, true, 4);
       await page
         .locator("header")
         .getByRole("button", { name: /^O‘qish muhiti:/ })
@@ -1284,7 +1283,7 @@ for (const theme of ["classic", "cyber"] as const) {
     },
     {
       path: "/rewards",
-      heading: "Har bir sahifa — yangi yulduz",
+      heading: "Salom, Kitobxon!",
       finish: false,
     },
     {

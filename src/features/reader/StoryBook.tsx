@@ -10,6 +10,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import type { Story, StoryPage } from "../../content/types";
+import { imageSrcSet, READER_IMAGE_SIZES } from "../../content/images";
 import { ShimmerImage } from "../../design-system/ShimmerImage";
 import styles from "./StoryBook.module.css";
 
@@ -60,7 +61,7 @@ function Artwork({ page, storyId }: { page: StoryPage; storyId: string }) {
         <span className={styles.sceneHalo} aria-hidden="true" />
         <ShimmerImage
           src={page.image}
-          sizes="(max-width: 800px) 92vw, 720px"
+          sizes={READER_IMAGE_SIZES}
           alt={page.alt}
           imgClassName={styles.sceneImage}
           frameClassName={styles.sceneShimmer}
@@ -304,9 +305,9 @@ export const StoryBook = forwardRef<
   const onTurningRef = useRef(onTurningChange);
   const onOverflowRef = useRef(onOverflow);
   const queue = useRef<Array<-1 | 1>>([]);
-  const beginRef = useRef<(direction: -1 | 1, mode: SheetState["mode"]) => boolean>(
-    () => false,
-  );
+  const beginRef = useRef<
+    (direction: -1 | 1, mode: SheetState["mode"]) => boolean
+  >(() => false);
 
   useEffect(() => {
     onSettledRef.current = onSettled;
@@ -454,13 +455,19 @@ export const StoryBook = forwardRef<
     finish(false);
   }, [mobile, finish]);
 
-  // Warm the next two pages' artwork so the next turns paint instantly.
+  // Warm only adjacent illustrations, at the same responsive size the reader
+  // uses. Distant pages must not compete with the visible page's request.
   useEffect(() => {
-    for (let offset = 1; offset <= 2; offset += 1) {
-      const next = story.pages[page + offset];
-      if (!next) break;
+    for (const index of [page + 1, page - 1]) {
+      const adjacent = story.pages[index];
+      if (!adjacent) continue;
       const image = new Image();
-      image.src = next.image;
+      image.fetchPriority = "low";
+      image.decoding = "async";
+      image.sizes = READER_IMAGE_SIZES;
+      const srcSet = imageSrcSet(adjacent.image);
+      if (srcSet) image.srcset = srcSet;
+      image.src = adjacent.image;
     }
   }, [page, story.pages]);
 

@@ -31,12 +31,7 @@ import { shuffle } from "../../lib/shuffle";
 import styles from "./LibraryPage.module.css";
 
 type CategoryTheme =
-  | "all"
-  | "fairy"
-  | "science"
-  | "history"
-  | "premium"
-  | "language";
+  "all" | "fairy" | "science" | "history" | "premium" | "language";
 
 interface WorldTopic {
   id: string;
@@ -188,7 +183,6 @@ export function LibraryPage() {
     ownedStories,
   } = useProgress();
   const [lockOpen, setLockOpen] = useState(false);
-  const [openBook, setOpenBook] = useState<string | null>(null);
   const child = profiles.find((profile) => profile.id === selectedChildId);
   const world = progress.theme === "classic" ? null : progress.theme;
   const [params, setParams] = useSearchParams();
@@ -209,15 +203,6 @@ export function LibraryPage() {
     else next.delete(key);
     setParams(next, { replace: true });
   };
-
-  // Telefonda hover yo‘q: birinchi teginish kitobni ochadi, ikkinchisi olib boradi.
-  const openOnTouch =
-    (id: string) => (event: { preventDefault(): void }) => {
-      if (openBook !== id && window.matchMedia("(hover: none)").matches) {
-        event.preventDefault();
-        setOpenBook(id);
-      }
-    };
 
   const normalize = (value: string) =>
     value
@@ -435,8 +420,9 @@ export function LibraryPage() {
                   (part) => progress.reading[part.id]?.completedAt,
                 ).length;
                 const nextPart =
-                  parts.find((part) => !progress.reading[part.id]?.completedAt) ??
-                  parts[0];
+                  parts.find(
+                    (part) => !progress.reading[part.id]?.completedAt,
+                  ) ?? parts[0];
                 const allDone = doneCount === parts.length;
                 const locked = isStoryLocked(nextPart, {
                   premium,
@@ -457,19 +443,11 @@ export function LibraryPage() {
                       seriesCatMeta.theme === "premium" ? styles.card_premium : ""
                     } ${locked ? styles.bookLocked : ""} ${
                       allDone ? styles.cardCompleted : ""
-                    } ${openBook === entry.seriesId ? styles.bookOpen : ""}`}
+                    }`}
                   >
                     <div className={styles.stage}>
                       <span className={styles.shelfBoard} aria-hidden="true" />
                       <div className={styles.firstPage}>
-                        <button
-                          type="button"
-                          className={styles.spreadClose}
-                          aria-label="Kitobni yopish"
-                          onClick={() => setOpenBook(null)}
-                        >
-                          <X size={14} />
-                        </button>
                         <Link
                           to={`/story/${nextPart.slug}`}
                           className={styles.pageDetails}
@@ -495,12 +473,18 @@ export function LibraryPage() {
                             return (
                               <li key={part.id}>
                                 <Link
-                                  to={`/story/${part.slug}`}
+                                  to={`/read/${part.slug}`}
                                   className={`${styles.leafPart} ${
                                     partDone ? styles.leafPartDone : ""
                                   }`}
                                   onClick={(event) => {
-                                    if (locked) {
+                                    if (
+                                      isStoryLocked(part, {
+                                        premium,
+                                        vip,
+                                        ownedStories,
+                                      })
+                                    ) {
                                       event.preventDefault();
                                       setLockOpen(true);
                                     }
@@ -522,16 +506,14 @@ export function LibraryPage() {
                       </div>
                       <span className={styles.pageBlock} aria-hidden="true" />
                       <Link
-                        to={`/story/${nextPart.slug}`}
+                        to={`/read/${nextPart.slug}`}
                         className={styles.bookCover}
-                        aria-label={`${entry.name} haqida batafsil`}
+                        aria-label={`${entry.name} kitobini o‘qish`}
                         onClick={(event) => {
                           if (locked) {
                             event.preventDefault();
                             setLockOpen(true);
-                            return;
                           }
-                          openOnTouch(entry.seriesId)(event);
                         }}
                       >
                         <span className={styles.coverFace}>
@@ -541,7 +523,7 @@ export function LibraryPage() {
                             sizes="(max-width: 640px) 42vw, 240px"
                             imgClassName={styles.coverImage}
                             frameClassName={styles.coverShimmer}
-                            eager
+                            eager={index < 4}
                           />
                           {seriesCatMeta.theme === "premium" && (
                             <GiftWrap locked={locked} />
@@ -580,6 +562,13 @@ export function LibraryPage() {
                         </span>
                       </Link>
                     </div>
+                    <Link
+                      to={`/story/${nextPart.slug}`}
+                      className={styles.touchDetails}
+                      aria-label={`${entry.name} haqida batafsil`}
+                    >
+                      Kitob haqida
+                    </Link>
                   </div>
                 );
               }
@@ -621,21 +610,11 @@ export function LibraryPage() {
                     cardTheme === "premium" ? styles.card_premium : ""
                   } ${
                     locked ? styles.bookLocked : ""
-                  } ${isCompleted ? styles.cardCompleted : ""} ${
-                    openBook === story.id ? styles.bookOpen : ""
-                  }`}
+                  } ${isCompleted ? styles.cardCompleted : ""}`}
                 >
                   <div className={styles.stage}>
                     <span className={styles.shelfBoard} aria-hidden="true" />
                     <div className={styles.firstPage}>
-                      <button
-                        type="button"
-                        className={styles.spreadClose}
-                        aria-label="Kitobni yopish"
-                        onClick={() => setOpenBook(null)}
-                      >
-                        <X size={14} />
-                      </button>
                       <Link
                         to={`/story/${story.slug}`}
                         className={styles.pageDetails}
@@ -657,8 +636,8 @@ export function LibraryPage() {
                         </p>
                       </Link>
                       <span className={styles.pageMeta}>
-                        {story.pageCount ?? story.pages.length} sahifa · {story.age[0]}–
-                        {story.age[1]} yosh
+                        {story.pageCount ?? story.pages.length} sahifa ·{" "}
+                        {story.age[0]}–{story.age[1]} yosh
                       </span>
                       <Link
                         to={`/read/${story.slug}`}
@@ -677,16 +656,14 @@ export function LibraryPage() {
                     </div>
                     <span className={styles.pageBlock} aria-hidden="true" />
                     <Link
-                      to={`/story/${story.slug}`}
+                      to={`/read/${story.slug}`}
                       className={styles.bookCover}
-                      aria-label={`${story.title} haqida batafsil`}
+                      aria-label={`${story.title} kitobini o‘qish`}
                       onClick={(event) => {
                         if (locked) {
                           event.preventDefault();
                           setLockOpen(true);
-                          return;
                         }
-                        openOnTouch(story.id)(event);
                       }}
                     >
                       <span className={styles.coverFace}>
@@ -696,9 +673,11 @@ export function LibraryPage() {
                           sizes="(max-width: 640px) 42vw, 240px"
                           imgClassName={styles.coverImage}
                           frameClassName={styles.coverShimmer}
-                          eager
+                          eager={index < 4}
                         />
-                        {cardTheme === "premium" && <GiftWrap locked={locked} />}
+                        {cardTheme === "premium" && (
+                          <GiftWrap locked={locked} />
+                        )}
                         <span className={styles.coverTopBadges}>
                           {cardTheme !== "premium" && (
                             <span className={styles.categoryBadge}>
@@ -731,6 +710,13 @@ export function LibraryPage() {
                       </span>
                     </Link>
                   </div>
+                  <Link
+                    to={`/story/${story.slug}`}
+                    className={styles.touchDetails}
+                    aria-label={`${story.title} haqida batafsil`}
+                  >
+                    Kitob haqida
+                  </Link>
                 </div>
               );
             })}

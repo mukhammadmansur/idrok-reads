@@ -1,10 +1,10 @@
 const KEY = "iqro.from.v1";
 
-export type BackOrigin = "home" | "library";
+export type BackOrigin = "home" | "library" | "world";
 
 /**
  * Remember which hub the reader came from so back links can point somewhere
- * the child recognises. Hubs (Home / Library) call this on mount; story,
+ * the child recognises. Hubs (Home bookshelf / Library) call this on mount; story,
  * quiz and reader pages read it back with `getBackOrigin()`.
  */
 export function rememberBackOrigin(origin: BackOrigin) {
@@ -17,7 +17,8 @@ export function rememberBackOrigin(origin: BackOrigin) {
 
 export function getBackOrigin(): BackOrigin {
   try {
-    return sessionStorage.getItem(KEY) === "library" ? "library" : "home";
+    const origin = sessionStorage.getItem(KEY);
+    return origin === "library" || origin === "world" ? origin : "home";
   } catch {
     return "home";
   }
@@ -26,6 +27,8 @@ export function getBackOrigin(): BackOrigin {
 /** Label + route for the back link that matches the origin. */
 export function backDestination() {
   const origin = getBackOrigin();
+  if (origin === "world")
+    return { to: "/", label: "Javonimga qaytish" };
   return origin === "library"
     ? { to: "/library", label: "Kutubxonaga qaytish" }
     : { to: "/", label: "Bosh sahifaga qaytish" };

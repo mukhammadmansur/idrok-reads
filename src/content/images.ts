@@ -6,6 +6,9 @@
  */
 const LOCAL = /^\/(?:art|worlds)\/.+\.(?:webp|jpe?g)$/i;
 
+/** Keep speculative reader requests aligned with the illustration's srcset. */
+export const READER_IMAGE_SIZES = "(max-width: 800px) 92vw, 720px";
+
 export function hasSmallVariant(src: string): boolean {
   return LOCAL.test(src);
 }

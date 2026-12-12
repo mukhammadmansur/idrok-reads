@@ -1,7 +1,7 @@
 """Content pipeline tests: public content API + staff book management.
 
 The library lives in the database, so these tests prove the whole promise of
-the content manager: an edit made in /control reaches the public API and the
+the content manager: an edit made in the staff panel reaches the public API and the
 grading catalog without a rebuild, drafts and archived books never leak, and
 only staff can write.
 """
@@ -108,19 +108,21 @@ class ControlStoryAccessTests(ControlBase):
         for path in paths:
             response, _ = self.request(Client(), path)
             self.assertEqual(response.status_code, 401, path)
+        # A family cookie is not a panel credential, so the whole staff surface
+        # answers 401 for a parent rather than 403.
         parent, _ = self.parent_client()
         for path in paths:
             response, data = self.request(parent, path)
-            self.assertEqual(response.status_code, 403, path)
-            self.assertEqual(data["code"], "staff_required")
+            self.assertEqual(response.status_code, 401, path)
+            self.assertEqual(data["code"], "unauthorized")
         response, _ = self.request(parent, "/api/control/stories", "POST", NEW_STORY)
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 401)
         response, _ = self.request(
             parent, "/api/control/stories/oy-dosti", "PATCH", {"title": "X"}
         )
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 401)
         response, _ = self.request(parent, "/api/control/stories/oy-dosti", "DELETE")
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 401)
         self.assertEqual(Story.objects.filter(story_id="yangi-kitob").count(), 0)
 
     def test_list_filters(self):

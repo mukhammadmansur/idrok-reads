@@ -1,11 +1,19 @@
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
-import { test, expect, type APIRequestContext } from "@playwright/test";
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Page,
+} from "@playwright/test";
 
-// Smoke tests for the staff control panel. They run against the throwaway
-// SQLite file configured in playwright.config.ts; staff promotion happens
-// through manage.py because no API can grant staff rights (by design).
+// Smoke tests for the staff panel. They run against the throwaway SQLite file
+// configured in playwright.config.ts; staff promotion happens through
+// manage.py because no API can grant staff rights (by design).
 const password = "browser-fixture-only-long-passphrase";
+// The panel's address is not linked anywhere in the app — tests type it, like
+// staff do.
+const PANEL = "/anor-panel-7k3q";
 const phoneNumber = () =>
   `+9989${Math.floor(10000000 + Math.random() * 89999999)}`;
 const writeHeaders = {
@@ -50,17 +58,31 @@ async function registerViaApi(
   expect(response.status()).toBe(200);
 }
 
-async function loginControl(
-  page: import("@playwright/test").Page,
-  phone: string,
-) {
-  await page.goto("/control");
+/**
+ * Signs the panel cookie into the browser context through the API.
+ *
+ * Registering always sets the family cookie, and the panel deliberately ignores
+ * it, so every test that wants the panel has to ask for the staff one first.
+ * `page.request` shares the context's cookie jar, so the next `goto` is already
+ * signed in and the login form never appears.
+ */
+async function panelLogin(page: Page, phone: string) {
+  const response = await page.request.post("/api/control/login", {
+    headers: writeHeaders,
+    data: { phone, password },
+  });
+  expect(response.status()).toBe(200);
+}
+
+/** Types into the panel's own form — the path a real staff member uses. */
+async function loginControl(page: Page, phone: string) {
+  await page.goto(PANEL);
   await page.getByLabel("Telefon yoki e-mail").fill(phone);
   await page.getByLabel("Parol", { exact: true }).fill(password);
   // A cold dev server can take seconds to answer, so wait for the round trip
   // instead of racing the dashboard assertions below.
   const loggedIn = page.waitForResponse((r) =>
-    r.url().endsWith("/api/auth/login"),
+    r.url().endsWith("/api/control/login"),
   );
   await page.getByRole("button", { name: "Kirish", exact: true }).click();
   await loggedIn;
@@ -70,7 +92,7 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
 });
 
-test("staff logs in at /control and sees the dashboard", async ({
+test("staff logs in at the panel address and sees the dashboard", async ({
   page,
   request,
 }) => {
@@ -80,7 +102,7 @@ test("staff logs in at /control and sees the dashboard", async ({
   const anon = await request.get("/api/control/overview");
   expect([401, 403]).toContain(anon.status());
   // Register in the separate API context so the page stays anonymous and
-  // the /control login form actually renders.
+  // the panel's own login form actually renders.
   await registerViaApi(request, phone);
   promoteStaff(phone);
 
@@ -97,16 +119,20 @@ test("staff logs in at /control and sees the dashboard", async ({
   ).toBeVisible();
 });
 
-test("a non-staff account is rejected at /control", async ({
+test("a non-staff account is refused inside the panel's own form", async ({
   page,
   request,
 }) => {
   const phone = phoneNumber();
+  // A real registered account that simply has no staff rights.
   await registerViaApi(request, phone);
   await loginControl(page, phone);
-  await expect(
-    page.getByRole("heading", { name: "Ruxsat yo‘q" }),
-  ).toBeVisible();
+  await expect(page.getByRole("alert")).toContainText(
+    "Telefon yoki parol noto‘g‘ri.",
+  );
+  // Nothing of the panel leaked, and nobody was bounced to the family sign-in.
+  await expect(page.getByRole("tab")).toHaveCount(0);
+  expect(new URL(page.url()).pathname).toBe(PANEL);
 });
 
 test("staff approves a shop request and the subscription activates", async ({
@@ -137,12 +163,13 @@ test("staff approves a shop request and the subscription activates", async ({
   });
   expect(created.status()).toBe(201);
 
-  // Staff side: approve through the UI. Registering via page.request already
-  // signs the page context in, so /control opens straight to the panel.
+  // Staff side: approve through the UI. The panel needs its own cookie, so the
+  // test signs in there explicitly before opening the address.
   const staffPhone = phoneNumber();
   await registerViaApi(page.request, staffPhone);
   promoteStaff(staffPhone);
-  await page.goto("/control");
+  await panelLogin(page, staffPhone);
+  await page.goto(PANEL);
   await expect(
     page.getByRole("heading", { name: "Boshqaruv paneli" }),
   ).toBeVisible();
@@ -189,7 +216,8 @@ test("staff sees an advice request without a plan and cannot auto-approve it", a
   const staffPhone = phoneNumber();
   await registerViaApi(page.request, staffPhone);
   promoteStaff(staffPhone);
-  await page.goto("/control");
+  await panelLogin(page, staffPhone);
+  await page.goto(PANEL);
   await page.getByRole("tab", { name: "Arizalar" }).click();
   const card = page.locator("article", { hasText: "Maslahat kerak E2E" });
   await expect(card).toBeVisible();
@@ -213,7 +241,8 @@ test("staff gives a subscription in two clicks and cancels it from Obunachilar",
   const staffPhone = phoneNumber();
   await registerViaApi(page.request, staffPhone);
   promoteStaff(staffPhone);
-  await page.goto("/control");
+  await panelLogin(page, staffPhone);
+  await page.goto(PANEL);
   await expect(
     page.getByRole("heading", { name: "Boshqaruv paneli" }),
   ).toBeVisible();
@@ -313,11 +342,12 @@ test("the journal reads as plain Uzbek sentences and hides the raw payload", asy
   await registerViaApi(request, familyPhone, "Aziza");
   const uid = (await (await request.get("/api/session")).json()).user.id;
   const staffPhone = phoneNumber();
-  // Registering through page.request already authenticates the browser
-  // context, so /control opens straight to the panel (no login form).
+  // The journal only lists panel actions, so this signs the panel cookie in
+  // rather than relying on the family one that registration hands out.
   await registerViaApi(page.request, staffPhone, "Xodim");
   promoteStaff(staffPhone);
-  await page.goto("/control");
+  await panelLogin(page, staffPhone);
+  await page.goto(PANEL);
   await expect(
     page.getByRole("heading", { name: "Boshqaruv paneli" }),
   ).toBeVisible();

@@ -1,4 +1,5 @@
-/* Staff control panel — built on the app's design tokens. */
+/* Staff panel — painted with the neutral tokens declared by AdminLayout.module.css,
+   never with the child app's themed world. */
 
 .page {
   width: min(100%, 1100px);

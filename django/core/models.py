@@ -64,7 +64,7 @@ class User(models.Model):
     is modelled as Identity rows (provider='google') exactly like Node does.
     Phone registration (control-panel MVP): phone is a unique login id, email
     is optional; at least one contact must be present. `is_staff` gates the
-    /control panel API — it is independent of django.contrib.auth's /admin.
+    staff panel API — it is independent of django.contrib.auth's /admin.
     """
 
     uid = models.CharField(
@@ -125,7 +125,17 @@ class Session(models.Model):
 
     token_hash is the SHA-256 hex of the bearer token; selected_child_id is
     ON DELETE SET NULL like the Node schema. expires_at is epoch ms.
+
+    `scope` separates the two kinds of sign-in: "app" rows are the family
+    session in the `wbooks_session` cookie, "staff" rows are the control-panel
+    session in `wbooks_staff`. A row only ever authenticates its own scope, so
+    neither cookie can be replayed against the other side's endpoints and a
+    panel sign-out cannot delete a family session (or the reverse).
     """
+
+    APP_SCOPE = "app"
+    STAFF_SCOPE = "staff"
+    SCOPES = ((APP_SCOPE, "app"), (STAFF_SCOPE, "staff"))
 
     token_hash = models.CharField(max_length=64, unique=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="sessions")
@@ -134,6 +144,7 @@ class Session(models.Model):
     )
     expires_at = models.BigIntegerField()  # epoch ms; now + SESSION_DAYS days
     parent_until = models.BigIntegerField(default=0)
+    scope = models.CharField(max_length=12, choices=SCOPES, default=APP_SCOPE)
 
     class Meta:
         db_table = "core_session"
@@ -515,7 +526,7 @@ class SubscriptionPlan(models.Model):
     period = models.CharField(max_length=16)  # "/oy" or "/yil"
     max_children = models.IntegerField(null=True, blank=True)  # None = unlimited
     note = models.CharField(max_length=200, blank=True, default="")
-    # Bullet list under the price on the plan card, edited in /control.
+    # Bullet list under the price on the plan card, edited in the staff panel.
     features = models.JSONField(default=list)
     featured = models.BooleanField(default=False)
     active = models.BooleanField(default=True)
@@ -617,7 +628,7 @@ class SubscriptionRequest(models.Model):
     """A parent's subscription application from the shop (control-panel MVP).
 
     Replaces the Telegram-only flow: the form writes a pending row here, the
-    staff panel (/control) approves it, and approval creates the Subscription
+    staff panel approves it, and approval creates the Subscription
     automatically. No online payment yet — the admin confirms payment manually
     (Telegram/cash) before approving.
     """
@@ -662,7 +673,7 @@ class SubscriptionRequest(models.Model):
 
 
 class AuditLog(models.Model):
-    """Append-only record of staff actions in /control (and /admin reviews).
+    """Append-only record of staff actions in the staff panel (and /admin reviews).
 
     `actor` is the core.User staff account; null when the action came from
     Django /admin (a different auth system) or a deleted account.

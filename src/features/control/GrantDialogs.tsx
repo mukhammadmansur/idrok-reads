@@ -1,5 +1,12 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
+import { adminScope } from "./adminRoot";
 import { BookOpen, CreditCard, Search, X } from "lucide-react";
 import { Button } from "../../design-system/Button";
 import {
@@ -75,7 +82,8 @@ function DialogShell({
         {children}
       </div>
     </div>,
-    document.body,
+    // Inside the panel's token scope, never `document.body` — see adminRoot.ts.
+    adminScope(),
   );
 }
 
@@ -132,7 +140,11 @@ export function SubscriptionDialog({
       : (paid[0]?.slug ?? "");
   const [plan, setPlan] = useState(defaultPlan);
   const [days, setDays] = useState(
-    String(paid.find((item) => item.slug === defaultPlan)?.period === "/yil" ? 365 : 30),
+    String(
+      paid.find((item) => item.slug === defaultPlan)?.period === "/yil"
+        ? 365
+        : 30,
+    ),
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -144,7 +156,11 @@ export function SubscriptionDialog({
     setError("");
     setMessage("");
     try {
-      const result = await api.control.grantSubscription(userId, plan, Number(days));
+      const result = await api.control.grantSubscription(
+        userId,
+        plan,
+        Number(days),
+      );
       onDone();
       if (result.takesEffect) {
         onClose();
@@ -178,7 +194,11 @@ export function SubscriptionDialog({
   return (
     <DialogShell
       title="Obuna berish"
-      subtitle={userName ? `${userName} — tarif va muddatni tanlang.` : "Tarif va muddatni tanlang."}
+      subtitle={
+        userName
+          ? `${userName} — tarif va muddatni tanlang.`
+          : "Tarif va muddatni tanlang."
+      }
       onClose={onClose}
     >
       {current && (
@@ -286,10 +306,14 @@ export function BookDialog({
   const items =
     kind === "story"
       ? (options?.stories ?? [])
-          .filter((item) => item.title.toLowerCase().includes(query.trim().toLowerCase()))
+          .filter((item) =>
+            item.title.toLowerCase().includes(query.trim().toLowerCase()),
+          )
           .map((item) => ({ value: item.id, label: item.title }))
       : (options?.themes ?? [])
-          .filter((item) => item.name.toLowerCase().includes(query.trim().toLowerCase()))
+          .filter((item) =>
+            item.name.toLowerCase().includes(query.trim().toLowerCase()),
+          )
           .map((item) => ({ value: item.id, label: item.name }));
 
   const save = async (event: FormEvent) => {
@@ -360,7 +384,11 @@ export function BookDialog({
           <input
             type="search"
             aria-label="Ochiladigan kitob qidirish"
-            placeholder={kind === "story" ? "Nomi bo‘yicha qidirish" : "Olam nomi bo‘yicha qidirish"}
+            placeholder={
+              kind === "story"
+                ? "Nomi bo‘yicha qidirish"
+                : "Olam nomi bo‘yicha qidirish"
+            }
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />

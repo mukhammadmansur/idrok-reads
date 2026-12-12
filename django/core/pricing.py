@@ -1,6 +1,6 @@
 """Paid content pricing: subscription plans and one-off prices.
 
-Plans and world prices live in the database so /control can change them
+Plans and world prices live in the database so the staff panel can change them
 without a rebuild: `/api/pricing` and the book/world cards read the same rows
 the staff panel edits. Every mutation is staff-only and writes an AuditLog row.
 """

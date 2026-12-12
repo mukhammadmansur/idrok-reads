@@ -1,0 +1,60 @@
+/*
+ * The staff panel's own design tokens.
+ *
+ * The family app restyles `:root` for every world (kitty, forest, ghost, …) and
+ * `ControlPage.module.css` paints with those same variable names, so the panel
+ * used to change appearance with the child's theme. Nothing here reads the
+ * app's theme: this rule redeclares every colour token for the panel subtree,
+ * and because a variable set on the closest ancestor wins over one inherited
+ * from `:root`, that holds no matter which world is selected or in what order
+ * the stylesheets were bundled.
+ *
+ * Values are deliberately cool grey-blue paper and a slate-teal accent so the
+ * panel reads as a tool rather than a storybook.
+ */
+
+.scope {
+  color-scheme: light;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+
+  --font-display:
+    "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-ui:
+    "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system,
+    "Helvetica Neue", Arial, sans-serif;
+
+  --bg: #eceff4;
+  --bg-soft: #e3e8ef;
+  --surface: #ffffff;
+  --surface-soft: #f5f7fa;
+  --surface-strong: #e8edf3;
+  --ink: #131c27;
+  --ink-soft: #3a4757;
+  --muted: #64748b;
+  --line: #d7dee7;
+  --line-strong: #b6c2d0;
+  --accent: #1f5f7a;
+  --accent-ink: #ffffff;
+  --accent-soft: #dceaf1;
+  --accent-hover: #17495e;
+  --warm: #8a5a1f;
+  --warm-soft: #f6e9d6;
+  --gold: #a97d24;
+  --gold-ink: #6f5110;
+  --gold-soft: #f5ebd4;
+  --danger: #b3261e;
+  --danger-soft: #fbe7e5;
+  --success: #1f6d4c;
+  --success-soft: #dff0e6;
+  --focus: #1f5f7a;
+
+  --shadow-1: 0 1px 2px #0f172a12, 0 4px 14px #0f172a0d;
+  --shadow-2: 0 12px 34px #0f172a1f, 0 2px 8px #0f172a12;
+  --shadow-3: 0 24px 60px #0f172a2e;
+}

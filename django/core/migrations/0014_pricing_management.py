@@ -1,4 +1,4 @@
-"""Pricing management for /control.
+"""Pricing management for the staff panel.
 
 Plan feature lists and the one-off price of each reading world used to live in
 the frontend bundle (`planFeatures` in ParentShopTab.tsx and `THEME_PRICES` in

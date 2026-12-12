@@ -20,7 +20,8 @@ import { ParentShopTab } from "../features/parent/ParentShopTab";
 import { ParentNewsTab } from "../features/parent/ParentNewsTab";
 import { ParentSettingsTab } from "../features/parent/ParentSettingsTab";
 import { ParentLogin } from "../features/parent/ParentLogin";
-import { ControlPage } from "../features/control/ControlPage";
+import { AdminLayout } from "../features/control/AdminLayout";
+import { ADMIN_PATH } from "../features/control/adminPath";
 import { buttonClass } from "../design-system/Button";
 import styles from "./RouteError.module.css";
 
@@ -28,7 +29,9 @@ function RouteError() {
   return (
     <main className={styles.page}>
       <h1>Sahifa ochilmadi</h1>
-      <p>Kichik nosozlik yuz berdi. Kutubxonaga qaytib, yana urinib ko‘ramiz.</p>
+      <p>
+        Kichik nosozlik yuz berdi. Kutubxonaga qaytib, yana urinib ko‘ramiz.
+      </p>
       <Link to="/" className={buttonClass({ size: "lg" })}>
         Kutubxonaga qaytish
       </Link>
@@ -100,15 +103,26 @@ export const router = createBrowserRouter([
               { path: "shop", element: <ParentShopTab /> },
               { path: "news", element: <ParentNewsTab /> },
               { path: "settings", element: <ParentSettingsTab /> },
-              { path: "account", element: <Navigate to="/parent/settings" replace /> },
+              {
+                path: "account",
+                element: <Navigate to="/parent/settings" replace />,
+              },
               { path: "videos", element: <Navigate to="/parent" replace /> },
             ],
           },
           { path: "*", element: <Navigate to="/parent" replace /> },
         ],
       },
-      { path: "control", element: <ControlPage /> },
       { path: "*", element: <NotFoundPage /> },
     ],
+  },
+  {
+    // The staff panel is a sibling of the app, not a page inside it: no
+    // WorldStage artwork, no profile gate, no parental lock, and none of the
+    // themed `:root` variables the child app relies on. The address is the only
+    // way in — nothing in the public UI links here, and the former `/control`
+    // path is deliberately absent so it lands on the 404 above like any typo.
+    path: ADMIN_PATH,
+    element: <AdminLayout />,
   },
 ]);

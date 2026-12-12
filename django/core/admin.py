@@ -187,7 +187,7 @@ class SubscriptionAdmin(admin.ModelAdmin):
 
 @admin.register(SubscriptionRequest)
 class SubscriptionRequestAdmin(admin.ModelAdmin):
-    """Backup review path — the primary workflow is the /control panel."""
+    """Backup review path — the primary workflow is the staff panel."""
 
     list_display = ("user", "plan", "status", "name", "contact", "created_at", "reviewed_at")
     list_filter = ("status", "plan")

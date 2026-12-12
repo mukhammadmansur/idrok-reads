@@ -16,7 +16,7 @@ export const STORY_SHOP_PRICE = 19000;
 export const THEME_SHOP_PRICE = 9000;
 
 /**
- * Which worlds cost money is editable in /control, so the shop cards and the
+ * Which worlds cost money is editable in the staff panel, so the shop cards and
  * locks read `/api/pricing` through this map. `null` means the API never
  * answered, and the shipped `premium` flags keep the old behaviour.
  */

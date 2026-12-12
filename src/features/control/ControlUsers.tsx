@@ -6,6 +6,7 @@ import {
   type MouseEvent,
 } from "react";
 import { createPortal } from "react-dom";
+import { adminScope } from "./adminRoot";
 import {
   BookOpen,
   ChevronLeft,
@@ -26,11 +27,7 @@ import {
   type ControlUserDetail,
   type PricingPlan,
 } from "../../lib/api";
-import {
-  errorMessage,
-  formatDateTime,
-  TempPasswordBox,
-} from "./ControlPage";
+import { errorMessage, formatDateTime, TempPasswordBox } from "./ControlPage";
 import { BookDialog, SubscriptionDialog } from "./GrantDialogs";
 import styles from "./ControlPage.module.css";
 
@@ -157,7 +154,8 @@ function CreateUserModal({
         )}
       </div>
     </div>,
-    document.body,
+    // Inside the panel's token scope, never `document.body` — see adminRoot.ts.
+    adminScope(),
   );
 }
 
@@ -194,7 +192,9 @@ function UserDetail({
     void load();
   }, [load]);
 
-  const revokeEntitlement = async (row: ControlUserDetail["entitlements"][number]) => {
+  const revokeEntitlement = async (
+    row: ControlUserDetail["entitlements"][number],
+  ) => {
     if (!window.confirm(`«${row.title}» ruxsati bekor qilinsinmi?`)) return;
     setBusy(true);
     setError("");
@@ -212,7 +212,8 @@ function UserDetail({
   };
 
   const cancelSubscription = async () => {
-    if (!window.confirm("Obuna bekor qilinsinmi? Oilа bepul tarifga qaytadi.")) return;
+    if (!window.confirm("Obuna bekor qilinsinmi? Oilа bepul tarifga qaytadi."))
+      return;
     setBusy(true);
     setError("");
     setMessage("");
@@ -504,7 +505,8 @@ export function ControlUsers() {
   } | null>(null);
 
   useEffect(() => {
-    api.pricing()
+    api
+      .pricing()
       .then((result) => setPlans(result.plans))
       .catch(() => undefined);
   }, []);
@@ -613,7 +615,9 @@ export function ControlUsers() {
                       <Button
                         size="sm"
                         variant="secondary"
-                        onClick={() => setDialog({ kind: "subscription", user: row })}
+                        onClick={() =>
+                          setDialog({ kind: "subscription", user: row })
+                        }
                       >
                         Obuna berish
                       </Button>

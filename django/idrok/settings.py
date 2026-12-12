@@ -158,6 +158,10 @@ WBOOKS_COOKIE_SECURE = (
 WBOOKS_REGISTER_LIMIT = int(os.environ.get("WBOOKS_REGISTER_LIMIT", "10"))
 WBOOKS_LOGIN_LIMIT = int(os.environ.get("WBOOKS_LOGIN_LIMIT", "20"))
 WBOOKS_RESET_LIMIT = int(os.environ.get("WBOOKS_RESET_LIMIT", "5"))
+# The staff panel is reached through a secret URL, but a URL is not a control:
+# its sign-in gets its own, tighter bucket so a leaked link cannot be ground
+# through at the family-login rate.
+WBOOKS_STAFF_LOGIN_LIMIT = int(os.environ.get("WBOOKS_STAFF_LOGIN_LIMIT", "10"))
 
 # Public base URL used to build admin-generated password-reset links.
 WBOOKS_SITE_URL = os.environ.get(
@@ -176,8 +180,9 @@ USE_I18N = True
 USE_TZ = True
 
 # The app's own auth uses the custom wbooks_session cookie (scoped to /api
-# in views); Django's session cookie here is only for /admin, so it must be
-# site-wide or admin requests would never send it.
+# in views) and the staff panel uses wbooks_staff (scoped to /api/control);
+# Django's session cookie here is only for /admin, so it must be site-wide or
+# admin requests would never send it.
 SESSION_COOKIE_PATH = "/"
 
 # Node routes have no trailing-slash redirects.

@@ -28,7 +28,7 @@
     { "source": "/profile", "destination": "/index.html" },
     { "source": "/parent", "destination": "/index.html" },
     { "source": "/parent/:tab", "destination": "/index.html" },
-    { "source": "/control", "destination": "/index.html" }
+    { "source": "/anor-panel-7k3q", "destination": "/index.html" }
   ],
   "trailingSlash": false
 }

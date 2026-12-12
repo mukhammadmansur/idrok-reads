@@ -93,6 +93,14 @@ body {
   --ambient-image: url("/art/ambient-ghost.webp");
 }
 
+/* The staff panel (<html data-admin>) is never themed by a child's world. The
+   per-theme rules above set the body colour directly — with a hex value rather
+   than a variable — so the panel needs `!important` to beat them; `data-admin`
+   is only ever present while the panel is mounted. */
+html[data-admin] body {
+  background: #eceff4 !important;
+}
+
 h1,
 h2,
 h3,

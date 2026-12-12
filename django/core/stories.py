@@ -1,4 +1,4 @@
-"""Staff-only book (Story) management for /control.
+"""Staff-only book (Story) management for the staff panel.
 
 The database is the source of truth for the library: the public content API
 (`/api/content`) and the grading catalog both read these rows, so an edit here

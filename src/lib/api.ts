@@ -119,6 +119,22 @@ export interface GuideEntry {
 export type GuidesBySection = Record<string, GuideEntry[]>;
 
 // -- Control panel (staff) types -------------------------------------------
+/**
+ * Who the panel cookie belongs to. Deliberately not `ParentAccount`: the staff
+ * sign-in is its own session and never carries children, a subscription or the
+ * parent unlock — the family app cannot see it and the panel cannot see those.
+ */
+export interface StaffAccount {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  isStaff: boolean;
+  mustChangePassword: boolean;
+}
+export interface StaffSession {
+  staff: StaffAccount;
+}
 export interface ControlCounts {
   parents: number;
   children: number;
@@ -525,6 +541,20 @@ export const api = {
   progress: (id: string) => request<ServerProgress>(`/children/${id}/progress`),
   events: (id: string, events: ProgressEvent[]) =>
     request<ServerProgress>(`/children/${id}/events`, { events }),
+  staff: {
+    /** Who the panel cookie belongs to; throws 401 when there is no sign-in. */
+    session: () => request<StaffSession>("/control/session"),
+    login: (identifier: string, password: string) =>
+      request<StaffSession>("/control/login", {
+        ...(looksLikePhone(identifier)
+          ? { phone: identifier.trim() }
+          : { email: identifier.trim() }),
+        password,
+      }),
+    logout: () => request<{ ok: boolean }>("/control/logout", {}),
+    changePassword: (password: string) =>
+      request<StaffSession>("/control/password", { password }),
+  },
   control: {
     overview: () => request<ControlOverview>("/control/overview"),
     users: (q: string, offset = 0, limit = 30) =>

@@ -94,7 +94,7 @@ function isPricing(value: unknown): boolean {
 /**
  * Loads the live world prices before the app renders.
  *
- * A staff member can price or free a world in /control, and the theme sheet
+ * A staff member can price or free a world in the panel, and the theme sheet
  * must not flip a lock open or shut while the parent is looking at it.
  */
 export async function loadPricing(): Promise<boolean> {

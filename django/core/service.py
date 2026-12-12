@@ -60,7 +60,7 @@ from .youtube import canonical_youtube_url
 
 PREMIUM_PLAN_SLUGS = {"premium-oila", "vip"}
 # Fallback one-off shop prices for the premium reading worlds (so’m), used only
-# when the pricing table has no rows (an unmigrated database). /control edits
+# when the pricing table has no rows (an unmigrated database). The staff panel edits
 # the database copy through core.pricing.
 THEME_PRICES = {"kitty": 9000, "ghost": 9000}
 
@@ -68,6 +68,9 @@ THEME_PRICES = {"kitty": 9000, "ghost": 9000}
 class Store:
     session_days = 7
     remember_days = 30
+    # Panel sign-ins are shorter than a family's: an unattended admin tab should
+    # fall back to a password, not stay open for a month.
+    staff_session_hours = 12
 
     def __init__(self):
         self.family = Family(self)
@@ -79,17 +82,27 @@ class Store:
 
     # -- request plumbing ---------------------------------------------------
 
-    def session(self, token):
+    def session(self, token, scope=Session.APP_SCOPE):
+        """Look a bearer token up, restricted to one kind of sign-in.
+
+        The family app and the control panel hold separate cookies, and a row
+        only authenticates inside its own scope: a staff token never opens
+        `/api/session`, an app token never opens `/api/control/*`.
+        """
         if not isinstance(token, str) or not token:
             return None
         return (
             Session.objects.select_related("user", "selected_child")
-            .filter(token_hash=digest(token), expires_at__gt=self.clock())
+            .filter(
+                token_hash=digest(token),
+                scope=scope,
+                expires_at__gt=self.clock(),
+            )
             .first()
         )
 
-    def authenticated(self, token):
-        current = self.session(token)
+    def authenticated(self, token, scope=Session.APP_SCOPE):
+        current = self.session(token, scope)
         if not current:
             raise ApiError(401, "Akkauntga qayta kiring.", "unauthorized")
         return current
@@ -279,7 +292,7 @@ class Store:
     def subscribe_request(self, token, body):
         """The shop's application form: save a pending request for staff review.
 
-        Payment stays manual (Telegram/cash); approving in /control creates
+        Payment stays manual (Telegram/cash); approving in the panel creates
         the Subscription. No SMS verification in the MVP. An empty plan means
         "Maslahat kerak" — staff contacts the parent and grants the plan later.
         """
@@ -336,7 +349,7 @@ class Store:
             + (f"Tarif: {plan.name} ({plan.slug})\n" if plan else "Tarif: Maslahat kerak\n")
             + f"Aloqa: {req.contact or '—'}\n"
             f"Izoh: {req.note or '—'}\n"
-            f"Ariza #{req.pk} — /control da ko‘rib chiqing."
+            f"Ariza #{req.pk} — boshqaruv panelida ko‘rib chiqing."
         )
         return {"request": self.public_request(req)}
 
@@ -432,6 +445,93 @@ class Store:
             raise ApiError(401, failure, "invalid_credentials")
         return self.issue_session(user, remember=remember)
 
+    # -- staff (control panel) sessions ---------------------------------------
+    #
+    # The panel is a separate sign-in on purpose. It rides on its own cookie
+    # (`wbooks_staff`, path-scoped to /api/control) and its own Session rows,
+    # so signing into the panel cannot replace the child profile a family is
+    # reading with, and signing out of the panel cannot end their session.
+
+    def staff_public(self, user):
+        return {
+            "id": user.uid,
+            "name": user.name,
+            "email": user.email,
+            "phone": user.phone,
+            "isStaff": user.is_staff,
+            "mustChangePassword": user.must_change_password,
+        }
+
+    def staff_login(self, body, ip):
+        keys(body, ["phone", "email", "password"])
+        self.rate("staff-login", ip, settings.WBOOKS_STAFF_LOGIN_LIMIT, 15 * 60000)
+        secret = (
+            body["password"]
+            if isinstance(body["password"], str) and len(body["password"]) <= 128
+            else ""
+        )
+        if body.get("phone") is not None:
+            user = User.objects.filter(phone=valid_phone(body["phone"])).first()
+        else:
+            address = (
+                body["email"].strip().lower() if isinstance(body.get("email"), str) else ""
+            )
+            user = User.objects.filter(email=address).first()
+        matches = password_matches(
+            secret,
+            user.password_hash if user and user.password_enabled else DUMMY_HASH,
+        )
+        if not user or not user.password_enabled or not matches or not user.is_staff:
+            # One status and one sentence for every failure — including an
+            # account that exists but is not staff. The panel URL is secret, and
+            # it must never become an account-existence oracle.
+            raise ApiError(401, "Telefon yoki parol noto‘g‘ri.", "invalid_credentials")
+        token = new_token()
+        Session.objects.filter(expires_at__lte=self.clock()).delete()
+        Session.objects.create(
+            token_hash=digest(token),
+            user=user,
+            scope=Session.STAFF_SCOPE,
+            expires_at=self.clock() + self.staff_session_hours * 3600000,
+        )
+        User.objects.filter(pk=user.pk).update(last_login_at=now_dt())
+        return {"staff": self.staff_public(user), "token": token}
+
+    def staff_view(self, token):
+        """Answers `/api/control/session` — the panel's "who am I" probe.
+
+        `require_staff` (not a bare session lookup) so a session that outlived
+        the account's staff rights reports as unusable here too, exactly like it
+        does on every data endpoint.
+        """
+        current = self.control.require_staff(token)
+        return {"staff": self.staff_public(current.user)}
+
+    def staff_change_password(self, token, body):
+        """Panel-side password change (accounts minted by `create_staff`)."""
+        keys(body, ["password"])
+        current = self.control.require_staff(token)
+        secret = valid_password(body["password"])
+        with transaction.atomic():
+            User.objects.filter(pk=current.user.pk).update(
+                password_hash=password_hash(secret),
+                password_enabled=True,
+                must_change_password=False,
+            )
+            Session.objects.filter(
+                user=current.user, scope=Session.STAFF_SCOPE
+            ).exclude(pk=current.pk).delete()
+        # `.update()` skips the in-memory instance, and the answer has to say the
+        # flag is gone or the panel would ask for a new password again.
+        current.user.refresh_from_db()
+        return {"staff": self.staff_public(current.user)}
+
+    def logout(self, token, scope=Session.APP_SCOPE):
+        if token:
+            Session.objects.filter(
+                token_hash=digest(token), scope=scope
+            ).delete()
+
     def change_password(self, token, body):
         """Self-service password change; also clears the admin-set temp flag."""
         keys(body, ["password"])
@@ -445,10 +545,6 @@ class Store:
             )
             Session.objects.filter(user=current.user).exclude(pk=current.pk).delete()
         return self.session_view(token)
-
-    def logout(self, token):
-        if token:
-            Session.objects.filter(token_hash=digest(token)).delete()
 
     # Password reset is admin-assisted: the parent contacts @idrok_admin and
     # Django Admin mints a one-time link (see core/admin.py). This endpoint

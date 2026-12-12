@@ -25,6 +25,9 @@ export default defineConfig({
       WBOOKS_DB_PATH: "django/e2e-test.sqlite3",
       WBOOKS_FRESH_DB: "1",
       WBOOKS_REGISTER_LIMIT: "200",
+      // Every panel test signs in from this one worker IP; production keeps the
+      // strict default (10 per 15 minutes).
+      WBOOKS_STAFF_LOGIN_LIMIT: "200",
       // Process env wins over --env-file, so a local .env cannot change tests.
       GOOGLE_CLIENT_ID: "",
     },

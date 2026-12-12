@@ -2,9 +2,9 @@ import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
-// Paid-content smoke tests: prices edited in /control must reach /api/pricing
-// and the parent shop on the next visit, with no rebuild anywhere. Runs against
-// the throwaway SQLite file from playwright.config.ts.
+// Paid-content smoke tests: prices edited in the staff panel must reach
+// /api/pricing and the parent shop on the next visit, with no rebuild
+// anywhere. Runs against the throwaway SQLite file from playwright.config.ts.
 const password = "browser-fixture-only-long-passphrase";
 const phoneNumber = () =>
   `+9989${Math.floor(10000000 + Math.random() * 89999999)}`;
@@ -12,6 +12,8 @@ const writeHeaders = {
   Origin: "http://127.0.0.1:5173",
   "X-WBooks-Client": "web",
 };
+// The panel's address, linked from nowhere in the app.
+const PANEL = "/anor-panel-7k3q";
 
 const python = resolve(
   process.platform === "win32"
@@ -49,7 +51,13 @@ async function registerViaApi(page: Page, phone: string) {
 async function openControl(page: Page, phone: string) {
   await registerViaApi(page, phone);
   promoteStaff(phone);
-  await page.goto("/control");
+  // The panel answers only its own cookie, so sign in there explicitly.
+  const staff = await page.request.post("/api/control/login", {
+    headers: writeHeaders,
+    data: { phone, password },
+  });
+  expect(staff.status()).toBe(200);
+  await page.goto(PANEL);
   await check(
     page.getByRole("heading", { name: "Boshqaruv paneli" }),
   ).toBeVisible();

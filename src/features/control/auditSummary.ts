@@ -56,7 +56,7 @@ export function auditGroupLabel(action: string): string {
   return GROUP_LABELS[auditGroup(action)];
 }
 
-/** dd.MM.yyyy HH:mm in the visitor's own timezone, like the rest of /control. */
+/** dd.MM.yyyy HH:mm in the visitor's own timezone, like the rest of the panel. */
 export function formatAuditDate(isoValue: string | null | undefined): string {
   if (!isoValue) return "—";
   const date = new Date(isoValue);

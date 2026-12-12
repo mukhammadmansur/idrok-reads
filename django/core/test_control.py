@@ -10,7 +10,7 @@ from urllib.parse import quote
 
 from django.conf import settings
 from django.contrib.staticfiles import finders
-from django.test import Client
+from django.test import Client, override_settings
 
 from core.helpers import digest
 from core.models import (
@@ -24,16 +24,31 @@ from core.models import (
     User,
     Story,
 )
+from core.service import Store
 from core.tests import ApiBase, PASSWORD
 
 PHONE = "+998901234567"
 
 
 class ControlBase(ApiBase):
-    def staff_client(self):
+    def staff_client(self, email="staff@example.invalid"):
+        """A panel client: family sign-in first, then the staff cookie.
+
+        The panel only accepts `wbooks_staff`, so every control test has to log
+        in there; the app cookie the register call leaves behind is deliberately
+        kept, which also proves a family session alone is not enough.
+        """
         client = Client()
-        self.register(client, email="staff@example.invalid")
-        User.objects.filter(email="staff@example.invalid").update(is_staff=True)
+        self.register(client, email=email)
+        User.objects.filter(email=email).update(is_staff=True)
+        response, data = self.request(
+            client,
+            "/api/control/login",
+            "POST",
+            {"email": email, "password": PASSWORD},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(data["staff"]["isStaff"])
         return client
 
     def parent_client(self, email="parent@example.invalid", phone=None):
@@ -172,25 +187,265 @@ class PasswordChangeTests(ControlBase):
 
 
 class ControlAccessTests(ControlBase):
+    PANEL_PATHS = (
+        "/api/control/overview",
+        "/api/control/users",
+        "/api/control/requests",
+        "/api/control/audit",
+    )
+
     def test_anonymous_and_non_staff_rejected(self):
-        for path in ("/api/control/overview", "/api/control/users", "/api/control/requests", "/api/control/audit"):
+        for path in self.PANEL_PATHS:
             response, data = self.request(Client(), path)
             self.assertEqual(response.status_code, 401)
+        # A family session — even a valid one — is not a panel credential.
         parent, _ = self.parent_client()
-        for path in ("/api/control/overview", "/api/control/users", "/api/control/requests", "/api/control/audit"):
+        for path in self.PANEL_PATHS:
             response, data = self.request(parent, path)
-            self.assertEqual(response.status_code, 403)
-            self.assertEqual(data["code"], "staff_required")
+            self.assertEqual(response.status_code, 401)
+            self.assertEqual(data["code"], "unauthorized")
         response, _ = self.request(
             parent, "/api/control/users", "POST", {"phone": "+998901112233"}
         )
+        self.assertEqual(response.status_code, 401)
+
+    def test_a_family_cookie_never_opens_the_panel_even_for_a_staff_account(self):
+        """The replay case: a staff person's own app cookie is not a panel pass.
+
+        The panel cookie and the family cookie hold different tokens, and a
+        Session row only authenticates inside its own scope.
+        """
+        staff = self.staff_client()
+        family_cookie = staff.cookies["wbooks_session"].value
+        self.assertNotEqual(family_cookie, staff.cookies["wbooks_staff"].value)
+        solo = Client()
+        solo.cookies["wbooks_session"] = family_cookie
+        for path in self.PANEL_PATHS:
+            response, data = self.request(solo, path)
+            self.assertEqual(response.status_code, 401)
+            self.assertEqual(data["code"], "unauthorized")
+        # ... while the same cookie is still a perfectly good family session.
+        response, data = self.request(solo, "/api/session")
+        self.assertEqual(data["user"]["email"], "staff@example.invalid")
+
+    def test_a_panel_cookie_never_opens_the_family_app(self):
+        staff = self.staff_client()
+        panel_only = Client()
+        panel_only.cookies["wbooks_session"] = staff.cookies["wbooks_staff"].value
+        response, data = self.request(panel_only, "/api/session")
+        self.assertIsNone(data["user"])
+        response, _ = self.request(panel_only, "/api/parent/status")
+        self.assertEqual(response.status_code, 401)
+
+    def test_staff_rights_removed_after_sign_in_are_honoured(self):
+        """A live panel session stops working the moment is_staff is cleared."""
+        staff = self.staff_client()
+        response, _ = self.request(staff, "/api/control/overview")
+        self.assertEqual(response.status_code, 200)
+        User.objects.filter(email="staff@example.invalid").update(is_staff=False)
+        response, data = self.request(staff, "/api/control/overview")
         self.assertEqual(response.status_code, 403)
+        self.assertEqual(data["code"], "staff_required")
+
+    def test_panel_login_rejects_wrong_password_and_non_staff(self):
+        self.parent_client(phone=PHONE)
+        for body in (
+            {"phone": PHONE, "password": "wrong-long-passphrase"},
+            {"phone": "+998901234567", "password": PASSWORD},  # not staff
+            {"phone": "+998909999999", "password": PASSWORD},  # no such account
+        ):
+            response, data = self.request(
+                Client(), "/api/control/login", "POST", body
+            )
+            self.assertEqual(response.status_code, 401)
+            self.assertEqual(data["error"], "Telefon yoki parol noto‘g‘ri.")
+            self.assertNotIn("wbooks_staff", response.cookies)
+
+    def test_panel_login_is_rate_limited_per_ip(self):
+        staff = self.staff_client()
+        keeper = Client(REMOTE_ADDR="203.0.113.9")
+        with override_settings(WBOOKS_STAFF_LOGIN_LIMIT=2):
+            for _ in range(2):
+                response, _ = self.request(
+                    keeper,
+                    "/api/control/login",
+                    "POST",
+                    {"email": "staff@example.invalid", "password": PASSWORD},
+                )
+                self.assertEqual(response.status_code, 200)
+            response, data = self.request(
+                keeper,
+                "/api/control/login",
+                "POST",
+                {"email": "staff@example.invalid", "password": PASSWORD},
+            )
+            self.assertEqual(response.status_code, 429)
+            self.assertEqual(data["code"], "rate_limited")
+            # The family login keeps its own bucket, so a blocked panel cannot
+            # lock parents out of the app.
+            response, _ = self.request(
+                keeper,
+                "/api/auth/login",
+                "POST",
+                {"phone": PHONE, "password": "wrong-long-passphrase"},
+            )
+            self.assertEqual(response.status_code, 401)
+        # The panel session already held by the staff client is unaffected.
+        response, _ = self.request(staff, "/api/control/overview")
+        self.assertEqual(response.status_code, 200)
 
     def test_staff_can_read(self):
         staff = self.staff_client()
         response, data = self.request(staff, "/api/control/overview")
         self.assertEqual(response.status_code, 200)
         self.assertIn("counts", data)
+
+
+class StaffSessionTests(ControlBase):
+    """The panel's own sign-in: separate cookie, separate rows, separate logout."""
+
+    def test_panel_sign_out_keeps_the_family_session(self):
+        staff = self.staff_client()
+        response, _ = self.request(staff, "/api/control/overview")
+        self.assertEqual(response.status_code, 200)
+
+        response, data = self.request(staff, "/api/control/logout", "POST", {})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.cookies["wbooks_staff"].value, "")
+        # The logout response never rewrites the family cookie, and the account
+        # behind it is still signed in.
+        self.assertNotIn("wbooks_session", response.cookies)
+        response, data = self.request(staff, "/api/session")
+        self.assertEqual(data["user"]["email"], "staff@example.invalid")
+        response, _ = self.request(staff, "/api/control/overview")
+        self.assertEqual(response.status_code, 401)
+
+    def test_family_sign_out_keeps_the_panel_session(self):
+        staff = self.staff_client()
+        response, _ = self.request(staff, "/api/auth/logout", "POST", {})
+        self.assertEqual(response.status_code, 200)
+        response, data = self.request(staff, "/api/session")
+        self.assertIsNone(data["user"])
+        # The staff person can keep working in the panel after leaving the app.
+        response, _ = self.request(staff, "/api/control/overview")
+        self.assertEqual(response.status_code, 200)
+
+    def test_panel_login_does_not_select_a_child_or_unlock_the_parent(self):
+        staff = Client()
+        self.register(staff, email="staff@example.invalid")
+        self.child(staff, "Panel bolasi")
+        User.objects.filter(email="staff@example.invalid").update(is_staff=True)
+        before = Session.objects.get(
+            token_hash=digest(staff.cookies["wbooks_session"].value)
+        )
+        selected, parent_until = before.selected_child_id, before.parent_until
+
+        response, data = self.request(
+            staff,
+            "/api/control/login",
+            "POST",
+            {"email": "staff@example.invalid", "password": PASSWORD},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(data["staff"]["name"], "")
+        panel = Session.objects.get(
+            token_hash=digest(response.cookies["wbooks_staff"].value)
+        )
+        self.assertEqual(panel.scope, Session.STAFF_SCOPE)
+        self.assertIsNone(panel.selected_child_id)
+        self.assertEqual(panel.parent_until, 0)
+        after = Session.objects.get(pk=before.pk)
+        self.assertEqual((after.selected_child_id, after.parent_until), (selected, parent_until))
+        self.assertEqual(after.scope, Session.APP_SCOPE)
+        # Only the panel cookie is issued to a fresh client, never the family one.
+        fresh = Client()
+        response, _ = self.request(
+            fresh,
+            "/api/control/login",
+            "POST",
+            {"email": "staff@example.invalid", "password": PASSWORD},
+        )
+        self.assertIn("wbooks_staff", response.cookies)
+        self.assertEqual(response.cookies.get("wbooks_session"), None)
+
+    def test_panel_session_is_shorter_than_a_family_session(self):
+        staff = self.staff_client()
+        panel = Session.objects.get(
+            token_hash=digest(staff.cookies["wbooks_staff"].value)
+        )
+        family = Session.objects.get(
+            token_hash=digest(staff.cookies["wbooks_session"].value)
+        )
+        now = int(time_module.time() * 1000)
+        self.assertAlmostEqual(
+            (panel.expires_at - now) / 3600000,
+            Store.staff_session_hours,
+            delta=0.01,
+        )
+        self.assertLess(panel.expires_at, family.expires_at)
+
+    def test_panel_password_change_clears_the_temporary_flag(self):
+        staff = self.staff_client()
+        User.objects.filter(email="staff@example.invalid").update(
+            must_change_password=True
+        )
+        response, data = self.request(staff, "/api/control/session")
+        self.assertTrue(data["staff"]["mustChangePassword"])
+
+        new_password = "brand-new-long-passphrase"
+        response, data = self.request(
+            staff, "/api/control/password", "POST", {"password": new_password}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(data["staff"]["mustChangePassword"])
+        # The panel keeps working, and the new password is the real one now.
+        response, _ = self.request(staff, "/api/control/overview")
+        self.assertEqual(response.status_code, 200)
+        response, _ = self.request(
+            Client(),
+            "/api/control/login",
+            "POST",
+            {"email": "staff@example.invalid", "password": new_password},
+        )
+        self.assertEqual(response.status_code, 200)
+        response, _ = self.request(
+            Client(),
+            "/api/control/login",
+            "POST",
+            {"email": "staff@example.invalid", "password": PASSWORD},
+        )
+        self.assertEqual(response.status_code, 401)
+
+    def test_panel_session_view_matches_the_signed_in_staff(self):
+        staff = self.staff_client()
+        response, data = self.request(staff, "/api/control/session")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(data["staff"]["email"], "staff@example.invalid")
+        self.assertTrue(data["staff"]["isStaff"])
+        response, _ = self.request(Client(), "/api/control/session")
+        self.assertEqual(response.status_code, 401)
+
+    def test_demoted_staff_cannot_read_or_rewrite_their_panel_session(self):
+        """/api/control/session is a control endpoint like any other.
+
+        The page asks it who is signed in before it draws anything, so a session
+        that outlived the account's staff rights has to fail here too — and the
+        password form must not stay reachable through it.
+        """
+        staff = self.staff_client()
+        response, _ = self.request(staff, "/api/control/session")
+        self.assertEqual(response.status_code, 200)
+        User.objects.filter(email="staff@example.invalid").update(is_staff=False)
+        response, data = self.request(staff, "/api/control/session")
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(data["code"], "staff_required")
+        response, _ = self.request(
+            staff, "/api/control/password", "POST", {"password": "another-long-passphrase"}
+        )
+        self.assertEqual(response.status_code, 403)
+        # The family side is untouched by all of this.
+        response, data = self.request(staff, "/api/session")
+        self.assertEqual(data["user"]["email"], "staff@example.invalid")
 
 
 class ControlDashboardTests(ControlBase):
@@ -613,12 +868,12 @@ class SubscriberPanelTests(ControlBase):
     def test_subscriber_endpoints_are_staff_only(self):
         parent, _ = self.parent_client(phone=PHONE)
         response, data = self.subs(parent)
-        self.assertEqual(response.status_code, 403)
-        self.assertEqual(data["code"], "staff_required")
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(data["code"], "unauthorized")
         response, _ = self.request(
             parent, f"/api/control/users/{'0' * 36}/subscription", "DELETE"
         )
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 401)
         anon = Client()
         response, _ = self.subs(anon)
         self.assertEqual(response.status_code, 401)
@@ -731,16 +986,17 @@ class EntitlementTests(ControlBase):
         staff = self.staff_client()
         parent, pdata = self.parent_client(phone=PHONE)
         uid = pdata["user"]["id"]
-        # A parent cannot grant anything, not even to themselves.
+        # A parent cannot grant anything, not even to themselves: the panel
+        # cookie is missing, so every route answers 401.
         response, data = self.grant(parent, uid, {"kind": "story", "key": "kitty-bogi", "days": 30})
-        self.assertEqual(response.status_code, 403)
-        self.assertEqual(data["code"], "staff_required")
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(data["code"], "unauthorized")
         response, _ = self.request(
             parent, f"/api/control/users/{uid}/entitlements/story/kitty-bogi", "DELETE"
         )
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 401)
         response, _ = self.request(parent, "/api/control/entitlements/options")
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 401)
 
         for body in (
             {"kind": "kitob", "key": "kitty-bogi", "days": 30},

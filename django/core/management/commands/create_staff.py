@@ -1,11 +1,11 @@
-"""Create a /control staff account with a one-time temporary password.
+"""Create a staff (control panel) account with a one-time password.
 
 Usage (local):
     python manage.py create_staff --phone +998901234567 [--name "Admin"]
     python manage.py create_staff --email admin@example.com
 
 The temporary password is printed ONCE to the console; the account must
-change it at first sign-in. Nothing is written to files or committed.
+change it at first sign-in in the panel. Nothing is written to files or committed.
 """
 
 from uuid import uuid4

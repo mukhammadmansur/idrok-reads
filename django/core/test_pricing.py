@@ -158,7 +158,11 @@ class PricingTests(ControlBase):
 
     def test_pricing_endpoints_are_staff_only(self):
         parent, _ = self.parent_client(phone=PHONE)
-        for client, expected in ((self.client, 401), (parent, 403)):
+        # Both are 401 now: the panel answers only its own `wbooks_staff`
+        # cookie, so a family session — staff account or not — never gets far
+        # enough to be told it is not staff (that 403 lives in
+        # ControlAccessTests.test_staff_rights_removed_after_sign_in_are_honoured).
+        for client, expected in ((self.client, 401), (parent, 401)):
             response, data = self.request(client, "/api/control/pricing")
             self.assertEqual(response.status_code, expected, data)
             response, _ = self.request(

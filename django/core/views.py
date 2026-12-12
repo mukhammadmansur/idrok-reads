@@ -18,13 +18,19 @@ from .google import create_google_verifier
 from .helpers import ApiError
 from . import content as content_library
 from . import pricing
-from .models import Guide, NewsItem
+from .models import Guide, NewsItem, Session
 from .service import store
 
 logger = logging.getLogger(__name__)
 
 COOKIE_NAME = "wbooks_session"
 GOOGLE_NONCE_COOKIE = "wbooks_google_nonce"
+# The staff panel signs in on its own: a separate cookie, restricted to the
+# panel's own URL prefix, backed by scope="staff" Session rows. Nothing the
+# family app does (login, logout, switching child) touches it, and the panel
+# cannot read or end a family session.
+STAFF_COOKIE_NAME = "wbooks_staff"
+STAFF_COOKIE_PATH = "/api/control"
 
 # Production verifier is cached; a custom GOOGLE_FETCH_KEYS (tests) builds a
 # fresh verifier so fixtures never leak across requests.
@@ -100,6 +106,22 @@ def set_session_cookie(response, token, remember=False):
         response.delete_cookie(COOKIE_NAME, path="/api")
 
 
+def set_staff_cookie(response, token):
+    """Issue or clear the panel-only cookie (never the family one)."""
+    if token:
+        response.set_cookie(
+            STAFF_COOKIE_NAME,
+            token,
+            path=STAFF_COOKIE_PATH,
+            httponly=True,
+            samesite="Lax",
+            secure=settings.WBOOKS_COOKIE_SECURE,
+            max_age=store.staff_session_hours * 3600,
+        )
+    else:
+        response.delete_cookie(STAFF_COOKIE_NAME, path=STAFF_COOKIE_PATH)
+
+
 def set_google_nonce_cookie(response, nonce):
     response.set_cookie(
         GOOGLE_NONCE_COOKIE,
@@ -167,6 +189,9 @@ def dispatch(request, path):
     method = request.method
     full_path = "/api" + (path or "")
     token = request.COOKIES.get(COOKIE_NAME)
+    # Two independent credentials: the family's and the panel's. Which one a
+    # route may read is decided by the handler, never by the browser.
+    staff_token = request.COOKIES.get(STAFF_COOKIE_NAME)
 
     if method == "GET" and full_path == "/api/health":
         return json_response(200, {"ok": True})
@@ -231,13 +256,20 @@ def dispatch(request, path):
         return json_response(200, {"guides": grouped})
 
     # -- staff control panel (read) ----------------------------------------
+    #
+    # The panel reads its own cookie only. `session` answers 401 when there is
+    # no panel sign-in, which is what lets the page show its own login form
+    # instead of bouncing the visitor to the family sign-in.
+
+    if method == "GET" and full_path == "/api/control/session":
+        return json_response(200, store.staff_view(staff_token))
     if method == "GET" and full_path == "/api/control/overview":
-        return json_response(200, store.control.overview(token))
+        return json_response(200, store.control.overview(staff_token))
     if method == "GET" and full_path == "/api/control/users":
         return json_response(
             200,
             store.control.users(
-                token,
+                staff_token,
                 q=request.GET.get("q", ""),
                 offset=int_param(request, "offset", 0, 0, 100000),
                 limit=int_param(request, "limit", 50, 1, 100),
@@ -246,17 +278,17 @@ def dispatch(request, path):
     control_user_match = CONTROL_USER_RE.fullmatch(full_path)
     if method == "GET" and control_user_match:
         return json_response(
-            200, store.control.user_detail(token, control_user_match.group(1))
+            200, store.control.user_detail(staff_token, control_user_match.group(1))
         )
     if method == "GET" and full_path == "/api/control/requests":
         return json_response(
-            200, store.control.requests(token, status=request.GET.get("status", ""))
+            200, store.control.requests(staff_token, status=request.GET.get("status", ""))
         )
     if method == "GET" and full_path == "/api/control/subscriptions":
         return json_response(
             200,
             store.control.subscribers(
-                token,
+                staff_token,
                 status=request.GET.get("status", ""),
                 q=request.GET.get("q", ""),
                 offset=int_param(request, "offset", 0, 0, 100000),
@@ -264,14 +296,14 @@ def dispatch(request, path):
             ),
         )
     if method == "GET" and full_path == "/api/control/audit":
-        return json_response(200, store.control.audit(token))
+        return json_response(200, store.control.audit(staff_token))
     if method == "GET" and full_path == "/api/control/entitlements/options":
-        return json_response(200, store.control.entitlement_options(token))
+        return json_response(200, store.control.entitlement_options(staff_token))
     if method == "GET" and full_path == "/api/control/stories":
         return json_response(
             200,
             store.control.stories(
-                token,
+                staff_token,
                 q=request.GET.get("q", ""),
                 category=request.GET.get("category", ""),
                 premium=request.GET.get("premium", ""),
@@ -281,10 +313,10 @@ def dispatch(request, path):
     control_story_match = CONTROL_STORY_RE.fullmatch(full_path)
     if method == "GET" and control_story_match:
         return json_response(
-            200, store.control.story(token, control_story_match.group(1))
+            200, store.control.story(staff_token, control_story_match.group(1))
         )
     if method == "GET" and full_path == "/api/control/pricing":
-        return json_response(200, store.control.pricing(token))
+        return json_response(200, store.control.pricing(staff_token))
 
     if method not in ("GET", "HEAD"):
         write_check(request)
@@ -334,12 +366,33 @@ def dispatch(request, path):
         return json_response(200, store.change_password(token, json_body(request)))
 
     # -- staff control panel (write) ---------------------------------------
+
+    if method == "POST" and full_path == "/api/control/login":
+        result = store.staff_login(json_body(request), client_ip(request))
+        panel_token = result.pop("token")
+        response = json_response(200, result)
+        set_staff_cookie(response, panel_token)
+        return response
+
+    if method == "POST" and full_path == "/api/control/logout":
+        # Drops the panel row and its cookie; the family session is untouched.
+        json_body(request)
+        store.logout(staff_token, scope=Session.STAFF_SCOPE)
+        response = json_response(200, {"ok": True})
+        set_staff_cookie(response, "")
+        return response
+
+    if method == "POST" and full_path == "/api/control/password":
+        return json_response(
+            200, store.staff_change_password(staff_token, json_body(request))
+        )
+
     if method == "POST" and full_path == "/api/control/users":
-        return json_response(201, store.control.create_user(token, json_body(request)))
+        return json_response(201, store.control.create_user(staff_token, json_body(request)))
 
     if method == "POST" and full_path == "/api/control/stories":
         return json_response(
-            201, store.control.create_story(token, json_body(request, MAX_STORY_BODY))
+            201, store.control.create_story(staff_token, json_body(request, MAX_STORY_BODY))
         )
 
     if control_story_match:
@@ -348,36 +401,36 @@ def dispatch(request, path):
             return json_response(
                 200,
                 store.control.update_story(
-                    token, story_id, json_body(request, MAX_STORY_BODY)
+                    staff_token, story_id, json_body(request, MAX_STORY_BODY)
                 ),
             )
         if method == "DELETE":
-            return json_response(200, store.control.delete_story(token, story_id))
+            return json_response(200, store.control.delete_story(staff_token, story_id))
 
     control_entitlement_match = CONTROL_ENTITLEMENT_RE.fullmatch(full_path)
     if method == "POST" and control_entitlement_match:
         return json_response(
             200,
             store.control.grant_entitlement(
-                token, control_entitlement_match.group(1), json_body(request)
+                staff_token, control_entitlement_match.group(1), json_body(request)
             ),
         )
 
     control_entitlement_item_match = CONTROL_ENTITLEMENT_ITEM_RE.fullmatch(full_path)
     if method == "DELETE" and control_entitlement_item_match:
         uid, kind, key = control_entitlement_item_match.groups()
-        return json_response(200, store.control.revoke_entitlement(token, uid, kind, key))
+        return json_response(200, store.control.revoke_entitlement(staff_token, uid, kind, key))
 
     # -- paid content (pricing) ---------------------------------------------
     if method == "POST" and CONTROL_NEW_PLAN_RE.fullmatch(full_path):
-        return json_response(201, store.control.create_plan(token, json_body(request)))
+        return json_response(201, store.control.create_plan(staff_token, json_body(request)))
 
     control_plan_match = CONTROL_PLAN_RE.fullmatch(full_path)
     if method == "PATCH" and control_plan_match:
         return json_response(
             200,
             store.control.update_plan(
-                token, control_plan_match.group(1), json_body(request)
+                staff_token, control_plan_match.group(1), json_body(request)
             ),
         )
 
@@ -386,7 +439,7 @@ def dispatch(request, path):
         return json_response(
             200,
             store.control.update_theme_price(
-                token, control_theme_price_match.group(1), json_body(request)
+                staff_token, control_theme_price_match.group(1), json_body(request)
             ),
         )
 
@@ -396,15 +449,15 @@ def dispatch(request, path):
         if control_action_match.group(2) != "subscription":
             raise ApiError(405, "Bu amal mavjud emas.", "method_not_allowed")
         return json_response(
-            200, store.control.cancel_subscription(token, control_action_match.group(1))
+            200, store.control.cancel_subscription(staff_token, control_action_match.group(1))
         )
     if method == "POST" and control_action_match:
         uid, action = control_action_match.groups()
         if action == "subscription":
             return json_response(
-                200, store.control.grant_subscription(token, uid, json_body(request))
+                200, store.control.grant_subscription(staff_token, uid, json_body(request))
             )
-        return json_response(200, store.control.reset_password(token, uid))
+        return json_response(200, store.control.reset_password(staff_token, uid))
 
     control_request_match = CONTROL_REQUEST_RE.fullmatch(full_path)
     if method == "POST" and control_request_match:
@@ -412,7 +465,7 @@ def dispatch(request, path):
         return json_response(
             200,
             store.control.review_request(
-                token, int(request_id), action == "approve", json_body(request)
+                staff_token, int(request_id), action == "approve", json_body(request)
             ),
         )
 

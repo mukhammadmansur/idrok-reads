@@ -1,4 +1,4 @@
-"""Story authoring fields for the /control content manager.
+"""Story authoring fields for the staff content manager.
 
 `author`, `premium`, `archived` and `series` were either missing or only
 present in library.json; the panel needs them in the database so an edit

@@ -50,8 +50,9 @@ function promoteStaff(phone: string) {
  *
  * A free account owns exactly one child profile, so every multi-child scenario
  * below has to describe a real subscriber. Nothing public buys a plan, so the
- * grant goes through the same staff endpoint the /control panel uses, in its
- * own cookie jar — the page keeps the parent's session untouched.
+ * grant goes through the same staff endpoint the panel uses, in its own cookie
+ * jar — the page keeps the parent's session untouched. Because that endpoint
+ * answers only the panel cookie, this helper signs in there first.
  */
 async function grantUnlimitedChildren(
   request: APIRequestContext,
@@ -64,6 +65,11 @@ async function grantUnlimitedChildren(
   });
   expect(registered.status()).toBe(200);
   promoteStaff(staffPhone);
+  const panel = await request.post("/api/control/login", {
+    headers: writeHeaders,
+    data: { phone: staffPhone, password },
+  });
+  expect(panel.status()).toBe(200);
   const granted = await request.post(
     `/api/control/users/${familyUid}/subscription`,
     { headers: writeHeaders, data: { plan: "premium-oila", days: 30 } },

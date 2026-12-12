@@ -2,8 +2,8 @@ import bundled from "./library.json";
 import type { Question, Story } from "./types";
 
 /**
- * The library is served by the API (`/api/content`) so a staff edit in
- * /control reaches the site without a rebuild. `library.json` stays in the
+ * The library is served by the API (`/api/content`) so a staff edit in the
+ * panel reaches the site without a rebuild. `library.json` stays in the
  * bundle as the fallback for an offline or unseeded server, and as the
  * baseline the unit tests run against.
  */

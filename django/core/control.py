@@ -1,7 +1,9 @@
-"""Staff-only control panel (/control) API logic.
+"""Staff-only control panel API logic.
 
-Authentication reuses the app's own cookie sessions (core.User.is_staff),
-NOT django.contrib.auth — /admin stays as a separate backup system.
+Authentication uses the panel's own cookie sessions (`wbooks_staff` →
+core.Session rows with scope="staff", core.User.is_staff), NOT django.contrib
+auth and NOT the family `wbooks_session` cookie — the two sign-ins are
+independent. /admin stays a separate backup system.
 Every mutation writes an AuditLog row. No secrets live here; Telegram
 notifications are env-configured in notify.py.
 """
@@ -33,6 +35,7 @@ from .models import (
     Child,
     Identity,
     Purchase,
+    Session,
     Story,
     Subscription,
     SubscriptionPlan,
@@ -91,7 +94,7 @@ def target_label(row):
 
 
 def approve_request_record(req, actor=None, days=None, note=""):
-    """Shared by /control and the Django admin backup action.
+    """Shared by the staff panel and the Django admin backup action.
 
     Creates the Subscription automatically and marks the request reviewed.
     `actor` is a core.User staff account (None for /admin actions).
@@ -144,7 +147,14 @@ class Control:
         self.store = store
 
     def require_staff(self, token):
-        current = self.store.authenticated(token)
+        """Only a panel-scoped session of a staff account reaches this far.
+
+        Two guards, both needed: the lookup is restricted to `staff` rows, so a
+        family cookie cannot be replayed here even when its owner is staff; and
+        the account check still runs, so a panel session opened before someone
+        lost their staff rights stops working the moment the flag is cleared.
+        """
+        current = self.store.authenticated(token, scope=Session.STAFF_SCOPE)
         if not current.user.is_staff:
             raise ApiError(403, "Bu bo‘lim faqat xodimlar uchun.", "staff_required")
         return current

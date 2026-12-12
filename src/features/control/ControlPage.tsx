@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowRight,
   Baby,
   BadgeDollarSign,
   BookOpen,
@@ -23,10 +22,11 @@ import {
 import { Button } from "../../design-system/Button";
 import {
   api,
+  ApiError,
   type ControlAuditEntry,
   type ControlOverview,
+  type StaffAccount,
 } from "../../lib/api";
-import { useProgress } from "../../lib/context";
 import { ControlUsers } from "./ControlUsers";
 import { ControlSubscribers } from "./ControlSubscribers";
 import { ControlRequests } from "./ControlRequests";
@@ -84,8 +84,19 @@ export function TempPasswordBox({ value }: { value: string }) {
   );
 }
 
-function ControlLogin() {
-  const { login } = useProgress();
+/**
+ * The panel's own sign-in.
+ *
+ * It talks to `/api/control/login`, which issues the panel-only cookie; the
+ * family app's `wbooks_session` is never read or written here. So a staff
+ * sign-in cannot switch the child profile, and a wrong password is answered in
+ * this form instead of bouncing the visitor to `/account/login`.
+ */
+function ControlLogin({
+  onSignIn,
+}: {
+  onSignIn: (staff: StaffAccount) => void;
+}) {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -94,10 +105,13 @@ function ControlLogin() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (busy) return;
     setBusy(true);
     setError("");
     try {
-      await login(identifier.trim(), password);
+      const result = await api.staff.login(identifier, password);
+      setPassword("");
+      onSignIn(result.staff);
     } catch (cause) {
       setError(errorMessage(cause, "Kirish amalga oshmadi."));
     } finally {
@@ -154,6 +168,90 @@ function ControlLogin() {
         <Link to="/" className={styles.backLink}>
           Saytga qaytish
         </Link>
+      </form>
+    </main>
+  );
+}
+
+/**
+ * Accounts minted by `create_staff` carry a one-time password. The app's
+ * `ForcePasswordChange` screen cannot serve the panel — it belongs to the
+ * family session — so the panel asks for a replacement itself.
+ */
+function StaffPasswordStep({
+  staff,
+  onDone,
+}: {
+  staff: StaffAccount;
+  onDone: (staff: StaffAccount) => void;
+}) {
+  const [password, setPassword] = useState("");
+  const [repeat, setRepeat] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (busy) return;
+    if (password.length < 12 || password.length > 128) {
+      setError("Parol 12–128 belgidan iborat bo‘lsin.");
+      return;
+    }
+    if (password !== repeat) {
+      setError("Parollar mos kelmadi.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const result = await api.staff.changePassword(password);
+      setPassword("");
+      setRepeat("");
+      onDone(result.staff);
+    } catch (cause) {
+      setError(errorMessage(cause, "Parol o‘zgartirilmadi."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <main className={styles.loginPage}>
+      <form className={styles.loginCard} onSubmit={(e) => void submit(e)}>
+        <span className={styles.loginIcon}>
+          <ShieldCheck size={26} />
+        </span>
+        <h1>Parolni yangilash</h1>
+        <p>
+          {staff.name || staff.phone || staff.email || "Xodim"} — vaqtinchalik
+          parolning o‘rniga yangisini kiriting.
+        </p>
+        <label htmlFor="staff-new-password">Yangi parol</label>
+        <input
+          id="staff-new-password"
+          type="password"
+          autoComplete="new-password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        <label htmlFor="staff-repeat-password">Parolni takrorlang</label>
+        <input
+          id="staff-repeat-password"
+          type="password"
+          autoComplete="new-password"
+          required
+          value={repeat}
+          onChange={(e) => setRepeat(e.target.value)}
+        />
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
+        <Button type="submit" size="lg" full disabled={busy}>
+          {busy ? "Kutilmoqda…" : "Saqlash"}
+        </Button>
       </form>
     </main>
   );
@@ -491,34 +589,81 @@ const tabs: { id: ControlTab; label: string; icon: typeof Users }[] = [
 ];
 
 export function ControlPage() {
-  const { user, logout } = useProgress();
+  const [staff, setStaff] = useState<StaffAccount | null>(null);
+  const [gate, setGate] = useState<"checking" | "ready" | "offline">(
+    "checking",
+  );
   const [tab, setTab] = useState<ControlTab>("dashboard");
 
-  if (!user) return <ControlLogin />;
+  // Ask the panel endpoint who we are — never the app's `/api/me`. An expired
+  // panel cookie (12 hours) simply returns to the form below; the family
+  // session is untouched either way.
+  const check = useCallback(() => {
+    setGate("checking");
+    api.staff
+      .session()
+      .then((result) => {
+        setStaff(result.staff);
+        setGate("ready");
+      })
+      .catch((cause) => {
+        setStaff(null);
+        // 401 = no panel cookie, 403 = a panel cookie whose account stopped
+        // being staff. Both mean "show the form"; anything else is the network.
+        const signedOut =
+          cause instanceof ApiError &&
+          (cause.status === 401 || cause.status === 403);
+        setGate(signedOut ? "ready" : "offline");
+      });
+  }, []);
 
-  if (!user.isStaff)
+  useEffect(() => {
+    check();
+  }, [check]);
+
+  const signOut = async () => {
+    try {
+      await api.staff.logout();
+    } finally {
+      setStaff(null);
+      setTab("dashboard");
+    }
+  };
+
+  if (gate === "checking")
+    return (
+      <main className={styles.loginPage}>
+        <p className={styles.panelNote} role="status">
+          Tekshirilmoqda…
+        </p>
+      </main>
+    );
+
+  if (gate === "offline")
     return (
       <main className={styles.loginPage}>
         <div className={styles.loginCard}>
           <span className={styles.loginIcon}>
             <ShieldCheck size={26} />
           </span>
-          <h1>Ruxsat yo‘q</h1>
-          <p>Bu bo‘lim faqat xodimlar uchun.</p>
+          <h1>Serverga ulanilmadi</h1>
+          <p>Boshqaruv paneliga kirib bo‘lmadi. Yana urinib ko‘ring.</p>
           <Button
             variant="secondary"
             full
-            icon={<LogOut size={16} />}
-            onClick={() => void logout().catch(() => undefined)}
+            icon={<RefreshCw size={16} />}
+            onClick={check}
           >
-            Akkauntdan chiqish
+            Qayta urinish
           </Button>
-          <Link to="/" className={styles.backLink}>
-            Saytga qaytish <ArrowRight size={14} />
-          </Link>
         </div>
       </main>
     );
+
+  if (!staff) return <ControlLogin onSignIn={setStaff} />;
+
+  if (staff.mustChangePassword)
+    return <StaffPasswordStep staff={staff} onDone={setStaff} />;
 
   return (
     <main className={styles.page} id="control-main">
@@ -531,7 +676,7 @@ export function ControlPage() {
           variant="ghost"
           size="sm"
           icon={<LogOut size={15} />}
-          onClick={() => void logout().catch(() => undefined)}
+          onClick={() => void signOut()}
         >
           Chiqish
         </Button>
